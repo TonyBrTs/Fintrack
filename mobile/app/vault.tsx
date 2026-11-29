@@ -1,0 +1,581 @@
+import React, { useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Modal,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
+import { useRouter } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { usePreventScreenCapture } from "expo-screen-capture";
+import {
+  ArrowLeft,
+  Fingerprint,
+  KeyRound,
+  Lock,
+  Plus,
+  ShieldCheck,
+  X,
+} from "lucide-react-native";
+import { useApp } from "@/contexts/AppContext";
+import { useFeedback } from "@/contexts/FeedbackContext";
+import { useVault } from "@/contexts/VaultContext";
+import { VaultCardItem } from "@/components/fintrack/VaultCardItem";
+import { AddVaultCardModal } from "@/components/fintrack/AddVaultCardModal";
+import type { VaultCard } from "@/types";
+
+export default function VaultScreen() {
+  usePreventScreenCapture();
+  const { palette } = useApp();
+  const { toast } = useFeedback();
+  const {
+    canUseVault,
+    isUnlocked,
+    hasPin,
+    isLoading,
+    cards,
+    biometricsAvailable,
+    biometricsEnabled,
+    setupPin,
+    unlockVault,
+    unlockWithBiometrics,
+    toggleBiometrics,
+    lockVault,
+    addCard,
+    updateCard,
+    changePin,
+    deleteCard,
+    toggleFavorite,
+    refreshCards,
+  } = useVault();
+  const router = useRouter();
+
+  const [pin, setPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [addModalVisible, setAddModalVisible] = useState(false);
+  const [editingCard, setEditingCard] = useState<VaultCard | null>(null);
+
+  const [pinModalVisible, setPinModalVisible] = useState(false);
+  const [oldPinInput, setOldPinInput] = useState("");
+  const [newPinInput, setNewPinInput] = useState("");
+  const [confirmNewPin, setConfirmNewPin] = useState("");
+  const [changingPin, setChangingPin] = useState(false);
+  const [pinChangeError, setPinChangeError] = useState<string | null>(null);
+
+  const handlePinSubmit = async () => {
+    setErrorMsg(null);
+    if (pin.length < 4) {
+      setErrorMsg("El PIN debe tener al menos 4 dígitos.");
+      return;
+    }
+
+    if (!hasPin && pin !== confirmPin) {
+      setErrorMsg("Los PIN no coinciden.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = hasPin ? await unlockVault(pin) : await setupPin(pin);
+      if (!res.ok) {
+        setErrorMsg(res.error || "PIN incorrecto.");
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+      } else {
+        setPin("");
+        setConfirmPin("");
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleBiometricUnlock = async () => {
+    setErrorMsg(null);
+    setSubmitting(true);
+    try {
+      const res = await unlockWithBiometrics();
+      if (!res.ok && res.error) {
+        setErrorMsg(res.error);
+      } else if (res.ok) {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await refreshCards();
+    setRefreshing(false);
+  };
+
+  const handleSaveCard = async (
+    cardData: Omit<VaultCard, "id" | "last4">,
+    editingId?: string
+  ) => {
+    return editingId ? updateCard(editingId, cardData) : addCard(cardData);
+  };
+
+  const handleChangePinSubmit = async () => {
+    setPinChangeError(null);
+    if (newPinInput.length < 4) {
+      setPinChangeError("El nuevo PIN debe tener al menos 4 dígitos.");
+      return;
+    }
+    if (newPinInput !== confirmNewPin) {
+      setPinChangeError("Los nuevos PIN no coinciden.");
+      return;
+    }
+    setChangingPin(true);
+    try {
+      const res = await changePin(oldPinInput, newPinInput);
+      if (!res.ok) {
+        setPinChangeError(res.error || "No se pudo cambiar el PIN.");
+      } else {
+        setOldPinInput("");
+        setNewPinInput("");
+        setConfirmNewPin("");
+        setPinModalVisible(false);
+        toast("PIN actualizado y tarjetas re-cifradas", "success");
+      }
+    } finally {
+      setChangingPin(false);
+    }
+  };
+
+  return (
+    <LinearGradient colors={palette.backgroundGradient} style={styles.flex}>
+      <SafeAreaView style={styles.flex} edges={["top"]}>
+        <View style={[styles.header, { borderBottomColor: palette.hairline }]}>
+          <Pressable
+            onPress={() => router.back()}
+            style={[styles.iconBtn, { backgroundColor: palette.card, borderColor: palette.border }]}
+          >
+            <ArrowLeft size={20} color={palette.text} />
+          </Pressable>
+          <Text style={[styles.title, { color: palette.text }]}>Bóveda</Text>
+          {isUnlocked ? (
+            <View style={styles.headerRight}>
+              <Pressable
+                onPress={() => {
+                  setPinChangeError(null);
+                  setOldPinInput("");
+                  setNewPinInput("");
+                  setConfirmNewPin("");
+                  setPinModalVisible(true);
+                }}
+                style={[styles.iconBtn, { backgroundColor: palette.card, borderColor: palette.border }]}
+              >
+                <KeyRound size={17} color={palette.text} />
+              </Pressable>
+              <Pressable
+                onPress={lockVault}
+                style={[styles.iconBtn, { backgroundColor: palette.card, borderColor: palette.border }]}
+              >
+                <Lock size={17} color={palette.text} />
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  setEditingCard(null);
+                  setAddModalVisible(true);
+                }}
+                style={[styles.addBtn, { backgroundColor: palette.primary }]}
+              >
+                <Plus size={16} color={palette.primaryText} />
+                <Text style={[styles.addBtnText, { color: palette.primaryText }]}>Nueva</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <View style={{ width: 44 }} />
+          )}
+        </View>
+
+        {!canUseVault ? (
+          <View style={styles.centerBox}>
+            <ShieldCheck size={40} color={palette.textMuted} />
+            <Text style={[styles.lockTitle, { color: palette.text }]}>Acceso restringido</Text>
+            <Text style={[styles.lockSub, { color: palette.textMuted }]}>
+              La Bóveda financiera solo está disponible para la cuenta propietaria.
+            </Text>
+          </View>
+        ) : isLoading ? (
+          <View style={styles.centerBox}>
+            <ActivityIndicator size="large" color={palette.text} />
+          </View>
+        ) : !isUnlocked ? (
+          <View style={styles.lockContainer}>
+            <View
+              style={[
+                styles.lockCard,
+                { backgroundColor: palette.card, borderColor: palette.border },
+              ]}
+            >
+              <View style={[styles.shieldCircle, { backgroundColor: palette.incomeSoft }]}>
+                <ShieldCheck size={28} color={palette.income} />
+              </View>
+              <Text style={[styles.lockTitle, { color: palette.text }]}>
+                {hasPin ? "Desbloquear Bóveda" : "Configurar PIN de Bóveda"}
+              </Text>
+              <Text style={[styles.lockSub, { color: palette.textMuted }]}>
+                {hasPin
+                  ? "Ingresa tu PIN para desbloquear tus tarjetas."
+                  : "Crea un PIN de 4 a 6 dígitos para proteger tus tarjetas."}
+              </Text>
+
+              <TextInput
+                value={pin}
+                onChangeText={(t) => setPin(t.replace(/\D/g, "").slice(0, 6))}
+                placeholder="PIN (4-6 dígitos)"
+                placeholderTextColor={palette.textMuted}
+                keyboardType="number-pad"
+                secureTextEntry
+                style={[
+                  styles.pinInput,
+                  {
+                    backgroundColor: palette.inputBg,
+                    borderColor: palette.border,
+                    color: palette.text,
+                  },
+                ]}
+              />
+
+              {!hasPin ? (
+                <TextInput
+                  value={confirmPin}
+                  onChangeText={(t) => setConfirmPin(t.replace(/\D/g, "").slice(0, 6))}
+                  placeholder="Confirmar PIN"
+                  placeholderTextColor={palette.textMuted}
+                  keyboardType="number-pad"
+                  secureTextEntry
+                  style={[
+                    styles.pinInput,
+                    {
+                      backgroundColor: palette.inputBg,
+                      borderColor: palette.border,
+                      color: palette.text,
+                    },
+                  ]}
+                />
+              ) : null}
+
+              {errorMsg ? (
+                <View style={[styles.errorBox, { backgroundColor: palette.expenseSoft }]}>
+                  <Text style={[styles.errorText, { color: palette.expense }]}>{errorMsg}</Text>
+                </View>
+              ) : null}
+
+              <Pressable
+                onPress={handlePinSubmit}
+                disabled={submitting}
+                style={[styles.primaryBtn, { backgroundColor: palette.primary }]}
+              >
+                {submitting ? (
+                  <ActivityIndicator color={palette.primaryText} />
+                ) : (
+                  <Text style={[styles.primaryBtnText, { color: palette.primaryText }]}>
+                    {hasPin ? "Desbloquear" : "Guardar PIN"}
+                  </Text>
+                )}
+              </Pressable>
+
+              {hasPin && biometricsAvailable && biometricsEnabled ? (
+                <Pressable
+                  onPress={handleBiometricUnlock}
+                  disabled={submitting}
+                  style={[
+                    styles.bioBtn,
+                    { backgroundColor: palette.inputBg, borderColor: palette.border },
+                  ]}
+                >
+                  <Fingerprint size={20} color={palette.income} />
+                  <Text style={[styles.bioBtnText, { color: palette.text }]}>
+                    Desbloquear con huella
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+        ) : (
+          <FlatList
+            data={cards}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContent}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={handleRefresh}
+                tintColor={palette.text}
+              />
+            }
+            ListHeaderComponent={
+              biometricsAvailable ? (
+                <View
+                  style={[
+                    styles.bioCard,
+                    { backgroundColor: palette.card, borderColor: palette.border },
+                  ]}
+                >
+                  <View style={styles.bioLeft}>
+                    <Fingerprint size={18} color={palette.income} />
+                    <View style={styles.flex}>
+                      <Text style={[styles.bioTitle, { color: palette.text }]}>
+                        Desbloqueo con huella
+                      </Text>
+                      <Text style={[styles.bioSub, { color: palette.textMuted }]}>
+                        Usa tu huella para entrar sin escribir el PIN
+                      </Text>
+                    </View>
+                  </View>
+                  <Switch
+                    value={biometricsEnabled}
+                    onValueChange={toggleBiometrics}
+                    trackColor={{ false: palette.border, true: palette.income }}
+                    thumbColor="#FFFFFF"
+                  />
+                </View>
+              ) : undefined
+            }
+            ListEmptyComponent={
+              <Text style={[styles.emptyText, { color: palette.textMuted }]}>
+                No tienes tarjetas en tu bóveda aún. Toca "Nueva" para agregar una.
+              </Text>
+            }
+            renderItem={({ item }) => (
+              <VaultCardItem
+                card={item}
+                onToggleFavorite={toggleFavorite}
+                onEdit={(card) => {
+                  setEditingCard(card);
+                  setAddModalVisible(true);
+                }}
+                onDelete={deleteCard}
+              />
+            )}
+          />
+        )}
+
+        <AddVaultCardModal
+          visible={addModalVisible}
+          editingCard={editingCard}
+          onClose={() => {
+            setAddModalVisible(false);
+            setEditingCard(null);
+          }}
+          onSave={handleSaveCard}
+        />
+
+        <Modal
+          visible={pinModalVisible}
+          animationType="slide"
+          transparent
+          onRequestClose={() => setPinModalVisible(false)}
+        >
+          <View style={[styles.modalBackdrop, { backgroundColor: palette.overlay }]}>
+            <View
+              style={[
+                styles.lockCard,
+                { backgroundColor: palette.card, borderColor: palette.border, width: "100%" },
+              ]}
+            >
+              <View style={styles.pinModalHeader}>
+                <Text style={[styles.lockTitle, { color: palette.text }]}>Cambiar PIN</Text>
+                <Pressable onPress={() => setPinModalVisible(false)}>
+                  <X size={20} color={palette.textMuted} />
+                </Pressable>
+              </View>
+              <TextInput
+                value={oldPinInput}
+                onChangeText={(t) => setOldPinInput(t.replace(/\D/g, "").slice(0, 6))}
+                placeholder="PIN actual"
+                placeholderTextColor={palette.textMuted}
+                keyboardType="number-pad"
+                secureTextEntry
+                style={[
+                  styles.pinInput,
+                  { backgroundColor: palette.inputBg, borderColor: palette.border, color: palette.text },
+                ]}
+              />
+              <TextInput
+                value={newPinInput}
+                onChangeText={(t) => setNewPinInput(t.replace(/\D/g, "").slice(0, 6))}
+                placeholder="Nuevo PIN (4-6 dígitos)"
+                placeholderTextColor={palette.textMuted}
+                keyboardType="number-pad"
+                secureTextEntry
+                style={[
+                  styles.pinInput,
+                  { backgroundColor: palette.inputBg, borderColor: palette.border, color: palette.text },
+                ]}
+              />
+              <TextInput
+                value={confirmNewPin}
+                onChangeText={(t) => setConfirmNewPin(t.replace(/\D/g, "").slice(0, 6))}
+                placeholder="Confirmar nuevo PIN"
+                placeholderTextColor={palette.textMuted}
+                keyboardType="number-pad"
+                secureTextEntry
+                style={[
+                  styles.pinInput,
+                  { backgroundColor: palette.inputBg, borderColor: palette.border, color: palette.text },
+                ]}
+              />
+              {pinChangeError ? (
+                <View style={[styles.errorBox, { backgroundColor: palette.expenseSoft }]}>
+                  <Text style={[styles.errorText, { color: palette.expense }]}>
+                    {pinChangeError}
+                  </Text>
+                </View>
+              ) : null}
+              <Pressable
+                onPress={handleChangePinSubmit}
+                disabled={changingPin}
+                style={[styles.primaryBtn, { backgroundColor: palette.primary }]}
+              >
+                {changingPin ? (
+                  <ActivityIndicator color={palette.primaryText} />
+                ) : (
+                  <Text style={[styles.primaryBtnText, { color: palette.primaryText }]}>
+                    Actualizar y re-cifrar
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+      </SafeAreaView>
+    </LinearGradient>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  iconBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  title: { fontSize: 22, fontWeight: "700", letterSpacing: -0.3 },
+  headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
+  addBtn: {
+    minHeight: 42,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+  },
+  addBtnText: { fontSize: 13, fontWeight: "700" },
+  centerBox: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 28,
+    gap: 10,
+  },
+  lockContainer: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 20,
+  },
+  lockCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 22,
+    alignItems: "center",
+    gap: 14,
+  },
+  shieldCircle: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  lockTitle: { fontSize: 20, fontWeight: "800", textAlign: "center" },
+  lockSub: { fontSize: 13, textAlign: "center", lineHeight: 19 },
+  pinInput: {
+    width: "100%",
+    borderWidth: 1,
+    borderRadius: 14,
+    minHeight: 50,
+    fontSize: 20,
+    fontWeight: "700",
+    textAlign: "center",
+    letterSpacing: 6,
+  },
+  errorBox: { width: "100%", borderRadius: 12, padding: 10 },
+  errorText: { fontSize: 13, fontWeight: "600", textAlign: "center" },
+  primaryBtn: {
+    width: "100%",
+    minHeight: 48,
+    borderRadius: 999,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  primaryBtnText: { fontSize: 15, fontWeight: "700" },
+  bioBtn: {
+    width: "100%",
+    minHeight: 48,
+    borderRadius: 999,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  bioBtnText: { fontSize: 14, fontWeight: "700" },
+  listContent: {
+    padding: 16,
+    gap: 14,
+    paddingBottom: 28,
+  },
+  bioCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 14,
+    gap: 10,
+  },
+  bioLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
+  bioTitle: { fontSize: 13, fontWeight: "700" },
+  bioSub: { fontSize: 11, marginTop: 2 },
+  emptyText: { textAlign: "center", marginTop: 40, fontSize: 14 },
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: "center",
+    paddingHorizontal: 20,
+  },
+  pinModalHeader: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+});
