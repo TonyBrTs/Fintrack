@@ -1,0 +1,352 @@
+import React, { useEffect, useState } from "react";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import * as Haptics from "expo-haptics";
+import { Trash2, X } from "lucide-react-native";
+import { useApp } from "@/contexts/AppContext";
+import { useFeedback } from "@/contexts/FeedbackContext";
+import { DatePickerField } from "@/components/fintrack/DatePickerField";
+import { SelectField } from "@/components/fintrack/SelectField";
+import {
+  formatLiveNumber,
+  getCurrencySymbol,
+  parseCalendarDate,
+  parseLiveNumber,
+} from "@/lib/format";
+import { monoFontFamily } from "@/constants/theme";
+import type { Goal } from "@/types";
+
+const GOAL_CATEGORIES = [
+  "Fondo de Emergencia",
+  "Viaje",
+  "Vivienda",
+  "Vehículo",
+  "Educación",
+  "Inversión",
+  "Tecnología",
+  "Otro",
+];
+
+function defaultDeadline(): string {
+  const d = new Date();
+  d.setMonth(d.getMonth() + 6);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function toISODate(input?: string | Date): string {
+  if (!input) return defaultDeadline();
+  const d = parseCalendarDate(input);
+  if (isNaN(d.getTime())) return defaultDeadline();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+interface GoalFormModalProps {
+  visible: boolean;
+  editingGoal: Goal | null;
+  onClose: () => void;
+  onSave: (
+    data: Omit<Goal, "id">,
+    editingId?: string
+  ) => Promise<{ error?: string }>;
+  onDelete?: (id: string) => Promise<{ error?: string }>;
+}
+
+export function GoalFormModal({
+  visible,
+  editingGoal,
+  onClose,
+  onSave,
+  onDelete,
+}: GoalFormModalProps) {
+  const { palette, currency } = useApp();
+  const { confirm } = useFeedback();
+  const [name, setName] = useState("");
+  const [targetText, setTargetText] = useState("");
+  const [currentText, setCurrentText] = useState("");
+  const [category, setCategory] = useState(GOAL_CATEGORIES[0]);
+  const [deadline, setDeadline] = useState(defaultDeadline());
+  const [saving, setSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!visible) return;
+    setErrorMsg(null);
+    if (editingGoal) {
+      setName(editingGoal.name);
+      setTargetText(formatLiveNumber(String(editingGoal.target_amount ?? "")));
+      setCurrentText(formatLiveNumber(String(editingGoal.current_amount ?? 0)));
+      setCategory(editingGoal.category || GOAL_CATEGORIES[0]);
+      setDeadline(toISODate(editingGoal.deadline));
+    } else {
+      setName("");
+      setTargetText("");
+      setCurrentText("0");
+      setCategory(GOAL_CATEGORIES[0]);
+      setDeadline(defaultDeadline());
+    }
+  }, [visible, editingGoal]);
+
+  const handleSubmit = async () => {
+    setErrorMsg(null);
+    const targetAmount = parseLiveNumber(targetText);
+    const currentAmount = currentText.trim() ? parseLiveNumber(currentText) : 0;
+
+    if (!name.trim()) {
+      setErrorMsg("Ingresa un nombre para la meta.");
+      return;
+    }
+    if (isNaN(targetAmount) || targetAmount <= 0) {
+      setErrorMsg("El monto objetivo debe ser mayor a 0.");
+      return;
+    }
+    if (isNaN(currentAmount) || currentAmount < 0) {
+      setErrorMsg("El monto ahorrado actual no puede ser negativo.");
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline.trim())) {
+      setErrorMsg("Usa el formato de fecha AAAA-MM-DD.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const res = await onSave(
+        {
+          name: name.trim(),
+          target_amount: targetAmount,
+          current_amount: currentAmount,
+          category,
+          deadline: deadline.trim(),
+        },
+        editingGoal?.id
+      );
+
+      if (res.error) {
+        setErrorMsg(res.error);
+      } else {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        onClose();
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeletePress = () => {
+    if (!editingGoal || !onDelete) return;
+    confirm({
+      title: "Eliminar meta",
+      message: `¿Seguro que deseas eliminar "${editingGoal.name}"?`,
+      confirmLabel: "Eliminar",
+      destructive: true,
+      onConfirm: async () => {
+        setSaving(true);
+        try {
+          const res = await onDelete(editingGoal.id);
+          if (res.error) setErrorMsg(res.error);
+          else onClose();
+        } finally {
+          setSaving(false);
+        }
+      },
+    });
+  };
+
+  return (
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <KeyboardAvoidingView
+        style={[styles.backdrop, { backgroundColor: palette.overlay }]}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <View style={[styles.sheet, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <View style={{ alignItems: "center", paddingTop: 10 }}>
+            <View style={{ width: 38, height: 4, borderRadius: 999, backgroundColor: palette.border }} />
+          </View>
+          <View style={styles.header}>
+            <Text style={[styles.title, { color: palette.text }]}>
+              {editingGoal ? "Editar meta" : "Nueva meta de ahorro"}
+            </Text>
+            <Pressable onPress={onClose} style={styles.closeBtn}>
+              <X size={20} color={palette.textMuted} />
+            </Pressable>
+          </View>
+
+          <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+            <View style={styles.group}>
+              <Text style={[styles.label, { color: palette.textMuted }]}>NOMBRE DE LA META</Text>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder="Ej. Fondo de emergencia, Laptop..."
+                placeholderTextColor={palette.textMuted}
+                style={[
+                  styles.input,
+                  { backgroundColor: palette.inputBg, borderColor: palette.border, color: palette.text },
+                ]}
+              />
+            </View>
+
+            <View style={styles.rowTwo}>
+              <View style={[styles.group, styles.flex]}>
+                <Text style={[styles.label, { color: palette.textMuted }]}>
+                  OBJETIVO ({getCurrencySymbol(currency)})
+                </Text>
+                <TextInput
+                  value={targetText}
+                  onChangeText={(t) => setTargetText(formatLiveNumber(t))}
+                  placeholder="0.00"
+                  placeholderTextColor={palette.textMuted}
+                  keyboardType="decimal-pad"
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.inputBg,
+                      borderColor: palette.border,
+                      color: palette.text,
+                      fontFamily: monoFontFamily,
+                    },
+                  ]}
+                />
+              </View>
+              <View style={[styles.group, styles.flex]}>
+                <Text style={[styles.label, { color: palette.textMuted }]}>
+                  AHORRADO ({getCurrencySymbol(currency)})
+                </Text>
+                <TextInput
+                  value={currentText}
+                  onChangeText={(t) => setCurrentText(formatLiveNumber(t))}
+                  placeholder="0.00"
+                  placeholderTextColor={palette.textMuted}
+                  keyboardType="decimal-pad"
+                  style={[
+                    styles.input,
+                    {
+                      backgroundColor: palette.inputBg,
+                      borderColor: palette.border,
+                      color: palette.text,
+                      fontFamily: monoFontFamily,
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+
+            <SelectField
+              label="CATEGORÍA"
+              value={category}
+              onChange={setCategory}
+              options={GOAL_CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+            />
+
+            <DatePickerField label="FECHA LÍMITE" value={deadline} onChange={setDeadline} />
+
+            {errorMsg ? (
+              <View style={[styles.errorBox, { backgroundColor: palette.expenseSoft }]}>
+                <Text style={[styles.errorText, { color: palette.expense }]}>{errorMsg}</Text>
+              </View>
+            ) : null}
+
+            <View style={styles.actions}>
+              {editingGoal && onDelete ? (
+                <Pressable
+                  onPress={handleDeletePress}
+                  disabled={saving}
+                  style={[styles.deleteBtn, { backgroundColor: palette.expenseSoft }]}
+                >
+                  <Trash2 size={18} color={palette.expense} />
+                </Pressable>
+              ) : null}
+              <Pressable
+                onPress={handleSubmit}
+                disabled={saving}
+                style={[styles.saveBtn, { backgroundColor: palette.primary }]}
+              >
+                {saving ? (
+                  <ActivityIndicator color={palette.primaryText} />
+                ) : (
+                  <Text style={[styles.saveText, { color: palette.primaryText }]}>
+                    {editingGoal ? "Guardar cambios" : "Crear meta"}
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  backdrop: { flex: 1, justifyContent: "flex-end" },
+  flex: { flex: 1 },
+  sheet: {
+    maxHeight: "90%",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderTopWidth: 1,
+    paddingBottom: 24,
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 12,
+  },
+  title: { fontSize: 18, fontWeight: "800" },
+  closeBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
+  form: { paddingHorizontal: 20, gap: 14, paddingBottom: 12 },
+  rowTwo: { flexDirection: "row", gap: 10 },
+  group: { gap: 6 },
+  label: { fontSize: 11, fontWeight: "700", letterSpacing: 0.7 },
+  input: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    minHeight: 48,
+    fontSize: 15,
+  },
+  chipWrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: {
+    minHeight: 38,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chipText: { fontSize: 12, fontWeight: "700" },
+  errorBox: { borderRadius: 12, padding: 12 },
+  errorText: { fontSize: 13, fontWeight: "600" },
+  actions: { flexDirection: "row", gap: 10, marginTop: 4 },
+  deleteBtn: {
+    width: 52,
+    minHeight: 50,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  saveBtn: {
+    flex: 1,
+    minHeight: 50,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  saveText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+});
