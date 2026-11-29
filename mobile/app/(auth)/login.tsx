@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -12,7 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import { Lock, Mail, User, Wallet } from "lucide-react-native";
+import { Lock, Mail, User } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { useApp } from "@/contexts/AppContext";
 import { AppButton } from "@/components/fintrack/AppButton";
@@ -90,8 +91,12 @@ export default function LoginScreen() {
             keyboardShouldPersistTaps="handled"
           >
             <View style={styles.brandBlock}>
-              <View style={[styles.logoBox, { backgroundColor: "rgba(59, 130, 246, 0.14)", borderColor: palette.border, borderWidth: 1 }]}>
-                <Wallet size={28} color={palette.accentBar} />
+              <View style={[styles.logoBox, { backgroundColor: "#090D16", borderColor: palette.border, borderWidth: 1 }]}>
+                <Image
+                  source={require("../../assets/images/logo.png")}
+                  style={styles.logoImage}
+                  resizeMode="contain"
+                />
               </View>
             <Text style={[styles.brandTitle, { color: palette.text }]}>FinTrack</Text>
             <Text style={[styles.brandSubtitle, { color: palette.textMuted }]}>
@@ -262,12 +267,17 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   logoBox: {
-    width: 60,
-    height: 60,
-    borderRadius: 18,
+    width: 72,
+    height: 72,
+    borderRadius: 20,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 14,
+    padding: 10,
+  },
+  logoImage: {
+    width: "100%",
+    height: "100%",
   },
   brandTitle: {
     fontSize: 28,
