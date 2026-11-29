@@ -83,8 +83,8 @@ export function VaultCardItem({ card, onToggleFavorite, onEdit, onDelete }: Vaul
           <Pressable onPress={() => onToggleFavorite(card.id)} style={styles.iconBtn}>
             <Star
               size={18}
-              color={card.is_favorite ? "#FBBF24" : "rgba(255,255,255,0.7)"}
-              fill={card.is_favorite ? "#FBBF24" : "transparent"}
+              color={card.is_favorite ? "#F59E0B" : "rgba(255,255,255,0.7)"}
+              fill={card.is_favorite ? "#F59E0B" : "transparent"}
             />
           </Pressable>
         </View>
@@ -319,7 +319,7 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   copiedText: {
-    color: "#34D399",
+    color: "#10B981",
     fontSize: 12,
     fontWeight: "700",
   },

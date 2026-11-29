@@ -16,7 +16,7 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: palette.tabActive,
+        tabBarActiveTintColor: palette.accentBar,
         tabBarInactiveTintColor: palette.tabInactive,
         tabBarStyle: {
           backgroundColor: palette.tabBar,

@@ -14,7 +14,7 @@
     "android": {
       "package": "com.fintrack.app",
       "adaptiveIcon": {
-        "backgroundColor": "#060911",
+        "backgroundColor": "#090D16",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -33,7 +33,7 @@
         {
           "image": "./assets/images/splash-icon.png",
           "resizeMode": "contain",
-          "backgroundColor": "#060911"
+          "backgroundColor": "#090D16"
         }
       ],
       "expo-sharing",

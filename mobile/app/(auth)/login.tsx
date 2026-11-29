@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
 import { Lock, Mail, User, Wallet } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { useApp } from "@/contexts/AppContext";
@@ -77,19 +78,20 @@ export default function LoginScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: palette.background }]}>
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
+    <LinearGradient colors={palette.backgroundGradient} style={styles.safe}>
+      <SafeAreaView style={styles.safe}>
+        <KeyboardAvoidingView
+          style={styles.flex}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View style={styles.brandBlock}>
-            <View style={[styles.logoBox, { backgroundColor: palette.primarySoft }]}>
-              <Wallet size={28} color={palette.primary} />
-            </View>
+          <ScrollView
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={styles.brandBlock}>
+              <View style={[styles.logoBox, { backgroundColor: "rgba(59, 130, 246, 0.14)", borderColor: palette.border, borderWidth: 1 }]}>
+                <Wallet size={28} color={palette.accentBar} />
+              </View>
             <Text style={[styles.brandTitle, { color: palette.text }]}>FinTrack</Text>
             <Text style={[styles.brandSubtitle, { color: palette.textMuted }]}>
               Control financiero y patrimonial personal
@@ -252,7 +254,8 @@ export default function LoginScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+      </SafeAreaView>
+    </LinearGradient>
   );
 }
 
