@@ -180,28 +180,29 @@ export default function GoalsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border/50">
-              <div className="flex items-center gap-2">
-                <Target size={14} className="text-amber-500 shrink-0" />
-                <div className="min-w-0">
-                  <span className="block text-[10px] uppercase font-bold text-muted-foreground">
-                    {isEs ? "Activas" : "Active"}
-                  </span>
-                  <span className="font-mono tabular-nums text-xs font-bold text-foreground">
-                    {goals.length} {goals.length === 1 ? (isEs ? "meta" : "goal") : isEs ? "metas" : "goals"}
-                  </span>
+            <div className="grid grid-cols-2 divide-x divide-border/50 pt-2 border-t border-border/50">
+              <div className="flex flex-col items-center justify-center text-center gap-1 px-2">
+                <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center">
+                  <Target size={15} />
                 </div>
+                <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                  {isEs ? "Activas" : "Active"}
+                </span>
+                <span className="font-mono tabular-nums text-xs font-bold text-foreground">
+                  {goals.length}{" "}
+                  {goals.length === 1 ? (isEs ? "meta" : "goal") : isEs ? "metas" : "goals"}
+                </span>
               </div>
-              <div className="flex items-center gap-2">
-                <Trophy size={14} className="text-emerald-500 shrink-0" />
-                <div className="min-w-0">
-                  <span className="block text-[10px] uppercase font-bold text-muted-foreground">
-                    {isEs ? "Cumplidas" : "Completed"}
-                  </span>
-                  <span className="font-mono tabular-nums text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                    {completedGoalsCount} / {goals.length}
-                  </span>
+              <div className="flex flex-col items-center justify-center text-center gap-1 px-2">
+                <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+                  <Trophy size={15} />
                 </div>
+                <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                  {isEs ? "Cumplidas" : "Completed"}
+                </span>
+                <span className="font-mono tabular-nums text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  {completedGoalsCount} / {goals.length}
+                </span>
               </div>
             </div>
           </section>

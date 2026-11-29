@@ -6,12 +6,11 @@
 import type { BankId } from "@/types";
 
 export function generateSalt(length = 16): string {
-  const array = new Uint8Array(length);
-  if (typeof window !== "undefined" && window.crypto) {
-    window.crypto.getRandomValues(array);
-  } else {
-    for (let i = 0; i < length; i++) array[i] = Math.floor(Math.random() * 256);
+  if (typeof globalThis.crypto === "undefined" || !globalThis.crypto.getRandomValues) {
+    throw new Error("Web Crypto API no disponible para generar salt seguro.");
   }
+  const array = new Uint8Array(length);
+  globalThis.crypto.getRandomValues(array);
   return Array.from(array)
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
@@ -51,40 +50,38 @@ async function deriveKey(pin: string, salt: string): Promise<CryptoKey> {
 
 export async function encryptText(plainText: string, pin: string, salt: string): Promise<string> {
   if (!plainText) return "";
-  try {
-    const key = await deriveKey(pin, salt);
-    const iv = crypto.getRandomValues(new Uint8Array(12));
-    const enc = new TextEncoder();
-    const encoded = enc.encode(plainText);
-
-    const cipherBuffer = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      key,
-      encoded
-    );
-
-    const cipherArray = Array.from(new Uint8Array(cipherBuffer));
-    const ivArray = Array.from(iv);
-
-    return JSON.stringify({
-      iv: ivArray.map((b) => b.toString(16).padStart(2, "0")).join(""),
-      data: cipherArray.map((b) => b.toString(16).padStart(2, "0")).join(""),
-    });
-  } catch (err) {
-    console.error("Vault encryption error:", err);
-    return plainText; // Safe fallback
+  if (!pin || !salt) {
+    throw new Error("PIN o salt faltantes para cifrar la bóveda.");
   }
+  const key = await deriveKey(pin, salt);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const enc = new TextEncoder();
+  const encoded = enc.encode(plainText);
+
+  const cipherBuffer = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    encoded
+  );
+
+  const cipherArray = Array.from(new Uint8Array(cipherBuffer));
+  const ivArray = Array.from(iv);
+
+  return JSON.stringify({
+    iv: ivArray.map((b) => b.toString(16).padStart(2, "0")).join(""),
+    data: cipherArray.map((b) => b.toString(16).padStart(2, "0")).join(""),
+  });
 }
 
 export async function decryptText(cipherJson: string, pin: string, salt: string): Promise<string> {
   if (!cipherJson) return "";
   try {
-    // If it's not JSON, it might be plain text from prior migration
     if (!cipherJson.startsWith("{") || !cipherJson.includes('"iv"')) {
-      return cipherJson;
+      return "";
     }
 
     const { iv: ivHex, data: dataHex } = JSON.parse(cipherJson);
+    if (!ivHex || !dataHex) return "";
     const iv = new Uint8Array(
       ivHex.match(/.{1,2}/g)?.map((byte: string) => parseInt(byte, 16)) || []
     );
@@ -101,8 +98,7 @@ export async function decryptText(cipherJson: string, pin: string, salt: string)
 
     const dec = new TextDecoder();
     return dec.decode(decryptedBuffer);
-  } catch (err) {
-    console.error("Vault decryption error:", err);
+  } catch {
     return "";
   }
 }
