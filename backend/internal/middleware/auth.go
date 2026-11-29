@@ -23,24 +23,82 @@ type cachedUser struct {
 	ExpiresAt time.Time
 }
 
-var (
-	tokenCache   = make(map[string]cachedUser)
-	cacheMutex   sync.RWMutex
-	supabaseURL  = os.Getenv("SUPABASE_URL")
-	supabaseKey  = os.Getenv("SUPABASE_ANON_KEY")
-	supabaseJWTSecret = os.Getenv("SUPABASE_JWT_SECRET")
+const (
+	maxTokenCacheEntries = 2000
+	maxTokenCacheTTL     = 60 * time.Second
+	apiKeyTouchInterval  = 5 * time.Minute
 )
 
-func init() {
-	if supabaseURL == "" {
-		supabaseURL = "https://tjloylnetfaefuoyfwxy.supabase.co"
+var (
+	tokenCache      = make(map[string]cachedUser)
+	cacheMutex      sync.RWMutex
+	lastUsedTracker = make(map[string]time.Time)
+	lastUsedMutex   sync.Mutex
+	authHTTPClient  = &http.Client{Timeout: 5 * time.Second}
+)
+
+func getSupabaseConfig() (string, string) {
+	url := strings.TrimRight(strings.TrimSpace(os.Getenv("SUPABASE_URL")), "/")
+	key := strings.TrimSpace(os.Getenv("SUPABASE_ANON_KEY"))
+	return url, key
+}
+
+func putTokenCache(tokenString string, entry cachedUser) {
+	now := time.Now()
+	if !entry.ExpiresAt.After(now) {
+		return
 	}
-	if supabaseKey == "" {
-		supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRqbG95bG5ldGZhZWZ1b3lmd3h5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMjgyNDEsImV4cCI6MjEwNDgwNDI0MX0.m37ei41UitZJ5J7EMrokNQnFy4sezNkqEkGuj1Mu_Ho"
+
+	cacheMutex.Lock()
+	defer cacheMutex.Unlock()
+
+	if len(tokenCache) >= maxTokenCacheEntries {
+		for k, v := range tokenCache {
+			if now.After(v.ExpiresAt) {
+				delete(tokenCache, k)
+			}
+		}
+		// If still full after pruning expired entries, clear to keep memory strictly bounded
+		if len(tokenCache) >= maxTokenCacheEntries {
+			tokenCache = make(map[string]cachedUser)
+		}
+	}
+	tokenCache[tokenString] = entry
+}
+
+func shouldTouchAPIKey(id string, now time.Time) bool {
+	lastUsedMutex.Lock()
+	defer lastUsedMutex.Unlock()
+
+	if last, ok := lastUsedTracker[id]; ok && now.Sub(last) < apiKeyTouchInterval {
+		return false
+	}
+	if len(lastUsedTracker) > maxTokenCacheEntries {
+		for k, t := range lastUsedTracker {
+			if now.Sub(t) >= apiKeyTouchInterval {
+				delete(lastUsedTracker, k)
+			}
+		}
+	}
+	lastUsedTracker[id] = now
+	return true
+}
+
+// RequireJWTOnly blocks API Key authentication on sensitive routes such as API key management.
+func RequireJWTOnly() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		if c.GetString("authMethod") == "api_key" {
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+				"error": "Esta operación requiere una sesión de usuario activa y no puede ejecutarse con una API Key.",
+				"code":  "JWT_REQUIRED",
+			})
+			return
+		}
+		c.Next()
 	}
 }
 
-// AuthMiddleware validates either a persistent API Key (e.g. from n8n / scripts) or a Supabase JWT.
+// AuthMiddleware validates either a persistent API Key or a Supabase JWT.
 func AuthMiddleware(apiKeyRepos ...repository.APIKeyRepository) gin.HandlerFunc {
 	var apiKeyRepo repository.APIKeyRepository
 	if len(apiKeyRepos) > 0 {
@@ -78,7 +136,8 @@ func AuthMiddleware(apiKeyRepos ...repository.APIKeyRepository) gin.HandlerFunc 
 				return
 			}
 
-			if key.ExpiresAt != nil && time.Now().UTC().After(*key.ExpiresAt) {
+			nowUTC := time.Now().UTC()
+			if key.ExpiresAt != nil && nowUTC.After(*key.ExpiresAt) {
 				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{
 					"error": "La clave API ha expirado.",
 					"code":  "EXPIRED_API_KEY",
@@ -86,10 +145,14 @@ func AuthMiddleware(apiKeyRepos ...repository.APIKeyRepository) gin.HandlerFunc 
 				return
 			}
 
-			// Update last used timestamp in a background goroutine
-			go func(id string) {
-				_ = apiKeyRepo.UpdateLastUsed(context.Background(), id, time.Now().UTC())
-			}(key.ID)
+			// Throttle last_used_at updates with a bounded timeout context
+			if shouldTouchAPIKey(key.ID, nowUTC) {
+				go func(id string, ts time.Time) {
+					ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+					defer cancel()
+					_ = apiKeyRepo.UpdateLastUsed(ctx, id, ts)
+				}(key.ID, nowUTC)
+			}
 
 			c.Set("userID", key.UserID)
 			c.Set("authMethod", "api_key")
@@ -124,45 +187,62 @@ func AuthMiddleware(apiKeyRepos ...repository.APIKeyRepository) gin.HandlerFunc 
 			return
 		}
 
-		// Check local in-memory cache first for high throughput
+		// Check bounded in-memory cache first
 		cacheMutex.RLock()
 		if cached, ok := tokenCache[tokenString]; ok {
 			if time.Now().Before(cached.ExpiresAt) {
 				cacheMutex.RUnlock()
 				c.Set("userID", cached.UserID)
 				c.Set("userEmail", cached.Email)
+				c.Set("authMethod", "jwt")
 				c.Next()
 				return
 			}
 		}
 		cacheMutex.RUnlock()
 
-		jwtSecret := os.Getenv("SUPABASE_JWT_SECRET")
+		supabaseURL, supabaseKey := getSupabaseConfig()
+		jwtSecret := strings.TrimSpace(os.Getenv("SUPABASE_JWT_SECRET"))
+
 		if jwtSecret != "" {
-			// Fast path: Validate token signature locally with HMAC secret
-			token, err := jwt.Parse(tokenString, func(t *jwt.Token) (interface{}, error) {
-				if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
-					return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
-				}
-				return []byte(jwtSecret), nil
-			})
+			// Fast path: Validate token signature locally with strict HS256 enforcement
+			token, err := jwt.Parse(
+				tokenString,
+				func(t *jwt.Token) (interface{}, error) {
+					if _, ok := t.Method.(*jwt.SigningMethodHMAC); !ok {
+						return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
+					}
+					return []byte(jwtSecret), nil
+				},
+				jwt.WithValidMethods([]string{"HS256"}),
+				jwt.WithExpirationRequired(),
+			)
 
 			if err == nil && token.Valid {
 				if claims, ok := token.Claims.(jwt.MapClaims); ok {
-					if sub, ok := claims["sub"].(string); ok && sub != "" {
-						email, _ := claims["email"].(string)
+					sub, _ := claims["sub"].(string)
+					aud, _ := claims["aud"].(string)
+					iss, _ := claims["iss"].(string)
 
-						// Cache for 2 minutes
-						cacheMutex.Lock()
-						tokenCache[tokenString] = cachedUser{
+					validAud := aud == "" || aud == "authenticated"
+					validIss := supabaseURL == "" || iss == "" || strings.HasPrefix(iss, supabaseURL)
+
+					if sub != "" && validAud && validIss {
+						email, _ := claims["email"].(string)
+						cacheExpiry := time.Now().Add(maxTokenCacheTTL)
+						if expTime, err := claims.GetExpirationTime(); err == nil && expTime != nil && expTime.Time.Before(cacheExpiry) {
+							cacheExpiry = expTime.Time
+						}
+
+						putTokenCache(tokenString, cachedUser{
 							UserID:    sub,
 							Email:     email,
-							ExpiresAt: time.Now().Add(2 * time.Minute),
-						}
-						cacheMutex.Unlock()
+							ExpiresAt: cacheExpiry,
+						})
 
 						c.Set("userID", sub)
 						c.Set("userEmail", email)
+						c.Set("authMethod", "jwt")
 						c.Next()
 						return
 					}
@@ -171,7 +251,14 @@ func AuthMiddleware(apiKeyRepos ...repository.APIKeyRepository) gin.HandlerFunc 
 		}
 
 		// Remote verification path with Supabase Auth API
-		// This securely validates against Supabase directly
+		if supabaseURL == "" || supabaseKey == "" {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{
+				"error": "Configuración de autenticación incompleta en el servidor.",
+				"code":  "AUTH_MISCONFIGURED",
+			})
+			return
+		}
+
 		req, err := http.NewRequestWithContext(c.Request.Context(), "GET", supabaseURL+"/auth/v1/user", nil)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusInternalServerError, gin.H{
@@ -183,8 +270,7 @@ func AuthMiddleware(apiKeyRepos ...repository.APIKeyRepository) gin.HandlerFunc 
 		req.Header.Set("Authorization", "Bearer "+tokenString)
 		req.Header.Set("apikey", supabaseKey)
 
-		client := &http.Client{Timeout: 5 * time.Second}
-		resp, err := client.Do(req)
+		resp, err := authHTTPClient.Do(req)
 		if err != nil {
 			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{
 				"error": "El servicio de autenticación no está disponible en este momento. Intenta de nuevo.",
@@ -214,17 +300,15 @@ func AuthMiddleware(apiKeyRepos ...repository.APIKeyRepository) gin.HandlerFunc 
 			return
 		}
 
-		// Cache successful validation for 2 minutes to minimize network latency
-		cacheMutex.Lock()
-		tokenCache[tokenString] = cachedUser{
+		putTokenCache(tokenString, cachedUser{
 			UserID:    userInfo.ID,
 			Email:     userInfo.Email,
-			ExpiresAt: time.Now().Add(2 * time.Minute),
-		}
-		cacheMutex.Unlock()
+			ExpiresAt: time.Now().Add(maxTokenCacheTTL),
+		})
 
 		c.Set("userID", userInfo.ID)
 		c.Set("userEmail", userInfo.Email)
+		c.Set("authMethod", "jwt")
 		c.Next()
 	}
 }

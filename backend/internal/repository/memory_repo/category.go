@@ -46,7 +46,7 @@ func (r *MemoryCategoryRepository) saveToFile() {
 		log.Printf("Error marshaling categories data: %v", err)
 		return
 	}
-	_ = os.WriteFile(r.storageFile, data, 0644)
+	_ = os.WriteFile(r.storageFile, data, 0600)
 }
 
 func (r *MemoryCategoryRepository) FindByUserID(ctx context.Context, userID, catType string) ([]models.Category, error) {
@@ -55,7 +55,7 @@ func (r *MemoryCategoryRepository) FindByUserID(ctx context.Context, userID, cat
 
 	var result []models.Category
 	for _, c := range r.categories {
-		if (c.UserID == userID || c.UserID == "") && (catType == "" || c.Type == catType) {
+		if ((userID != "" && c.UserID == userID) || c.IsDefault) && (catType == "" || c.Type == catType) {
 			result = append(result, c)
 		}
 	}
@@ -80,7 +80,7 @@ func (r *MemoryCategoryRepository) FindByIDAndUserID(ctx context.Context, id, us
 	defer r.mu.RUnlock()
 
 	for _, c := range r.categories {
-		if c.ID == id && (c.UserID == userID || c.UserID == "") {
+		if c.ID == id && userID != "" && c.UserID == userID {
 			cat := c
 			return &cat, nil
 		}
@@ -102,7 +102,7 @@ func (r *MemoryCategoryRepository) Delete(ctx context.Context, id, userID string
 	defer r.mu.Unlock()
 
 	for i, c := range r.categories {
-		if c.ID == id && (c.UserID == userID || c.UserID == "") {
+		if c.ID == id && userID != "" && c.UserID == userID {
 			r.categories = append(r.categories[:i], r.categories[i+1:]...)
 			r.saveToFile()
 			return nil

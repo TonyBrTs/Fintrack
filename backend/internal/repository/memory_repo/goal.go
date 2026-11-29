@@ -45,7 +45,7 @@ func (r *MemoryGoalRepository) saveToFile() {
 		log.Printf("Error marshaling goals data: %v", err)
 		return
 	}
-	_ = os.WriteFile(r.storageFile, data, 0644)
+	_ = os.WriteFile(r.storageFile, data, 0600)
 }
 
 func (r *MemoryGoalRepository) FindByUserID(ctx context.Context, userID string) ([]models.Goal, error) {
@@ -54,7 +54,7 @@ func (r *MemoryGoalRepository) FindByUserID(ctx context.Context, userID string) 
 
 	var result []models.Goal
 	for _, g := range r.goals {
-		if g.UserID == userID || g.UserID == "" {
+		if userID != "" && g.UserID == userID {
 			result = append(result, g)
 		}
 	}
@@ -75,7 +75,7 @@ func (r *MemoryGoalRepository) Update(ctx context.Context, id, userID string, go
 	defer r.mu.Unlock()
 
 	for i, g := range r.goals {
-		if g.ID == id && (g.UserID == userID || g.UserID == "") {
+		if g.ID == id && userID != "" && g.UserID == userID {
 			goal.ID = id
 			goal.UserID = userID
 			if goal.Deadline.IsZero() {
@@ -94,7 +94,7 @@ func (r *MemoryGoalRepository) Delete(ctx context.Context, id, userID string) er
 	defer r.mu.Unlock()
 
 	for i, g := range r.goals {
-		if g.ID == id && (g.UserID == userID || g.UserID == "") {
+		if g.ID == id && userID != "" && g.UserID == userID {
 			r.goals = append(r.goals[:i], r.goals[i+1:]...)
 			r.saveToFile()
 			return nil

@@ -45,7 +45,7 @@ func (r *MemoryIncomeRepository) saveToFile() {
 		log.Printf("Error marshaling incomes data: %v", err)
 		return
 	}
-	_ = os.WriteFile(r.storageFile, data, 0644)
+	_ = os.WriteFile(r.storageFile, data, 0600)
 }
 
 func (r *MemoryIncomeRepository) FindByUserID(ctx context.Context, userID string) ([]models.Income, error) {
@@ -54,7 +54,7 @@ func (r *MemoryIncomeRepository) FindByUserID(ctx context.Context, userID string
 
 	var result []models.Income
 	for _, inc := range r.incomes {
-		if inc.UserID == userID || inc.UserID == "" {
+		if userID != "" && inc.UserID == userID {
 			result = append(result, inc)
 		}
 	}
@@ -75,7 +75,7 @@ func (r *MemoryIncomeRepository) Update(ctx context.Context, id, userID string, 
 	defer r.mu.Unlock()
 
 	for i, inc := range r.incomes {
-		if inc.ID == id && (inc.UserID == userID || inc.UserID == "") {
+		if inc.ID == id && userID != "" && inc.UserID == userID {
 			income.ID = id
 			income.UserID = userID
 			if income.Date.IsZero() {
@@ -94,7 +94,7 @@ func (r *MemoryIncomeRepository) Delete(ctx context.Context, id, userID string) 
 	defer r.mu.Unlock()
 
 	for i, inc := range r.incomes {
-		if inc.ID == id && (inc.UserID == userID || inc.UserID == "") {
+		if inc.ID == id && userID != "" && inc.UserID == userID {
 			r.incomes = append(r.incomes[:i], r.incomes[i+1:]...)
 			r.saveToFile()
 			return nil

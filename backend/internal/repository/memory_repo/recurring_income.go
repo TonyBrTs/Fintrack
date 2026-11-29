@@ -47,7 +47,7 @@ func (r *MemoryRecurringIncomeRepository) saveToFile() {
 		log.Printf("Error marshaling recurring incomes data: %v", err)
 		return
 	}
-	_ = os.WriteFile(r.storageFile, data, 0644)
+	_ = os.WriteFile(r.storageFile, data, 0600)
 }
 
 func (r *MemoryRecurringIncomeRepository) FindByUserID(ctx context.Context, userID string) ([]models.RecurringIncome, error) {
@@ -56,7 +56,7 @@ func (r *MemoryRecurringIncomeRepository) FindByUserID(ctx context.Context, user
 
 	var result []models.RecurringIncome
 	for _, item := range r.items {
-		if item.UserID == userID || item.UserID == "" {
+		if userID != "" && item.UserID == userID {
 			result = append(result, item)
 		}
 	}
@@ -76,7 +76,7 @@ func (r *MemoryRecurringIncomeRepository) FindByIDAndUserID(ctx context.Context,
 	defer r.mu.RUnlock()
 
 	for _, item := range r.items {
-		if item.ID == id && (item.UserID == userID || item.UserID == "") {
+		if item.ID == id && userID != "" && item.UserID == userID {
 			cp := item
 			return &cp, nil
 		}
@@ -90,7 +90,7 @@ func (r *MemoryRecurringIncomeRepository) FindPendingDue(ctx context.Context, us
 
 	var result []models.RecurringIncome
 	for _, item := range r.items {
-		if (item.UserID == userID || item.UserID == "") && item.IsActive && item.AutoRegister && !item.NextDueDate.After(until) {
+		if userID != "" && item.UserID == userID && item.IsActive && item.AutoRegister && !item.NextDueDate.After(until) {
 			result = append(result, item)
 		}
 	}
@@ -124,7 +124,7 @@ func (r *MemoryRecurringIncomeRepository) Update(ctx context.Context, id, userID
 	defer r.mu.Unlock()
 
 	for i, item := range r.items {
-		if item.ID == id && (item.UserID == userID || item.UserID == "") {
+		if item.ID == id && userID != "" && item.UserID == userID {
 			recurring.ID = id
 			recurring.UserID = item.UserID
 			recurring.CreatedAt = item.CreatedAt
@@ -142,7 +142,7 @@ func (r *MemoryRecurringIncomeRepository) Delete(ctx context.Context, id, userID
 	defer r.mu.Unlock()
 
 	for i, item := range r.items {
-		if item.ID == id && (item.UserID == userID || item.UserID == "") {
+		if item.ID == id && userID != "" && item.UserID == userID {
 			r.items = append(r.items[:i], r.items[i+1:]...)
 			r.saveToFile()
 			return nil

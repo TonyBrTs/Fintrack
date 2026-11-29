@@ -45,7 +45,7 @@ func (r *MemoryExpenseRepository) saveToFile() {
 		log.Printf("Error marshaling expenses data: %v", err)
 		return
 	}
-	_ = os.WriteFile(r.storageFile, data, 0644)
+	_ = os.WriteFile(r.storageFile, data, 0600)
 }
 
 func (r *MemoryExpenseRepository) FindByUserID(ctx context.Context, userID string) ([]models.Expense, error) {
@@ -54,7 +54,7 @@ func (r *MemoryExpenseRepository) FindByUserID(ctx context.Context, userID strin
 
 	var result []models.Expense
 	for _, exp := range r.expenses {
-		if exp.UserID == userID || exp.UserID == "" {
+		if userID != "" && exp.UserID == userID {
 			result = append(result, exp)
 		}
 	}
@@ -75,7 +75,7 @@ func (r *MemoryExpenseRepository) Update(ctx context.Context, id, userID string,
 	defer r.mu.Unlock()
 
 	for i, exp := range r.expenses {
-		if exp.ID == id && (exp.UserID == userID || exp.UserID == "") {
+		if exp.ID == id && userID != "" && exp.UserID == userID {
 			expense.ID = id
 			expense.UserID = userID
 			if expense.Date.IsZero() {
@@ -94,7 +94,7 @@ func (r *MemoryExpenseRepository) Delete(ctx context.Context, id, userID string)
 	defer r.mu.Unlock()
 
 	for i, exp := range r.expenses {
-		if exp.ID == id && (exp.UserID == userID || exp.UserID == "") {
+		if exp.ID == id && userID != "" && exp.UserID == userID {
 			r.expenses = append(r.expenses[:i], r.expenses[i+1:]...)
 			r.saveToFile()
 			return nil

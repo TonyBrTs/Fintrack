@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"net/http"
 	"os"
 	"time"
 
@@ -36,6 +37,9 @@ func main() {
 	// 2. Initialize Database Connection
 	db, err := database.InitDB()
 	if err != nil {
+		if os.Getenv("DATABASE_URL") != "" || os.Getenv("APP_ENV") == "production" {
+			log.Fatalf("[Fatal] Database initialization failed with DATABASE_URL configured: %v", err)
+		}
 		log.Printf("Warning: Database initialization failed: %v. Using local storage.\n", err)
 	}
 
@@ -95,6 +99,8 @@ func main() {
 
 	// 7. Setup Gin Router & Middlewares
 	router := gin.Default()
+	router.Use(middleware.SecurityHeadersMiddleware())
+	router.Use(middleware.RateLimitMiddleware(120, time.Minute))
 	router.Use(middleware.CORSMiddleware())
 
 	// Public Health & Operational Endpoints
@@ -149,20 +155,32 @@ func main() {
 		api.POST("/categories", categoryHandler.CreateCategory)
 		api.DELETE("/categories/:id", categoryHandler.DeleteCategory)
 
-		// API Keys API (Automation & Integrations)
-		api.GET("/api-keys", apiKeyHandler.GetKeys)
-		api.POST("/api-keys", apiKeyHandler.CreateKey)
-		api.DELETE("/api-keys/:id", apiKeyHandler.DeleteKey)
+		// API Keys API (requires active user JWT session, never an API Key)
+		apiKeys := api.Group("/api-keys", middleware.RequireJWTOnly())
+		{
+			apiKeys.GET("", apiKeyHandler.GetKeys)
+			apiKeys.POST("", apiKeyHandler.CreateKey)
+			apiKeys.DELETE("/:id", apiKeyHandler.DeleteKey)
+		}
 	}
 
-	// 7. Start HTTP Server
+	// 8. Start HTTP Server with explicit timeouts
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
 	}
 
+	srv := &http.Server{
+		Addr:              ":" + port,
+		Handler:           router,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       20 * time.Second,
+		WriteTimeout:      30 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
 	log.Printf("FinTrack API server starting on port %s...\n", port)
-	if err := router.Run(":" + port); err != nil {
+	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatalf("Server failed to run: %v", err)
 	}
 }

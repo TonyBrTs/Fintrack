@@ -46,7 +46,7 @@ func (r *MemoryAPIKeyRepository) saveToFile() {
 		log.Printf("Error marshaling api keys data: %v", err)
 		return
 	}
-	_ = os.WriteFile(r.storageFile, data, 0644)
+	_ = os.WriteFile(r.storageFile, data, 0600)
 }
 
 func (r *MemoryAPIKeyRepository) FindByUserID(ctx context.Context, userID string) ([]models.APIKey, error) {
@@ -55,7 +55,7 @@ func (r *MemoryAPIKeyRepository) FindByUserID(ctx context.Context, userID string
 
 	var result []models.APIKey
 	for _, k := range r.keys {
-		if k.UserID == userID || k.UserID == "" {
+		if userID != "" && k.UserID == userID {
 			result = append(result, k)
 		}
 	}
@@ -89,7 +89,7 @@ func (r *MemoryAPIKeyRepository) Delete(ctx context.Context, id, userID string) 
 	defer r.mu.Unlock()
 
 	for i, k := range r.keys {
-		if k.ID == id && (k.UserID == userID || k.UserID == "") {
+		if k.ID == id && userID != "" && k.UserID == userID {
 			r.keys = append(r.keys[:i], r.keys[i+1:]...)
 			r.saveToFile()
 			return nil

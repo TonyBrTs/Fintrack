@@ -64,3 +64,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+
+# Local backend JSON fallback files
+backend/api_keys.json
+backend/categories.json
+backend/recurring_expenses.json
+backend/recurring_incomes.json
