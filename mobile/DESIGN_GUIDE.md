@@ -25,7 +25,7 @@ Sistema visual unificado entre **FinTrack Web** (`frontend/src/app/globals.css`)
 | `hairline` | `rgba(255, 255, 255, 0.06)` | Separadores internos en listas |
 | `text` | `#F8FAFC` | Títulos y contenido principal |
 | `textMuted` | `#94A3B8` | Etiquetas, fechas y metadatos |
-| `primary` / `primaryText` | `#F8FAFC` / `#0F172A` | Botones primarios y selecciones activas |
+| `primary` / `primaryText` | `#3B82F6` / `#FFFFFF` | Indicadores activos, filtros, pestañas y botones principales |
 | `accentBar` | `#3B82F6` | Barras de progreso, acentos de marca y enfoque |
 | `income` | `#10B981` | Ingresos, tasa de ahorro positiva y metas |
 | `expense` | `#FB7185` | Gastos, salidas de dinero y acciones destructivas |
@@ -44,7 +44,7 @@ Sistema visual unificado entre **FinTrack Web** (`frontend/src/app/globals.css`)
 | `hairline` | `#E2E8F0` | Separadores internos en listas |
 | `text` | `#0F172A` | Títulos y contenido principal |
 | `textMuted` | `#64748B` | Etiquetas y metadatos (WCAG AA) |
-| `primary` / `primaryText` | `#0F172A` / `#F8FAFC` | Botones primarios y selecciones activas |
+| `primary` / `primaryText` | `#2563EB` / `#FFFFFF` | Indicadores activos, filtros, pestañas y botones principales |
 | `accentBar` | `#2563EB` | Barras de progreso y acentos de marca |
 | `income` | `#10B981` | Ingresos y metas |
 | `expense` | `#F43F5E` | Gastos y acciones destructivas |
