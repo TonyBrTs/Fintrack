@@ -55,7 +55,7 @@ func (r *MemoryCategoryRepository) FindByUserID(ctx context.Context, userID, cat
 
 	var result []models.Category
 	for _, c := range r.categories {
-		if ((userID != "" && c.UserID == userID) || c.IsDefault) && (catType == "" || c.Type == catType) {
+		if userID != "" && c.UserID == userID && (catType == "" || c.Type == catType) {
 			result = append(result, c)
 		}
 	}
