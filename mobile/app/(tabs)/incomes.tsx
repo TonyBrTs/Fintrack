@@ -29,6 +29,7 @@ import {
 } from "@/lib/format";
 import { getCategoryHex, monoFontFamily } from "@/constants/theme";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
+import { AppButton } from "@/components/fintrack/AppButton";
 import { TransactionDetailModal } from "@/components/fintrack/TransactionDetailModal";
 import {
   TransactionFormModal,
@@ -191,7 +192,11 @@ export default function IncomesScreen() {
       <View style={styles.headerBlock}>
         <View style={styles.titleRow}>
           <Text style={[styles.pageTitle, { color: palette.text }]}>Ingresos</Text>
-          <Pressable
+          <AppButton
+            label="Nuevo"
+            variant="income"
+            size="sm"
+            icon={<Plus size={16} color="#FFFFFF" strokeWidth={2.4} />}
             onPress={() => {
               if (tab === "recurring") {
                 setEditingRec(null);
@@ -201,11 +206,7 @@ export default function IncomesScreen() {
                 setModalVisible(true);
               }
             }}
-            style={[styles.addBtn, { backgroundColor: palette.primary }]}
-          >
-            <Plus size={16} color={palette.primaryText} />
-            <Text style={[styles.addBtnText, { color: palette.primaryText }]}>Nuevo</Text>
-          </Pressable>
+          />
         </View>
 
         <View style={[styles.segmented, { backgroundColor: palette.card, borderColor: palette.border }]}>

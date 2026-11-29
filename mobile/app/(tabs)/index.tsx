@@ -26,6 +26,7 @@ import {
 } from "@/lib/format";
 import { getCategoryHex } from "@/constants/theme";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
+import { AppButton } from "@/components/fintrack/AppButton";
 import { CashflowChart } from "@/components/fintrack/CashflowChart";
 import { CategoryBreakdown } from "@/components/fintrack/CategoryBreakdown";
 import { FinancialInsightsCard } from "@/components/fintrack/FinancialInsightsCard";
@@ -298,36 +299,22 @@ export default function DashboardScreen() {
               </View>
 
               <View style={styles.actionRow}>
-                <Pressable
+                <AppButton
+                  label="Gasto"
+                  variant="secondary"
+                  size="sm"
+                  icon={<Plus size={16} color={palette.expense} strokeWidth={2.4} />}
                   onPress={() => router.push("/(tabs)/expenses")}
-                  style={({ pressed }) => [
-                    styles.secondaryPill,
-                    {
-                      backgroundColor: palette.card,
-                      borderColor: palette.border,
-                      opacity: pressed ? 0.85 : 1,
-                    },
-                  ]}
-                >
-                  <Plus size={16} color={palette.text} strokeWidth={2} />
-                  <Text style={[styles.secondaryPillText, { color: palette.text }]}>Gasto</Text>
-                </Pressable>
-
-                <Pressable
+                  style={styles.flex}
+                />
+                <AppButton
+                  label="Ingreso"
+                  variant="primary"
+                  size="sm"
+                  icon={<Plus size={16} color="#FFFFFF" strokeWidth={2.4} />}
                   onPress={() => router.push("/(tabs)/incomes")}
-                  style={({ pressed }) => [
-                    styles.primaryPill,
-                    {
-                      backgroundColor: palette.primary,
-                      opacity: pressed ? 0.88 : 1,
-                    },
-                  ]}
-                >
-                  <Plus size={16} color={palette.primaryText} strokeWidth={2.2} />
-                  <Text style={[styles.primaryPillText, { color: palette.primaryText }]}>
-                    Ingreso
-                  </Text>
-                </Pressable>
+                  style={styles.flex}
+                />
               </View>
 
               <View style={styles.kpiRow}>

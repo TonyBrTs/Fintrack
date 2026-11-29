@@ -18,6 +18,7 @@ import { useApp } from "@/contexts/AppContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { DatePickerField } from "@/components/fintrack/DatePickerField";
 import { SelectField } from "@/components/fintrack/SelectField";
+import { AppButton } from "@/components/fintrack/AppButton";
 import {
   formatLiveNumber,
   getCurrencySymbol,
@@ -383,19 +384,13 @@ export function RecurringFormModal({
                   <Trash2 size={18} color={palette.expense} />
                 </Pressable>
               ) : null}
-              <Pressable
+              <AppButton
+                label={editingItem ? "Guardar cambios" : "Crear recurrente"}
+                variant={isExpense ? "primary" : "income"}
+                loading={saving}
                 onPress={handleSubmit}
-                disabled={saving}
-                style={[styles.saveBtn, { backgroundColor: palette.primary }]}
-              >
-                {saving ? (
-                  <ActivityIndicator color={palette.primaryText} />
-                ) : (
-                  <Text style={[styles.saveText, { color: palette.primaryText }]}>
-                    {editingItem ? "Guardar cambios" : "Crear recurrente"}
-                  </Text>
-                )}
-              </Pressable>
+                style={{ flex: 1 }}
+              />
             </View>
           </ScrollView>
         </View>

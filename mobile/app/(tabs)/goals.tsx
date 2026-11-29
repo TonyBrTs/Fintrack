@@ -17,6 +17,7 @@ import { formatCurrency, formatDateDDMMYYYY, formatDueDateLabel } from "@/lib/fo
 import { monoFontFamily } from "@/constants/theme";
 import { GoalFormModal } from "@/components/fintrack/GoalFormModal";
 import { ContributeGoalModal } from "@/components/fintrack/ContributeGoalModal";
+import { AppButton } from "@/components/fintrack/AppButton";
 import type { Goal } from "@/types";
 
 export default function GoalsScreen() {
@@ -73,16 +74,16 @@ export default function GoalsScreen() {
       <View style={styles.headerBlock}>
         <View style={styles.titleRow}>
           <Text style={[styles.pageTitle, { color: palette.text }]}>Metas</Text>
-          <Pressable
+          <AppButton
+            label="Nueva"
+            variant="primary"
+            size="sm"
+            icon={<Plus size={16} color="#FFFFFF" strokeWidth={2.4} />}
             onPress={() => {
               setEditingGoal(null);
               setFormVisible(true);
             }}
-            style={[styles.addBtn, { backgroundColor: palette.primary }]}
-          >
-            <Plus size={16} color={palette.primaryText} />
-            <Text style={[styles.addBtnText, { color: palette.primaryText }]}>Nueva</Text>
-          </Pressable>
+          />
         </View>
 
         <View

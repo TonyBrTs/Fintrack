@@ -17,6 +17,7 @@ import { useApp } from "@/contexts/AppContext";
 import { BANK_LIST } from "@/lib/bankThemes";
 import { formatCardNumber } from "@/lib/vaultCrypto";
 import { SelectField } from "@/components/fintrack/SelectField";
+import { AppButton } from "@/components/fintrack/AppButton";
 import type { BankId, CardType, VaultCard } from "@/types";
 
 interface AddVaultCardModalProps {
@@ -370,19 +371,13 @@ export function AddVaultCardModal({
               </View>
             ) : null}
 
-            <Pressable
+            <AppButton
+              label={editingCard ? "Guardar cambios" : "Guardar tarjeta"}
+              variant="primary"
+              loading={saving}
               onPress={handleSubmit}
-              disabled={saving}
-              style={[styles.saveBtn, { backgroundColor: palette.primary }]}
-            >
-              {saving ? (
-                <ActivityIndicator color={palette.primaryText} />
-              ) : (
-                <Text style={[styles.saveText, { color: palette.primaryText }]}>
-                  Cifrar y guardar tarjeta
-                </Text>
-              )}
-            </Pressable>
+              style={{ marginTop: 4 }}
+            />
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

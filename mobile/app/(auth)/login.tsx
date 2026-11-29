@@ -15,6 +15,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Lock, Mail, User, Wallet } from "lucide-react-native";
 import { useAuth } from "@/contexts/AuthContext";
 import { useApp } from "@/contexts/AppContext";
+import { AppButton } from "@/components/fintrack/AppButton";
 
 export default function LoginScreen() {
   const { signIn, signUp, resetPassword } = useAuth();
@@ -224,25 +225,13 @@ export default function LoginScreen() {
               </View>
             )}
 
-            <Pressable
+            <AppButton
+              label={mode === "login" ? "Entrar a FinTrack" : "Registrar cuenta"}
+              variant="primary"
+              loading={submitting}
               onPress={handleSubmit}
-              disabled={submitting}
-              style={({ pressed }) => [
-                styles.submitBtn,
-                {
-                  backgroundColor: palette.primary,
-                  opacity: submitting || pressed ? 0.85 : 1,
-                },
-              ]}
-            >
-              {submitting ? (
-                <ActivityIndicator color={palette.primaryText} />
-              ) : (
-                <Text style={[styles.submitText, { color: palette.primaryText }]}>
-                  {mode === "login" ? "Entrar a FinTrack" : "Registrar cuenta"}
-                </Text>
-              )}
-            </Pressable>
+              style={{ marginTop: 4 }}
+            />
 
             {mode === "login" ? (
               <Pressable onPress={handleForgotPassword} disabled={submitting} style={styles.forgotBtn}>

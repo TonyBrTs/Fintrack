@@ -20,6 +20,7 @@ import {
 } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
+import { AppButton } from "@/components/fintrack/AppButton";
 import { formatCurrency, formatDateDDMMYYYY, formatDateGroupHeader } from "@/lib/format";
 import { getCategoryHex } from "@/constants/theme";
 import type { Category, Expense, Income } from "@/types";
@@ -174,35 +175,27 @@ export function TransactionDetailModal({
           </View>
 
           <View style={styles.actions}>
-            <Pressable
+            <AppButton
+              label="Eliminar"
+              variant="ghostDanger"
+              size="sm"
+              loading={deleting}
+              icon={<Trash2 size={15} color={palette.expense} />}
               onPress={handleDeletePress}
+              style={{ flex: 1 }}
+            />
+            <AppButton
+              label="Editar"
+              variant="primary"
+              size="sm"
               disabled={deleting}
-              style={[
-                styles.deleteBtn,
-                { backgroundColor: palette.expenseSoft, borderColor: palette.border },
-              ]}
-            >
-              {deleting ? (
-                <ActivityIndicator color={palette.expense} size="small" />
-              ) : (
-                <>
-                  <Trash2 size={16} color={palette.expense} />
-                  <Text style={[styles.deleteText, { color: palette.expense }]}>Eliminar</Text>
-                </>
-              )}
-            </Pressable>
-
-            <Pressable
+              icon={<Pencil size={15} color="#FFFFFF" />}
               onPress={() => {
                 onClose();
                 onEdit(item);
               }}
-              disabled={deleting}
-              style={[styles.editBtn, { backgroundColor: palette.primary }]}
-            >
-              <Pencil size={16} color={palette.primaryText} />
-              <Text style={[styles.editText, { color: palette.primaryText }]}>Editar</Text>
-            </Pressable>
+              style={{ flex: 1.4 }}
+            />
           </View>
         </Pressable>
       </Pressable>

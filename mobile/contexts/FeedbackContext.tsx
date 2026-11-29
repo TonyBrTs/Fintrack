@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
+import { AppButton } from "@/components/fintrack/AppButton";
 
 export interface ConfirmOptions {
   title: string;
@@ -158,49 +159,22 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
             </Text>
 
             <View style={styles.dialogActions}>
-              <Pressable
+              <AppButton
+                label={dialog?.cancelLabel || "Cancelar"}
+                variant="secondary"
+                size="sm"
+                disabled={confirming}
                 onPress={handleCloseDialog}
-                disabled={confirming}
-                style={[
-                  styles.cancelBtn,
-                  { backgroundColor: palette.inputBg, borderColor: palette.border },
-                ]}
-              >
-                <Text style={[styles.cancelText, { color: palette.text }]}>
-                  {dialog?.cancelLabel || "Cancelar"}
-                </Text>
-              </Pressable>
-
-              <Pressable
+                style={{ flex: 1 }}
+              />
+              <AppButton
+                label={dialog?.confirmLabel || "Confirmar"}
+                variant={dialog?.destructive ? "danger" : "primary"}
+                size="sm"
+                loading={confirming}
                 onPress={handleConfirmPress}
-                disabled={confirming}
-                style={[
-                  styles.confirmBtn,
-                  {
-                    backgroundColor: dialog?.destructive
-                      ? palette.expense
-                      : palette.primary,
-                  },
-                ]}
-              >
-                {confirming ? (
-                  <ActivityIndicator
-                    size="small"
-                    color={dialog?.destructive ? "#FFFFFF" : palette.primaryText}
-                  />
-                ) : (
-                  <Text
-                    style={[
-                      styles.confirmText,
-                      {
-                        color: dialog?.destructive ? "#FFFFFF" : palette.primaryText,
-                      },
-                    ]}
-                  >
-                    {dialog?.confirmLabel || "Confirmar"}
-                  </Text>
-                )}
-              </Pressable>
+                style={{ flex: 1 }}
+              />
             </View>
           </Pressable>
         </Pressable>

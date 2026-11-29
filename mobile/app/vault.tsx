@@ -30,6 +30,7 @@ import { useFeedback } from "@/contexts/FeedbackContext";
 import { useVault } from "@/contexts/VaultContext";
 import { VaultCardItem } from "@/components/fintrack/VaultCardItem";
 import { AddVaultCardModal } from "@/components/fintrack/AddVaultCardModal";
+import { AppButton } from "@/components/fintrack/AppButton";
 import type { VaultCard } from "@/types";
 
 export default function VaultScreen() {
@@ -187,16 +188,16 @@ export default function VaultScreen() {
               >
                 <Lock size={17} color={palette.text} />
               </Pressable>
-              <Pressable
+              <AppButton
+                label="Nueva"
+                variant="primary"
+                size="sm"
+                icon={<Plus size={16} color="#FFFFFF" strokeWidth={2.4} />}
                 onPress={() => {
                   setEditingCard(null);
                   setAddModalVisible(true);
                 }}
-                style={[styles.addBtn, { backgroundColor: palette.primary }]}
-              >
-                <Plus size={16} color={palette.primaryText} />
-                <Text style={[styles.addBtnText, { color: palette.primaryText }]}>Nueva</Text>
-              </Pressable>
+              />
             </View>
           ) : (
             <View style={{ width: 44 }} />
@@ -277,34 +278,23 @@ export default function VaultScreen() {
                 </View>
               ) : null}
 
-              <Pressable
+              <AppButton
+                label={hasPin ? "Desbloquear" : "Guardar PIN"}
+                variant="primary"
+                loading={submitting}
                 onPress={handlePinSubmit}
-                disabled={submitting}
-                style={[styles.primaryBtn, { backgroundColor: palette.primary }]}
-              >
-                {submitting ? (
-                  <ActivityIndicator color={palette.primaryText} />
-                ) : (
-                  <Text style={[styles.primaryBtnText, { color: palette.primaryText }]}>
-                    {hasPin ? "Desbloquear" : "Guardar PIN"}
-                  </Text>
-                )}
-              </Pressable>
+                style={{ width: "100%" }}
+              />
 
               {hasPin && biometricsAvailable && biometricsEnabled ? (
-                <Pressable
-                  onPress={handleBiometricUnlock}
+                <AppButton
+                  label="Desbloquear con huella"
+                  variant="secondary"
                   disabled={submitting}
-                  style={[
-                    styles.bioBtn,
-                    { backgroundColor: palette.inputBg, borderColor: palette.border },
-                  ]}
-                >
-                  <Fingerprint size={20} color={palette.income} />
-                  <Text style={[styles.bioBtnText, { color: palette.text }]}>
-                    Desbloquear con huella
-                  </Text>
-                </Pressable>
+                  icon={<Fingerprint size={20} color={palette.income} />}
+                  onPress={handleBiometricUnlock}
+                  style={{ width: "100%" }}
+                />
               ) : null}
             </View>
           </View>

@@ -23,6 +23,7 @@ import {
 } from "@/lib/format";
 import { monoFontFamily } from "@/constants/theme";
 import { expenseService, goalService } from "@/services";
+import { AppButton } from "@/components/fintrack/AppButton";
 import type { Goal } from "@/types";
 
 interface ContributeGoalModalProps {
@@ -179,17 +180,13 @@ export function ContributeGoalModal({
               </View>
             ) : null}
 
-            <Pressable
+            <AppButton
+              label="Confirmar aporte"
+              variant="income"
+              loading={saving}
               onPress={handleSubmit}
-              disabled={saving}
-              style={[styles.saveBtn, { backgroundColor: palette.income }]}
-            >
-              {saving ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.saveText}>Confirmar aporte</Text>
-              )}
-            </Pressable>
+              style={{ marginTop: 4 }}
+            />
           </View>
         </View>
       </KeyboardAvoidingView>

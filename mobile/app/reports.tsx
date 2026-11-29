@@ -27,6 +27,7 @@ import {
 import { exportReportCSV, exportReportPDF, ReportRow } from "@/lib/reportExport";
 import { monoFontFamily } from "@/constants/theme";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
+import { AppButton } from "@/components/fintrack/AppButton";
 import type { Expense, Income } from "@/types";
 
 const PERIOD_LABELS: Record<TimeFilterPreset, string> = {
@@ -244,42 +245,26 @@ export default function ReportsScreen() {
               </View>
 
               <View style={styles.exportRow}>
-                <Pressable
+                <AppButton
+                  label="Exportar PDF"
+                  variant="primary"
+                  size="sm"
+                  loading={exporting === "pdf"}
+                  disabled={exporting !== null}
+                  icon={<FileText size={16} color="#FFFFFF" />}
                   onPress={() => handleExport("pdf")}
+                  style={styles.flex}
+                />
+                <AppButton
+                  label="CSV / Excel"
+                  variant="income"
+                  size="sm"
+                  loading={exporting === "csv"}
                   disabled={exporting !== null}
-                  style={[styles.exportBtn, { backgroundColor: palette.primary }]}
-                >
-                  {exporting === "pdf" ? (
-                    <ActivityIndicator color={palette.primaryText} size="small" />
-                  ) : (
-                    <>
-                      <FileText size={16} color={palette.primaryText} />
-                      <Text style={[styles.exportBtnText, { color: palette.primaryText }]}>
-                        Exportar PDF
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
-
-                <Pressable
+                  icon={<FileSpreadsheet size={16} color="#FFFFFF" />}
                   onPress={() => handleExport("csv")}
-                  disabled={exporting !== null}
-                  style={[
-                    styles.exportBtn,
-                    { backgroundColor: palette.incomeSoft, borderColor: palette.income, borderWidth: 1 },
-                  ]}
-                >
-                  {exporting === "csv" ? (
-                    <ActivityIndicator color={palette.income} size="small" />
-                  ) : (
-                    <>
-                      <FileSpreadsheet size={16} color={palette.income} />
-                      <Text style={[styles.exportBtnText, { color: palette.income }]}>
-                        CSV / Excel
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
+                  style={styles.flex}
+                />
               </View>
             </View>
 
