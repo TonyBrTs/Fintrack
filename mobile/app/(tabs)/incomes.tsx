@@ -30,6 +30,7 @@ import {
 import { getCategoryHex, monoFontFamily } from "@/constants/theme";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
 import { AppButton } from "@/components/fintrack/AppButton";
+import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";
 import { TransactionDetailModal } from "@/components/fintrack/TransactionDetailModal";
 import {
   TransactionFormModal,
@@ -192,11 +193,9 @@ export default function IncomesScreen() {
       <View style={styles.headerBlock}>
         <View style={styles.titleRow}>
           <Text style={[styles.pageTitle, { color: palette.text }]}>Ingresos</Text>
-          <AppButton
-            label="Nuevo"
-            variant="income"
-            size="sm"
-            icon={<Plus size={16} color="#FFFFFF" strokeWidth={2.4} />}
+          <HeaderActionButton
+            label={tab === "recurring" ? "Nuevo fijo" : "Nuevo ingreso"}
+            tone="income"
             onPress={() => {
               if (tab === "recurring") {
                 setEditingRec(null);

@@ -18,6 +18,7 @@ import { monoFontFamily } from "@/constants/theme";
 import { GoalFormModal } from "@/components/fintrack/GoalFormModal";
 import { ContributeGoalModal } from "@/components/fintrack/ContributeGoalModal";
 import { AppButton } from "@/components/fintrack/AppButton";
+import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";
 import type { Goal } from "@/types";
 
 export default function GoalsScreen() {
@@ -74,11 +75,9 @@ export default function GoalsScreen() {
       <View style={styles.headerBlock}>
         <View style={styles.titleRow}>
           <Text style={[styles.pageTitle, { color: palette.text }]}>Metas</Text>
-          <AppButton
-            label="Nueva"
-            variant="primary"
-            size="sm"
-            icon={<Plus size={16} color="#FFFFFF" strokeWidth={2.4} />}
+          <HeaderActionButton
+            label="Nueva meta"
+            tone="primary"
             onPress={() => {
               setEditingGoal(null);
               setFormVisible(true);
