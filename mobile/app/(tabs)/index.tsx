@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -9,9 +11,10 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { Plus } from "lucide-react-native";
+import { ArrowDownLeft, ArrowUpRight, Plus } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { categoryService, expenseService, incomeService } from "@/services";
@@ -26,7 +29,6 @@ import {
 } from "@/lib/format";
 import { getCategoryHex } from "@/constants/theme";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
-import { AppButton } from "@/components/fintrack/AppButton";
 import { CashflowChart } from "@/components/fintrack/CashflowChart";
 import { CategoryBreakdown } from "@/components/fintrack/CategoryBreakdown";
 import { FinancialInsightsCard } from "@/components/fintrack/FinancialInsightsCard";
@@ -81,7 +83,7 @@ function getHeroPeriodTag(preset: TimeFilterPreset): string {
 }
 
 export default function DashboardScreen() {
-  const { palette, currency, dataVersion, notifyDataChanged } = useApp();
+  const { palette, isDark, currency, dataVersion, notifyDataChanged } = useApp();
   const { user } = useAuth();
   const router = useRouter();
 
@@ -229,15 +231,41 @@ export default function DashboardScreen() {
     <LinearGradient colors={palette.backgroundGradient} style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={["top"]}>
         <View style={[styles.topBar, { borderBottomColor: palette.hairline }]}>
-          <Text style={[styles.pageTitle, { color: palette.text }]}>Resumen</Text>
+          <View style={styles.brandHeader}>
+            <View
+              style={[
+                styles.brandMarkBox,
+                {
+                  backgroundColor: isDark ? "#0D1526" : "#090D16",
+                  borderColor: isDark ? "rgba(96, 165, 250, 0.25)" : "rgba(15, 23, 42, 0.12)",
+                },
+              ]}
+            >
+              <Image
+                source={require("../../assets/images/logo.png")}
+                style={styles.brandMarkImg}
+                resizeMode="contain"
+              />
+            </View>
+            <View>
+              <Text style={[styles.pageTitle, { color: palette.text }]}>Resumen</Text>
+              <Text style={[styles.pageSubtitle, { color: palette.textMuted }]}>
+                FinTrack · {getHeroPeriodTag(preset)}
+              </Text>
+            </View>
+          </View>
           <Pressable
             onPress={() => router.push("/(tabs)/account")}
-            style={[
+            style={({ pressed }) => [
               styles.avatarBtn,
-              { backgroundColor: palette.cardElevated, borderColor: palette.border },
+              {
+                backgroundColor: isDark ? "rgba(59, 130, 246, 0.14)" : "rgba(37, 99, 235, 0.10)",
+                borderColor: isDark ? "rgba(96, 165, 250, 0.35)" : "rgba(37, 99, 235, 0.28)",
+                opacity: pressed ? 0.78 : 1,
+              },
             ]}
           >
-            <Text style={[styles.avatarText, { color: palette.text }]}>{userInitial}</Text>
+            <Text style={[styles.avatarText, { color: palette.accentBar }]}>{userInitial}</Text>
           </Pressable>
         </View>
 
@@ -264,10 +292,55 @@ export default function DashboardScreen() {
             </View>
           ) : (
             <>
-              <View style={styles.heroBlock}>
-                <Text style={[styles.heroLabel, { color: palette.textMuted }]}>
-                  BALANCE NETO · {getHeroPeriodTag(preset)}
-                </Text>
+              <LinearGradient
+                colors={
+                  isDark
+                    ? ["#152238", "#0F182B", "#0B1120"]
+                    : ["#FFFFFF", "#F8FAFC", "#EEF4FF"]
+                }
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[
+                  styles.heroCard,
+                  {
+                    borderColor: isDark ? "rgba(96, 165, 250, 0.22)" : palette.border,
+                  },
+                ]}
+              >
+                <View style={styles.heroTopRow}>
+                  <Text style={[styles.heroLabel, { color: palette.textMuted }]}>
+                    BALANCE NETO
+                  </Text>
+                  <View
+                    style={[
+                      styles.ratePill,
+                      {
+                        backgroundColor:
+                          savingsRate >= 0 ? palette.incomeSoft : palette.expenseSoft,
+                        borderColor:
+                          savingsRate >= 0
+                            ? "rgba(16, 185, 129, 0.28)"
+                            : "rgba(244, 63, 94, 0.28)",
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.rateDot,
+                        { backgroundColor: savingsRate >= 0 ? palette.income : palette.expense },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.ratePillText,
+                        { color: savingsRate >= 0 ? palette.income : palette.expense },
+                      ]}
+                    >
+                      {savingsRate >= 0 ? `+${savingsRate}% ahorro` : `${savingsRate}% balance`}
+                    </Text>
+                  </View>
+                </View>
+
                 <Text
                   style={[
                     styles.heroAmount,
@@ -278,44 +351,120 @@ export default function DashboardScreen() {
                 >
                   {formatCurrency(netBalance, currency)}
                 </Text>
+
                 <View
                   style={[
-                    styles.ratePill,
+                    styles.heroDivider,
                     {
-                      backgroundColor:
-                        savingsRate >= 0 ? palette.incomeSoft : palette.expenseSoft,
+                      backgroundColor: isDark
+                        ? "rgba(255, 255, 255, 0.07)"
+                        : "rgba(15, 23, 42, 0.07)",
                     },
                   ]}
-                >
-                  <Text
-                    style={[
-                      styles.ratePillText,
-                      { color: savingsRate >= 0 ? palette.income : palette.expense },
+                />
+
+                <View style={styles.actionRow}>
+                  <Pressable
+                    onPress={() => {
+                      if (Platform.OS !== "web") {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                      }
+                      router.push("/(tabs)/expenses");
+                    }}
+                    style={({ pressed }) => [
+                      styles.quickBtnWrap,
+                      { transform: [{ scale: pressed ? 0.97 : 1 }] },
                     ]}
                   >
-                    {savingsRate >= 0 ? `+${savingsRate}% ahorro` : `${savingsRate}% balance`}
-                  </Text>
-                </View>
-              </View>
+                    <LinearGradient
+                      colors={
+                        isDark
+                          ? ["rgba(244, 63, 94, 0.20)", "rgba(244, 63, 94, 0.08)"]
+                          : ["#FFF1F2", "#FFE4E6"]
+                      }
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={[
+                        styles.quickBtn,
+                        {
+                          borderColor: isDark
+                            ? "rgba(244, 63, 94, 0.34)"
+                            : "rgba(244, 63, 94, 0.28)",
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.quickIconCircle,
+                          {
+                            backgroundColor: isDark
+                              ? "rgba(244, 63, 94, 0.24)"
+                              : "rgba(244, 63, 94, 0.16)",
+                          },
+                        ]}
+                      >
+                        <Plus size={16} color={palette.expense} strokeWidth={2.7} />
+                      </View>
+                      <View style={styles.flex}>
+                        <Text style={[styles.quickTitle, { color: palette.text }]}>Gasto</Text>
+                        <Text style={[styles.quickSub, { color: palette.textMuted }]}>
+                          Registrar
+                        </Text>
+                      </View>
+                    </LinearGradient>
+                  </Pressable>
 
-              <View style={styles.actionRow}>
-                <AppButton
-                  label="Gasto"
-                  variant="secondary"
-                  size="sm"
-                  icon={<Plus size={16} color={palette.expense} strokeWidth={2.4} />}
-                  onPress={() => router.push("/(tabs)/expenses")}
-                  style={styles.flex}
-                />
-                <AppButton
-                  label="Ingreso"
-                  variant="primary"
-                  size="sm"
-                  icon={<Plus size={16} color="#FFFFFF" strokeWidth={2.4} />}
-                  onPress={() => router.push("/(tabs)/incomes")}
-                  style={styles.flex}
-                />
-              </View>
+                  <Pressable
+                    onPress={() => {
+                      if (Platform.OS !== "web") {
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                      }
+                      router.push("/(tabs)/incomes");
+                    }}
+                    style={({ pressed }) => [
+                      styles.quickBtnWrap,
+                      { transform: [{ scale: pressed ? 0.97 : 1 }] },
+                    ]}
+                  >
+                    <LinearGradient
+                      colors={
+                        isDark
+                          ? ["rgba(16, 185, 129, 0.22)", "rgba(16, 185, 129, 0.08)"]
+                          : ["#ECFDF5", "#D1FAE5"]
+                      }
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                      style={[
+                        styles.quickBtn,
+                        {
+                          borderColor: isDark
+                            ? "rgba(16, 185, 129, 0.36)"
+                            : "rgba(16, 185, 129, 0.30)",
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.quickIconCircle,
+                          {
+                            backgroundColor: isDark
+                              ? "rgba(16, 185, 129, 0.24)"
+                              : "rgba(16, 185, 129, 0.16)",
+                          },
+                        ]}
+                      >
+                        <Plus size={16} color={palette.income} strokeWidth={2.7} />
+                      </View>
+                      <View style={styles.flex}>
+                        <Text style={[styles.quickTitle, { color: palette.text }]}>Ingreso</Text>
+                        <Text style={[styles.quickSub, { color: palette.textMuted }]}>
+                          Registrar
+                        </Text>
+                      </View>
+                    </LinearGradient>
+                  </Pressable>
+                </View>
+              </LinearGradient>
 
               <View style={styles.kpiRow}>
                 <View
@@ -325,10 +474,17 @@ export default function DashboardScreen() {
                   ]}
                 >
                   <View style={styles.metricTop}>
-                    <Text style={[styles.metricLabel, { color: palette.textMuted }]}>Ingresos</Text>
-                    <Text style={[styles.metricCount, { color: palette.textMuted }]}>
-                      {filteredIncomes.length}
-                    </Text>
+                    <View style={styles.metricTitleWrap}>
+                      <View style={[styles.metricIconDot, { backgroundColor: palette.incomeSoft }]}>
+                        <ArrowDownLeft size={12} color={palette.income} strokeWidth={2.5} />
+                      </View>
+                      <Text style={[styles.metricLabel, { color: palette.textMuted }]}>Ingresos</Text>
+                    </View>
+                    <View style={[styles.metricCountPill, { backgroundColor: palette.inputBg }]}>
+                      <Text style={[styles.metricCount, { color: palette.textMuted }]}>
+                        {filteredIncomes.length}
+                      </Text>
+                    </View>
                   </View>
                   <Text
                     style={[styles.metricValue, { color: palette.income }]}
@@ -346,10 +502,17 @@ export default function DashboardScreen() {
                   ]}
                 >
                   <View style={styles.metricTop}>
-                    <Text style={[styles.metricLabel, { color: palette.textMuted }]}>Gastos</Text>
-                    <Text style={[styles.metricCount, { color: palette.textMuted }]}>
-                      {filteredExpenses.length}
-                    </Text>
+                    <View style={styles.metricTitleWrap}>
+                      <View style={[styles.metricIconDot, { backgroundColor: palette.expenseSoft }]}>
+                        <ArrowUpRight size={12} color={palette.expense} strokeWidth={2.5} />
+                      </View>
+                      <Text style={[styles.metricLabel, { color: palette.textMuted }]}>Gastos</Text>
+                    </View>
+                    <View style={[styles.metricCountPill, { backgroundColor: palette.inputBg }]}>
+                      <Text style={[styles.metricCount, { color: palette.textMuted }]}>
+                        {filteredExpenses.length}
+                      </Text>
+                    </View>
                   </View>
                   <Text
                     style={[styles.metricValue, { color: palette.expense }]}
@@ -482,26 +645,50 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
+  brandHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+  },
+  brandMarkBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandMarkImg: {
+    width: "100%",
+    height: "100%",
+  },
   pageTitle: {
-    fontSize: 24,
-    fontFamily: "Manrope_700Bold",
-    letterSpacing: -0.4,
+    fontSize: 22,
+    fontFamily: "Manrope_800ExtraBold",
+    letterSpacing: -0.5,
+  },
+  pageSubtitle: {
+    fontSize: 11,
+    fontFamily: "Manrope_600SemiBold",
+    letterSpacing: 0.6,
+    marginTop: 1,
   },
   avatarBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   avatarText: {
     fontSize: 14,
-    fontFamily: "Manrope_700Bold",
+    fontFamily: "Manrope_800ExtraBold",
   },
   container: {
     paddingHorizontal: 20,
-    paddingTop: 16,
+    paddingTop: 14,
     paddingBottom: 32,
     gap: 16,
   },
@@ -517,62 +704,84 @@ const styles = StyleSheet.create({
     paddingVertical: 64,
     alignItems: "center",
   },
-  heroBlock: {
+  heroCard: {
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 18,
+    gap: 14,
+  },
+  heroTopRow: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 4,
-    gap: 6,
+    justifyContent: "space-between",
+    gap: 8,
   },
   heroLabel: {
     fontSize: 11,
-    fontFamily: "Manrope_600SemiBold",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 1.2,
   },
   heroAmount: {
-    fontSize: 36,
+    fontSize: 38,
     fontFamily: "Manrope_800ExtraBold",
-    letterSpacing: -1.1,
+    letterSpacing: -1.4,
     fontVariant: ["tabular-nums"],
   },
   ratePill: {
-    paddingHorizontal: 12,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
-    marginTop: 2,
+    borderWidth: 1,
+  },
+  rateDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   ratePillText: {
-    fontSize: 12,
-    fontFamily: "Manrope_600SemiBold",
+    fontSize: 11,
+    fontFamily: "Manrope_700Bold",
+  },
+  heroDivider: {
+    height: 1,
+    width: "100%",
   },
   actionRow: {
     flexDirection: "row",
     gap: 10,
   },
-  secondaryPill: {
+  quickBtnWrap: {
     flex: 1,
-    minHeight: 46,
-    borderRadius: 999,
+  },
+  quickBtn: {
+    minHeight: 54,
+    borderRadius: 16,
     borderWidth: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
+    gap: 10,
   },
-  secondaryPillText: {
-    fontSize: 14,
-    fontFamily: "Manrope_600SemiBold",
-  },
-  primaryPill: {
-    flex: 1,
-    minHeight: 46,
-    borderRadius: 999,
-    flexDirection: "row",
+  quickIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 11,
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
   },
-  primaryPillText: {
+  quickTitle: {
     fontSize: 14,
     fontFamily: "Manrope_700Bold",
+    letterSpacing: -0.2,
+  },
+  quickSub: {
+    fontSize: 11,
+    fontFamily: "Manrope_500Medium",
+    marginTop: 1,
   },
   kpiRow: {
     flexDirection: "row",
@@ -580,16 +789,36 @@ const styles = StyleSheet.create({
   },
   metricCard: {
     flex: 1,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    gap: 4,
+    paddingVertical: 13,
+    gap: 8,
   },
   metricTop: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+  },
+  metricTitleWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  metricIconDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  metricCountPill: {
+    minWidth: 22,
+    height: 20,
+    borderRadius: 999,
+    paddingHorizontal: 6,
+    alignItems: "center",
+    justifyContent: "center",
   },
   metricLabel: {
     fontSize: 12,
