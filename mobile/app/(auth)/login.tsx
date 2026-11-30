@@ -251,6 +251,10 @@ export default function LoginScreen() {
                   placeholderTextColor={palette.textMuted}
                   style={[styles.input, { color: palette.text }]}
                   secureTextEntry
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  spellCheck={false}
+                  textContentType="password"
                 />
               </View>
             </View>
