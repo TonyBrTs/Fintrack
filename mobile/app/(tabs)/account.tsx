@@ -1,23 +1,29 @@
-import React from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
 import {
   ChevronRight,
+  Cloud,
+  CloudOff,
   FileText,
   Key,
   LogOut,
   Moon,
+  RefreshCw,
   ShieldCheck,
   Sun,
   Tag,
+  Trash2,
   Wallet,
 } from "lucide-react-native";
 import { useApp, ThemePreference } from "@/contexts/AppContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
+import { useSync } from "@/contexts/SyncContext";
 import { useVault } from "@/contexts/VaultContext";
+import { clearUserCacheOnly, getOfflineStorageBytes } from "@/lib/offlineStore";
 
 const CURRENCIES = [
   { code: "CRC", label: "₡ CRC" },
@@ -33,11 +39,46 @@ const THEMES: Array<{ key: ThemePreference; label: string }> = [
 ];
 
 export default function AccountScreen() {
-  const { palette, currency, setCurrency, themePreference, setThemePreference } = useApp();
+  const { palette, currency, setCurrency, themePreference, setThemePreference, dataVersion } = useApp();
   const { user, signOut } = useAuth();
-  const { confirm } = useFeedback();
+  const { confirm, toast } = useFeedback();
+  const { isOffline, isSyncing, pendingCount, syncNow } = useSync();
   const { canUseVault } = useVault();
   const router = useRouter();
+  const [cacheBytes, setCacheBytes] = useState(0);
+
+  const refreshCacheSize = useCallback(() => {
+    getOfflineStorageBytes(user?.id)
+      .then(setCacheBytes)
+      .catch(() => {});
+  }, [user?.id]);
+
+  useEffect(() => {
+    refreshCacheSize();
+  }, [refreshCacheSize, dataVersion, pendingCount]);
+
+  const formattedCacheSize =
+    cacheBytes < 1024
+      ? `${cacheBytes} B`
+      : cacheBytes < 1024 * 1024
+        ? `${(cacheBytes / 1024).toFixed(1)} KB`
+        : `${(cacheBytes / (1024 * 1024)).toFixed(2)} MB`;
+
+  const handleClearCache = () => {
+    confirm({
+      title: "Limpiar caché local",
+      message:
+        pendingCount > 0
+          ? "Se limpiarán los datos cacheados sin borrar tus cambios pendientes por sincronizar."
+          : "Se borrarán las copias locales. Al abrir cualquier pantalla se volverán a descargar.",
+      confirmLabel: "Limpiar",
+      onConfirm: async () => {
+        await clearUserCacheOnly(user?.id);
+        refreshCacheSize();
+        toast("Caché local limpiada", "success");
+      },
+    });
+  };
 
   const handleSignOut = () => {
     confirm({
@@ -230,6 +271,73 @@ export default function AccountScreen() {
           </View>
         </View>
 
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <View style={styles.rowHeader}>
+            {isOffline ? (
+              <CloudOff size={16} color={palette.warning} />
+            ) : (
+              <Cloud size={16} color={palette.income} />
+            )}
+            <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>
+              SINCRONIZACIÓN Y CACHÉ
+            </Text>
+          </View>
+          <View style={styles.syncInfoRow}>
+            <View style={styles.flex}>
+              <Text style={[styles.navTitle, { color: palette.text }]}>
+                {isSyncing
+                  ? "Sincronizando..."
+                  : pendingCount > 0
+                    ? `${pendingCount} ${pendingCount === 1 ? "cambio pendiente" : "cambios pendientes"}`
+                    : isOffline
+                      ? "Sin conexión (modo local)"
+                      : "Todo sincronizado"}
+              </Text>
+              <Text style={[styles.navSub, { color: palette.textMuted }]}>
+                Espacio local usado: {formattedCacheSize}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.chipRow}>
+            <Pressable
+              onPress={async () => {
+                await syncNow(false);
+                refreshCacheSize();
+              }}
+              disabled={isSyncing}
+              style={({ pressed }) => [
+                styles.chip,
+                {
+                  backgroundColor: palette.primarySoft,
+                  borderColor: palette.accentBar,
+                  opacity: pressed || isSyncing ? 0.7 : 1,
+                  flexDirection: "row",
+                  gap: 6,
+                },
+              ]}
+            >
+              <RefreshCw size={14} color={palette.accentBar} />
+              <Text style={[styles.chipText, { color: palette.accentBar }]}>Sincronizar</Text>
+            </Pressable>
+            <Pressable
+              onPress={handleClearCache}
+              style={({ pressed }) => [
+                styles.chip,
+                {
+                  backgroundColor: palette.inputBg,
+                  borderColor: palette.border,
+                  opacity: pressed ? 0.7 : 1,
+                  flexDirection: "row",
+                  gap: 6,
+                },
+              ]}
+            >
+              <Trash2 size={14} color={palette.textMuted} />
+              <Text style={[styles.chipText, { color: palette.textMuted }]}>Limpiar caché</Text>
+            </Pressable>
+          </View>
+        </View>
+
         <Pressable
           onPress={handleSignOut}
           style={({ pressed }) => [
@@ -324,6 +432,11 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: "Manrope_700Bold",
     letterSpacing: 0.8,
+  },
+  syncInfoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   chipRow: {
     flexDirection: "row",

@@ -4,6 +4,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Linking from "expo-linking";
 import * as SecureStore from "expo-secure-store";
 import * as WebBrowser from "expo-web-browser";
+import { clearUserOfflineData } from "@/lib/offlineStore";
 import { supabase } from "@/lib/supabase";
 
 WebBrowser.maybeCompleteAuthSession();
@@ -151,6 +152,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (uid) {
       await SecureStore.deleteItemAsync(`fintrack_vault_bio_pin_${uid}`).catch(() => {});
       await AsyncStorage.removeItem(`fintrack_vault_bio_flag_${uid}`).catch(() => {});
+      await clearUserOfflineData(uid).catch(() => {});
     }
     await SecureStore.deleteItemAsync("fintrack_vault_biometric_pin").catch(() => {});
     await supabase.auth.signOut();

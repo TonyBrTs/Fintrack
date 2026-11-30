@@ -16,6 +16,7 @@ import {
 import { AppProvider, useApp } from "@/contexts/AppContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { FeedbackProvider, useFeedback } from "@/contexts/FeedbackContext";
+import { SyncProvider } from "@/contexts/SyncContext";
 import { VaultProvider } from "@/contexts/VaultContext";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -124,9 +125,11 @@ export default function RootLayout() {
       <AppProvider>
         <FeedbackProvider>
           <AuthProvider>
-            <VaultProvider>
-              <RootNavigator />
-            </VaultProvider>
+            <SyncProvider>
+              <VaultProvider>
+                <RootNavigator />
+              </VaultProvider>
+            </SyncProvider>
           </AuthProvider>
         </FeedbackProvider>
       </AppProvider>
