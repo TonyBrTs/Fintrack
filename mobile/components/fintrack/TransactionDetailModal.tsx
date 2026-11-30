@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import {
   ArrowDownLeft,
@@ -45,6 +46,7 @@ export function TransactionDetailModal({
   onDelete,
 }: TransactionDetailModalProps) {
   const { palette, currency } = useApp();
+  const insets = useSafeAreaInsets();
   const { confirm, toast } = useFeedback();
   const [deleting, setDeleting] = useState(false);
 
@@ -98,7 +100,7 @@ export function TransactionDetailModal({
         <Pressable
           style={[
             styles.sheet,
-            { backgroundColor: palette.card, borderColor: palette.border },
+            { backgroundColor: palette.card, borderColor: palette.border , paddingBottom: Math.max(insets.bottom, 16) + 12 },
           ]}
           onPress={(e) => e.stopPropagation()}
         >

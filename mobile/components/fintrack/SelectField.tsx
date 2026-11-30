@@ -7,6 +7,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, ChevronDown, X } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 
@@ -32,6 +33,7 @@ export function SelectField({
   onChange,
 }: SelectFieldProps) {
   const { palette } = useApp();
+  const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
 
   const selected = options.find((o) => o.value === value);
@@ -76,7 +78,7 @@ export function SelectField({
           <Pressable
             style={[
               styles.sheet,
-              { backgroundColor: palette.card, borderColor: palette.border },
+              { backgroundColor: palette.card, borderColor: palette.border , paddingBottom: Math.max(insets.bottom, 16) + 12 },
             ]}
             onPress={(e) => e.stopPropagation()}
           >

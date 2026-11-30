@@ -159,7 +159,7 @@ export default function VaultScreen() {
 
   return (
     <LinearGradient colors={palette.backgroundGradient} style={styles.flex}>
-      <SafeAreaView style={styles.flex} edges={["top"]}>
+      <SafeAreaView style={styles.flex} edges={["top", "bottom"]}>
         <View style={[styles.header, { borderBottomColor: palette.hairline }]}>
           <Pressable
             onPress={() => router.back()}

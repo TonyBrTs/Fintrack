@@ -105,7 +105,7 @@ export default function CategoriesScreen() {
 
   return (
     <LinearGradient colors={palette.backgroundGradient} style={styles.safe}>
-      <SafeAreaView style={styles.safe} edges={["top"]}>
+      <SafeAreaView style={styles.safe} edges={["top", "bottom"]}>
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}

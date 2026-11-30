@@ -106,7 +106,7 @@ export default function ApiKeysScreen() {
 
   return (
     <LinearGradient colors={palette.backgroundGradient} style={styles.flex}>
-      <SafeAreaView style={styles.flex} edges={["top"]}>
+      <SafeAreaView style={styles.flex} edges={["top", "bottom"]}>
         <View style={styles.header}>
           <Pressable
             onPress={() => router.back()}

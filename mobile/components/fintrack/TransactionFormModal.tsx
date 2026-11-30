@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { Trash2, X } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
@@ -74,6 +75,7 @@ export function TransactionFormModal({
   onDelete,
 }: TransactionFormModalProps) {
   const { palette, currency } = useApp();
+  const insets = useSafeAreaInsets();
   const { confirm } = useFeedback();
   const isExpense = kind === "expense";
   const accent = isExpense ? palette.expense : palette.income;
@@ -192,7 +194,7 @@ export function TransactionFormModal({
         <View
           style={[
             styles.sheet,
-            { backgroundColor: palette.card, borderColor: palette.border },
+            { backgroundColor: palette.card, borderColor: palette.border , paddingBottom: Math.max(insets.bottom, 16) + 12 },
           ]}
         >
           <View style={{ alignItems: "center", paddingTop: 10 }}>

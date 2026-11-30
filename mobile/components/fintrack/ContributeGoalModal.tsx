@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { Target, X } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
@@ -40,6 +41,7 @@ export function ContributeGoalModal({
   onSuccess,
 }: ContributeGoalModalProps) {
   const { palette, currency } = useApp();
+  const insets = useSafeAreaInsets();
   const [amountText, setAmountText] = useState("");
   const [recordAsExpense, setRecordAsExpense] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -101,7 +103,7 @@ export function ContributeGoalModal({
         style={[styles.backdrop, { backgroundColor: palette.overlay }]}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={[styles.sheet, { backgroundColor: palette.card, borderColor: palette.border }]}>
+        <View style={[styles.sheet, { backgroundColor: palette.card, borderColor: palette.border , paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
           <View style={{ alignItems: "center", paddingTop: 10 }}>
             <View style={{ width: 38, height: 4, borderRadius: 999, backgroundColor: palette.border }} />
           </View>

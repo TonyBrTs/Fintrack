@@ -1,5 +1,6 @@
 import React from "react";
 import { Tabs } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -11,6 +12,8 @@ import { useApp } from "@/contexts/AppContext";
 
 export default function TabsLayout() {
   const { palette } = useApp();
+  const insets = useSafeAreaInsets();
+  const bottomPad = Math.max(insets.bottom, 10);
 
   return (
     <Tabs
@@ -22,8 +25,8 @@ export default function TabsLayout() {
           backgroundColor: palette.tabBar,
           borderTopColor: palette.border,
           borderTopWidth: 1,
-          height: 64,
-          paddingBottom: 8,
+          height: 58 + bottomPad,
+          paddingBottom: bottomPad,
           paddingTop: 8,
         },
         tabBarLabelStyle: {
