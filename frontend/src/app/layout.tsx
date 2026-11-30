@@ -6,12 +6,14 @@ import { VaultProvider } from "@/contexts/VaultContext";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { ServiceWorkerRegister } from "@/components/layout/ServiceWorkerRegister";
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist_Mono, Manrope } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const manrope = Manrope({
+  variable: "--font-manrope",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
@@ -70,10 +72,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={`${manrope.variable} ${geistMono.variable}`} suppressHydrationWarning>
       <body
         suppressHydrationWarning
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background min-h-screen transition-colors duration-300`}
+        className={`${manrope.className} font-sans antialiased bg-background min-h-screen transition-colors duration-300`}
       >
         <ThemeProvider
           attribute="class"
