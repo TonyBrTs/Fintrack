@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end" },
   flex: { flex: 1 },
   sheet: {
-    maxHeight: "90%",
+    maxHeight: "100%",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,

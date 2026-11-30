@@ -101,6 +101,7 @@ export function BottomSheetModal({
       animationType="none"
       transparent
       statusBarTranslucent
+      navigationBarTranslucent
       onRequestClose={onClose}
     >
       <Animated.View

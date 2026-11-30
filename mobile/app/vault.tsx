@@ -370,7 +370,7 @@ export default function VaultScreen() {
 
         <Modal
           visible={pinModalVisible}
-          animationType="slide"
+          animationType="fade"
           transparent
           onRequestClose={() => setPinModalVisible(false)}
         >
