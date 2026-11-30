@@ -5,7 +5,6 @@ import {
   formatCurrency,
   cn,
   formatCalendarDate,
-  parseCalendarDate,
   formatDueDateLabel,
   formatFrequencyLabel,
 } from "@/lib/utils";
@@ -20,17 +19,14 @@ import {
   Clock,
   Edit2,
   Trash2,
-  CheckCircle2,
   RefreshCw,
   Loader2,
   TrendingUp,
   Zap,
-  CalendarClock,
   ChevronDown,
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/Badge";
 import { CategoryBadge } from "@/components/categories/CategoryBadge";
 import {
   Table,
@@ -45,7 +41,7 @@ import { DeleteConfirmDialog } from "@/components/expenses/DeleteConfirmDialog";
 import { useCategories } from "@/hooks/useCategories";
 import { getCategoryStyle } from "@/lib/utils";
 import { CategoryAvatar } from "@/components/categories/CategoryIcon";
-import type { RecurringIncome, RecurringIncomeSyncResult } from "@/types/index";
+import type { RecurringIncome } from "@/types/index";
 
 interface RecurringIncomesManagerProps {
   onIncomeGenerated?: () => void;

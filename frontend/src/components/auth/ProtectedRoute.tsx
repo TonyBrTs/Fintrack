@@ -5,7 +5,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useSettings } from "@/contexts/SettingsContext";
 import { Button } from "@/components/ui/button";
 import { PageLoadingState } from "@/components/ui/PageLoadingState";
-import { Shield, Lock, TrendingUp, ArrowRight, Loader2 } from "lucide-react";
+import { Shield, Lock, TrendingUp, ArrowRight } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface ProtectedRouteProps {

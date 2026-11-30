@@ -55,7 +55,7 @@ export function RecurringExpenseModal({
   onSuccess,
   initialData,
 }: RecurringExpenseModalProps) {
-  const { translate, currency, currencySymbol, language } = useSettings();
+  const { currency, currencySymbol, language } = useSettings();
   const { categories: categoryList } = useCategories("expense");
   const [loading, setLoading] = useState(false);
 

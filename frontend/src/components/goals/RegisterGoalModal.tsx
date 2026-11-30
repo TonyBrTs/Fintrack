@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Goal, CalendarIcon } from "lucide-react";
+import { Loader2, Goal } from "lucide-react";
 import { useSettings } from "@/contexts/SettingsContext";
 import { goalService } from "@/services";
-import { cn, formatLiveNumber, parseLiveNumber } from "@/lib/utils";
+import { formatLiveNumber, parseLiveNumber } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,

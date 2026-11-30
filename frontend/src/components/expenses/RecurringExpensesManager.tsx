@@ -7,7 +7,6 @@ import {
   cn,
   formatCalendarDate,
   formatDateDDMMYYYY,
-  parseCalendarDate,
   formatDueDateLabel,
   formatFrequencyLabel,
 } from "@/lib/utils";
@@ -23,7 +22,6 @@ import {
   Clock,
   Edit2,
   Trash2,
-  CheckCircle2,
   RefreshCw,
   Loader2,
   CalendarClock,
@@ -32,7 +30,6 @@ import {
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/Badge";
 import {
   Table,
   TableBody,
@@ -44,7 +41,7 @@ import {
 import { RecurringExpenseModal } from "./RecurringExpenseModal";
 import { DeleteConfirmDialog } from "./DeleteConfirmDialog";
 import { useCategories } from "@/hooks/useCategories";
-import type { RecurringExpense, RecurringSyncResult } from "@/types/index";
+import type { RecurringExpense } from "@/types/index";
 
 export function RecurringExpensesManager({
   onExpenseGenerated,

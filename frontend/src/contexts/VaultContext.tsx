@@ -8,7 +8,7 @@ import React, {
   useCallback,
   useRef,
 } from "react";
-import type { VaultCard, VaultSettings, BankId, CardType, CardNetwork } from "@/types";
+import type { VaultCard } from "@/types";
 import {
   generateSalt,
   hashPin,
@@ -106,7 +106,7 @@ const AuthorizedVaultProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsLoading(true);
     try {
       if (user) {
-        const { data, error } = await supabase
+        const { data } = await supabase
           .from("vault_settings")
           .select("pin_hash, salt, auto_lock_minutes")
           .eq("user_id", user.id)
@@ -253,7 +253,15 @@ const AuthorizedVaultProvider: React.FC<{ children: React.ReactNode }> = ({
   // Decrypt raw records from Supabase / localStorage
   const loadAndDecryptCards = async (pin: string, salt: string) => {
     try {
-      let rawRecords: any[] = [];
+      type RawVaultCardRow = VaultCard & {
+        encrypted_card_number?: string;
+        encrypted_clabe?: string;
+        encrypted_account_number?: string;
+        encrypted_expiration_date?: string;
+        encrypted_cvv?: string;
+        encrypted_notes?: string;
+      };
+      let rawRecords: RawVaultCardRow[] = [];
 
       if (user) {
         const { data, error } = await supabase
@@ -549,8 +557,8 @@ const AuthorizedVaultProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       } else {
         const rawLocal = localStorage.getItem(LOCAL_VAULT_CARDS_KEY);
-        const existing = rawLocal ? JSON.parse(rawLocal) : [];
-        const updatedList = existing.map((row: any) => {
+        const existing: Array<Record<string, unknown>> = rawLocal ? JSON.parse(rawLocal) : [];
+        const updatedList = existing.map((row) => {
           if (row.id === id) {
             return {
               ...row,
@@ -609,8 +617,8 @@ const AuthorizedVaultProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       } else {
         const rawLocal = localStorage.getItem(LOCAL_VAULT_CARDS_KEY);
-        const existing = rawLocal ? JSON.parse(rawLocal) : [];
-        const filtered = existing.filter((c: any) => c.id !== id);
+        const existing: Array<{ id?: string }> = rawLocal ? JSON.parse(rawLocal) : [];
+        const filtered = existing.filter((c) => c.id !== id);
         localStorage.setItem(LOCAL_VAULT_CARDS_KEY, JSON.stringify(filtered));
       }
 

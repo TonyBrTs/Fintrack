@@ -3,9 +3,17 @@ import { execSync } from "child_process";
 
 export const dynamic = "force-dynamic";
 
+interface CommitInfo {
+  short_hash: string;
+  hash: string;
+  author: string;
+  date: string;
+  message: string;
+}
+
 export async function GET() {
   try {
-    let commits: any[] = [];
+    let commits: CommitInfo[] = [];
     let branch = "master";
 
     try {
@@ -55,7 +63,8 @@ export async function GET() {
       recent_commits: commits,
       server_time: new Date().toISOString(),
     });
-  } catch (err: any) {
-    return NextResponse.json({ status: "error", message: err.message }, { status: 500 });
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Unknown error";
+    return NextResponse.json({ status: "error", message }, { status: 500 });
   }
 }

@@ -26,7 +26,6 @@ import { formatCurrency } from "@/lib/utils";
 import { SummaryCharts } from "@/components/SummaryCharts";
 import { RecentTransactions } from "@/components/RecentTransactions";
 import { FinancialInsights } from "@/components/FinancialInsights";
-import { BrandLogo } from "@/components/layout/BrandLogo";
 import { PageLoadingState } from "@/components/ui/PageLoadingState";
 import { motion } from "framer-motion";
 import Link from "next/link";
@@ -39,7 +38,7 @@ export default function SummaryPage() {
   const [incomes, setIncomes] = useState<Income[] | null>(null);
   const [goals, setGoals] = useState<Goal[] | null>(null);
   const [loading, setLoading] = useState(true);
-  const [retryAttempt, setRetryAttempt] = useState(0);
+  const [, setRetryAttempt] = useState(0);
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<string>(() => {
     const now = new Date();
