@@ -36,7 +36,7 @@ import {
 import { exportReportCSV, exportReportPDF, ReportRow } from "@/lib/reportExport";
 import { monoFontFamily } from "@/constants/theme";
 import { AppButton } from "@/components/fintrack/AppButton";
-import { DatePickerField } from "@/components/fintrack/DatePickerField";
+import { DateRangeSelector } from "@/components/fintrack/DateRangeSelector";
 import { SelectField } from "@/components/fintrack/SelectField";
 import type { Expense, Goal, Income } from "@/types";
 
@@ -258,26 +258,12 @@ export default function ReportsScreen() {
               />
 
               {periodOption === "custom" ? (
-                <View style={styles.rangeRow}>
-                  <DatePickerField
-                    compact
-                    label="DESDE"
-                    value={customFrom}
-                    onChange={(next) => {
-                      setCustomFrom(next);
-                      if (next > customTo) setCustomTo(next);
-                    }}
-                  />
-                  <DatePickerField
-                    compact
-                    label="HASTA"
-                    value={customTo}
-                    onChange={(next) => {
-                      setCustomTo(next);
-                      if (next < customFrom) setCustomFrom(next);
-                    }}
-                  />
-                </View>
+                <DateRangeSelector
+                  from={customFrom}
+                  to={customTo}
+                  onChangeFrom={setCustomFrom}
+                  onChangeTo={setCustomTo}
+                />
               ) : null}
 
               <SelectField

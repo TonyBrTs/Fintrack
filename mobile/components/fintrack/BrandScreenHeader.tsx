@@ -8,9 +8,15 @@ interface BrandScreenHeaderProps {
   title: string;
   subtitle: string;
   rightSlot?: React.ReactNode;
+  showSyncBadge?: boolean;
 }
 
-export function BrandScreenHeader({ title, subtitle, rightSlot }: BrandScreenHeaderProps) {
+export function BrandScreenHeader({
+  title,
+  subtitle,
+  rightSlot,
+  showSyncBadge = true,
+}: BrandScreenHeaderProps) {
   const { palette, isDark } = useApp();
   const { isOffline, isSyncing, pendingCount, syncNow } = useSync();
 
@@ -50,23 +56,25 @@ export function BrandScreenHeader({ title, subtitle, rightSlot }: BrandScreenHea
               resizeMode="contain"
             />
           </View>
-          <View
-            style={[
-              styles.cloudBadge,
-              {
-                backgroundColor: statusColor,
-                borderColor: isDark ? "#090D16" : "#E8EDF5",
-              },
-            ]}
-          >
-            {isSyncing ? (
-              <RefreshCw size={8} color="#FFFFFF" strokeWidth={2.8} />
-            ) : isOffline || pendingCount > 0 ? (
-              <CloudOff size={8} color="#090D16" strokeWidth={2.8} />
-            ) : (
-              <Cloud size={8} color="#FFFFFF" strokeWidth={2.8} />
-            )}
-          </View>
+          {showSyncBadge ? (
+            <View
+              style={[
+                styles.cloudBadge,
+                {
+                  backgroundColor: statusColor,
+                  borderColor: isDark ? "#090D16" : "#E8EDF5",
+                },
+              ]}
+            >
+              {isSyncing ? (
+                <RefreshCw size={8} color="#FFFFFF" strokeWidth={2.8} />
+              ) : isOffline || pendingCount > 0 ? (
+                <CloudOff size={8} color="#090D16" strokeWidth={2.8} />
+              ) : (
+                <Cloud size={8} color="#FFFFFF" strokeWidth={2.8} />
+              )}
+            </View>
+          ) : null}
         </Pressable>
 
         <View style={styles.titleWrap}>
