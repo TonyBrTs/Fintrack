@@ -1,6 +1,6 @@
+import { File, Paths } from "expo-file-system";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
-import { File, Paths } from "expo-file-system";
 import { formatCurrency, formatDateDDMMYYYY, getTodayLocal } from "@/lib/format";
 
 export interface ReportRow {
@@ -17,7 +17,9 @@ export interface ReportRow {
 export interface ReportExportParams {
   periodLabel: string;
   currency: string;
+  userName?: string;
   userEmail?: string;
+  kindFilter?: "all" | "expense" | "income";
   totalIncomes: number;
   totalExpenses: number;
   rows: ReportRow[];
@@ -32,111 +34,425 @@ function escapeHtml(value: unknown): string {
     .replace(/'/g, "&#39;");
 }
 
-function escapeCsv(val: unknown, isNumeric = false): string {
-  let s = String(val ?? "");
-  // Neutralize Excel/LibreOffice formula injection on non-numeric cells
-  if (!isNumeric && /^[=+\-@\t\r]/.test(s)) {
-    s = `'${s}`;
+function escapeCsv(value: unknown, isNumeric = false): string {
+  let str = String(value ?? "");
+  // Prevent CSV formula injection (=, +, -, @, tab, CR) when opened in Excel/Sheets
+  if (!isNumeric && /^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
   }
-  if (/[",\n\r]/.test(s)) {
-    return `"${s.replace(/"/g, '""')}"`;
+  if (str.includes(",") || str.includes('"') || str.includes("\n") || str.includes("\r")) {
+    return `"${str.replace(/"/g, '""')}"`;
   }
-  return s;
+  return str;
+}
+
+function buildReportReference(totalIncomes: number, totalExpenses: number): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const seed = Math.floor((Math.abs(totalExpenses) + Math.abs(totalIncomes) + 71) * 997)
+    .toString(16)
+    .toUpperCase()
+    .slice(0, 4);
+  return `FT-${y}${m}-${seed || "9B3E"}`;
 }
 
 function buildReportHtml(params: ReportExportParams): string {
-  const { periodLabel, currency, userEmail, totalIncomes, totalExpenses, rows } = params;
-  const netBalance = totalIncomes - totalExpenses;
-  const savingsRate =
-    totalIncomes > 0 ? Math.round(((totalIncomes - totalExpenses) / totalIncomes) * 100) : 0;
+  const {
+    periodLabel,
+    currency,
+    userName,
+    userEmail,
+    kindFilter = "all",
+    totalIncomes,
+    totalExpenses,
+    rows,
+  } = params;
 
-  const tableRows = rows
-    .map((r) => {
-      const sign = r.kind === "expense" ? "-" : "+";
-      const color = r.kind === "expense" ? "#BE123C" : "#0F766E";
-      const typeLabel = r.kind === "expense" ? "Gasto" : "Ingreso";
-      return `
-        <tr>
-          <td>${escapeHtml(formatDateDDMMYYYY(r.date))}</td>
-          <td>${escapeHtml(typeLabel)}</td>
-          <td>${escapeHtml(r.description || r.category)}</td>
-          <td>${escapeHtml(r.category)}</td>
-          <td>${escapeHtml(r.payment_method)}</td>
-          <td style="text-align:right;font-weight:700;color:${color}">
-            ${sign}${escapeHtml(formatCurrency(Number(r.amount || 0), r.currency || currency))}
-          </td>
-        </tr>`;
-    })
-    .join("");
+  const net = totalIncomes - totalExpenses;
+  const savingsRate = totalIncomes > 0 ? ((totalIncomes - totalExpenses) / totalIncomes) * 100 : 0;
+  const now = new Date();
+  const generatedAt = `${formatDateDDMMYYYY(now)} ${String(now.getHours()).padStart(2, "0")}:${String(
+    now.getMinutes()
+  ).padStart(2, "0")}`;
+  const reportRef = buildReportReference(totalIncomes, totalExpenses);
+  const holderName = userName?.trim() || userEmail?.split("@")[0] || "Titular FinTrack";
 
-  return `
-    <!DOCTYPE html>
-    <html lang="es">
-    <head>
-      <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <style>
-        @page { margin: 20px; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0F172A; margin: 16px; }
-        .header { border-bottom: 2px solid #0F172A; padding-bottom: 12px; margin-bottom: 18px; }
-        .brand { font-size: 20px; font-weight: 800; color: #0F172A; }
-        .sub { font-size: 11px; color: #475569; margin-top: 4px; }
-        .kpis { width: 100%; border-collapse: separate; border-spacing: 8px 0; margin: 0 -8px 18px -8px; }
-        .kpi { border: 1px solid #E2E8F0; border-radius: 8px; padding: 10px 12px; background: #F8FAFC; vertical-align: top; }
-        .kpi-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.7px; color: #475569; font-weight: 700; }
-        .kpi-val { font-size: 15px; font-weight: 800; margin-top: 4px; }
-        table.ledger { width: 100%; border-collapse: collapse; font-size: 11px; }
-        table.ledger th { text-align: left; background: #0F172A; color: #FFFFFF; padding: 8px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
-        table.ledger td { padding: 7px 8px; border-bottom: 1px solid #E2E8F0; }
-        table.ledger tr:nth-child(even) td { background: #F8FAFC; }
-        .footer { margin-top: 20px; font-size: 10px; color: #64748B; text-align: center; }
-      </style>
-    </head>
-    <body>
-      <div class="header">
-        <div class="brand">FinTrack · Estado de Cuenta</div>
-        <div class="sub">
-          Período: ${escapeHtml(periodLabel)}${userEmail ? ` · ${escapeHtml(userEmail)}` : ""} · Emitido: ${escapeHtml(formatDateDDMMYYYY(getTodayLocal()))}
-        </div>
-      </div>
+  const expenseRows = rows.filter((r) => r.kind === "expense");
+  const incomeRows = rows.filter((r) => r.kind === "income");
 
-      <table class="kpis">
-        <tr>
-          <td class="kpi">
-            <div class="kpi-label">Total Ingresos</div>
-            <div class="kpi-val" style="color:#0F766E">+${escapeHtml(formatCurrency(totalIncomes, currency))}</div>
-          </td>
-          <td class="kpi">
-            <div class="kpi-label">Total Gastos</div>
-            <div class="kpi-val" style="color:#BE123C">-${escapeHtml(formatCurrency(totalExpenses, currency))}</div>
-          </td>
-          <td class="kpi">
-            <div class="kpi-label">Balance Neto (${savingsRate}%)</div>
-            <div class="kpi-val" style="color:${netBalance >= 0 ? "#0F172A" : "#BE123C"}">${escapeHtml(formatCurrency(netBalance, currency))}</div>
-          </td>
-        </tr>
-      </table>
+  const showExpenses = kindFilter === "all" || kindFilter === "expense";
+  const showIncomes = kindFilter === "all" || kindFilter === "income";
 
-      <table class="ledger">
-        <thead>
+  const expenseTableHtml = showExpenses
+    ? `
+      <div class="section">
+        <table class="sec-head">
           <tr>
-            <th>Fecha</th>
-            <th>Tipo</th>
-            <th>Descripción</th>
-            <th>Categoría</th>
-            <th>Método</th>
-            <th style="text-align:right">Monto</th>
+            <td class="sec-title">II. DETALLE DESGLOSADO DE EGRESOS</td>
+            <td class="sec-meta">${expenseRows.length} ${expenseRows.length === 1 ? "transacción" : "transacciones"}</td>
           </tr>
-        </thead>
-        <tbody>
-          ${tableRows || '<tr><td colspan="6" style="text-align:center;padding:18px;color:#64748B">Sin movimientos en este período.</td></tr>'}
-        </tbody>
-      </table>
+        </table>
+        ${
+          expenseRows.length === 0
+            ? `<div class="empty-box">No se registran operaciones de egreso en el período seleccionado.</div>`
+            : `
+              <table class="ledger">
+                <thead>
+                  <tr>
+                    <th style="width:15%;">Fecha</th>
+                    <th style="width:33%;">Concepto</th>
+                    <th style="width:18%;">Categoría</th>
+                    <th style="width:16%;">Medio Pago</th>
+                    <th class="right" style="width:18%;">Importe</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${expenseRows
+                    .map(
+                      (r, idx) => `
+                        <tr class="${idx % 2 === 1 ? "zebra" : ""}">
+                          <td class="mono muted">${escapeHtml(formatDateDDMMYYYY(r.date))}</td>
+                          <td class="desc">${escapeHtml(r.description || r.category || "Sin descripción")}</td>
+                          <td><span class="pill pill-slate">${escapeHtml(r.category || "Otros")}</span></td>
+                          <td class="muted">${escapeHtml(r.payment_method || "—")}</td>
+                          <td class="right mono exp">-${escapeHtml(formatCurrency(r.amount, r.currency || currency))}</td>
+                        </tr>`
+                    )
+                    .join("")}
+                </tbody>
+                <tfoot>
+                  <tr class="ledger-foot">
+                    <td colspan="4">TOTAL EGRESOS (${expenseRows.length})</td>
+                    <td class="right mono exp">-${escapeHtml(formatCurrency(totalExpenses, currency))}</td>
+                  </tr>
+                </tfoot>
+              </table>`
+        }
+      </div>`
+    : "";
 
-      <div class="footer">FinTrack · ${rows.length} movimientos</div>
-    </body>
-    </html>
-  `;
+  const incomeTableHtml = showIncomes
+    ? `
+      <div class="section">
+        <table class="sec-head">
+          <tr>
+            <td class="sec-title">${showExpenses ? "III." : "II."} DETALLE DESGLOSADO DE INGRESOS</td>
+            <td class="sec-meta">${incomeRows.length} ${incomeRows.length === 1 ? "transacción" : "transacciones"}</td>
+          </tr>
+        </table>
+        ${
+          incomeRows.length === 0
+            ? `<div class="empty-box">No se registran abonos o ingresos en el período seleccionado.</div>`
+            : `
+              <table class="ledger">
+                <thead>
+                  <tr>
+                    <th style="width:15%;">Fecha</th>
+                    <th style="width:33%;">Concepto</th>
+                    <th style="width:18%;">Origen / Fuente</th>
+                    <th style="width:16%;">Medio Acreditación</th>
+                    <th class="right" style="width:18%;">Importe</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${incomeRows
+                    .map(
+                      (r, idx) => `
+                        <tr class="${idx % 2 === 1 ? "zebra" : ""}">
+                          <td class="mono muted">${escapeHtml(formatDateDDMMYYYY(r.date))}</td>
+                          <td class="desc">${escapeHtml(r.description || r.category || "Abono a cuenta")}</td>
+                          <td><span class="pill pill-emerald">${escapeHtml(r.category || "Otros")}</span></td>
+                          <td class="muted">${escapeHtml(r.payment_method || "—")}</td>
+                          <td class="right mono inc">+${escapeHtml(formatCurrency(r.amount, r.currency || currency))}</td>
+                        </tr>`
+                    )
+                    .join("")}
+                </tbody>
+                <tfoot>
+                  <tr class="ledger-foot">
+                    <td colspan="4">TOTAL INGRESOS (${incomeRows.length})</td>
+                    <td class="right mono inc">+${escapeHtml(formatCurrency(totalIncomes, currency))}</td>
+                  </tr>
+                </tfoot>
+              </table>`
+        }
+      </div>`
+    : "";
+
+  return `<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    @page { margin: 16mm 14mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #0f172a;
+      background: #ffffff;
+      margin: 0;
+      padding: 0;
+      font-size: 11px;
+      line-height: 1.4;
+    }
+    .doc-header {
+      border-bottom: 2px solid #94a3b8;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+    .top-table { width: 100%; border-collapse: collapse; }
+    .brand-name {
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      color: #0f172a;
+    }
+    .brand-accent { color: #2563eb; }
+    .doc-title {
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      text-transform: uppercase;
+      color: #0f172a;
+      margin-top: 6px;
+    }
+    .doc-sub {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .ref-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px 12px;
+      text-align: right;
+      font-family: "Courier New", Courier, monospace;
+      width: 210px;
+    }
+    .ref-label {
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #64748b;
+    }
+    .ref-code {
+      font-size: 12px;
+      font-weight: 800;
+      color: #0f172a;
+      margin-top: 2px;
+      letter-spacing: 0.5px;
+    }
+    .ref-date {
+      font-size: 9px;
+      color: #64748b;
+      margin-top: 3px;
+    }
+    .meta-table {
+      width: 100%;
+      border-collapse: collapse;
+      border-top: 1px solid #e2e8f0;
+      margin-top: 12px;
+      padding-top: 10px;
+    }
+    .meta-table td {
+      padding-top: 10px;
+      padding-right: 12px;
+      vertical-align: top;
+    }
+    .meta-label {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #475569;
+      margin-bottom: 2px;
+    }
+    .meta-val {
+      font-size: 11px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+    .section { margin-bottom: 18px; }
+    .sec-head {
+      width: 100%;
+      border-collapse: collapse;
+      border-bottom: 1.5px solid #94a3b8;
+      margin-bottom: 8px;
+    }
+    .sec-head td { padding-bottom: 5px; }
+    .sec-title {
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #0f172a;
+    }
+    .sec-meta {
+      text-align: right;
+      font-size: 9.5px;
+      color: #64748b;
+      font-family: "Courier New", Courier, monospace;
+    }
+    .ledger {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 10.5px;
+    }
+    .ledger thead th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 9px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      text-align: left;
+      padding: 7px 8px;
+      border-top: 1px solid #cbd5e1;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .ledger tbody td {
+      padding: 7px 8px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+    .ledger tbody tr.zebra td { background: #f8fafc; }
+    .ledger tfoot tr.ledger-foot td {
+      background: #f8fafc;
+      border-top: 2px solid #94a3b8;
+      border-bottom: 2px solid #94a3b8;
+      padding: 8px;
+      font-weight: 800;
+      color: #0f172a;
+      text-transform: uppercase;
+      font-size: 10.5px;
+    }
+    .right { text-align: right !important; }
+    .center { text-align: center !important; }
+    .mono { font-family: "Courier New", Courier, monospace; font-variant-numeric: tabular-nums; }
+    .muted { color: #64748b; }
+    .desc { font-weight: 600; color: #1e293b; }
+    .inc { color: #047857 !important; font-weight: 700; }
+    .exp { color: #be123c !important; font-weight: 700; }
+    .pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 9px;
+      font-weight: 600;
+    }
+    .pill-slate {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #e2e8f0;
+    }
+    .pill-emerald {
+      background: #d1fae5;
+      color: #065f46;
+    }
+    .empty-box {
+      padding: 12px;
+      text-align: center;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      color: #64748b;
+      font-size: 10.5px;
+    }
+    .doc-footer {
+      margin-top: 22px;
+      padding-top: 10px;
+      border-top: 1px solid #cbd5e1;
+      font-size: 9px;
+      color: #64748b;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-header">
+    <table class="top-table">
+      <tr>
+        <td style="vertical-align:top;">
+          <div class="brand-name">Fin<span class="brand-accent">Track</span></div>
+          <div class="doc-title">Estado de Cuenta y Rendición de Fondos</div>
+          <div class="doc-sub">Informe consolidado de ingresos percibidos, egresos y posiciones de ahorro.</div>
+        </td>
+        <td style="vertical-align:top; text-align:right; width:215px;">
+          <div class="ref-box">
+            <div class="ref-label">Referencia Contable</div>
+            <div class="ref-code">${escapeHtml(reportRef)}</div>
+            <div class="ref-date">Emisión: ${escapeHtml(generatedAt)}</div>
+          </div>
+        </td>
+      </tr>
+    </table>
+
+    <table class="meta-table">
+      <tr>
+        <td style="width:34%;">
+          <div class="meta-label">Titular de Cuenta</div>
+          <div class="meta-val">${escapeHtml(holderName)}</div>
+        </td>
+        <td style="width:33%;">
+          <div class="meta-label">Período Consultado</div>
+          <div class="meta-val">${escapeHtml(periodLabel)}</div>
+        </td>
+        <td style="width:33%;">
+          <div class="meta-label">Correo Electrónico</div>
+          <div class="meta-val mono" style="font-size:10px;">${escapeHtml(userEmail || "N/A")}</div>
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="section">
+    <table class="sec-head">
+      <tr>
+        <td class="sec-title">I. RESUMEN EJECUTIVO Y FLUJO NETO</td>
+        <td class="sec-meta">${escapeHtml(periodLabel)}</td>
+      </tr>
+    </table>
+    <table class="ledger">
+      <thead>
+        <tr>
+          <th>Concepto Contable</th>
+          <th class="center" style="width:16%;">Oper.</th>
+          <th class="right" style="width:28%;">Importe</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="desc">(+) Total Ingresos</td>
+          <td class="center mono muted">${incomeRows.length}</td>
+          <td class="right mono inc">+${escapeHtml(formatCurrency(totalIncomes, currency))}</td>
+        </tr>
+        <tr>
+          <td class="desc">(-) Total Egresos</td>
+          <td class="center mono muted">${expenseRows.length}</td>
+          <td class="right mono exp">-${escapeHtml(formatCurrency(totalExpenses, currency))}</td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr class="ledger-foot">
+          <td>(=) Balance Neto</td>
+          <td class="center mono muted">${savingsRate.toFixed(1)}%</td>
+          <td class="right mono ${net >= 0 ? "inc" : "exp"}">${net < 0 ? "-" : "+"}${escapeHtml(
+            formatCurrency(Math.abs(net), currency)
+          )}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  ${expenseTableHtml}
+  ${incomeTableHtml}
+
+  <div class="doc-footer">
+    Documento generado electrónicamente por FinTrack · Ref. ${escapeHtml(reportRef)} · Moneda base: ${escapeHtml(currency)}
+  </div>
+</body>
+</html>`;
 }
 
 export async function openReportPDF(params: ReportExportParams): Promise<void> {

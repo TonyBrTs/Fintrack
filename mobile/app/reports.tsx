@@ -128,7 +128,9 @@ export default function ReportsScreen() {
       const payload = {
         periodLabel: PERIOD_LABELS[preset],
         currency,
+        userName: (user?.user_metadata?.full_name as string | undefined) || undefined,
         userEmail: user?.email,
+        kindFilter,
         totalIncomes,
         totalExpenses,
         rows,
