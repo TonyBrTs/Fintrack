@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -14,6 +14,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Play, Repeat, Search } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
+import { useResetScrollOnFocus } from "@/hooks/useResetScrollOnFocus";
 import { categoryService, expenseService, incomeService, recurringService } from "@/services";
 import {
   formatCurrency,
@@ -65,6 +66,10 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
   const isExpense = kind === "expense";
   const { palette, currency, dataVersion, notifyDataChanged } = useApp();
   const { confirm, toast } = useFeedback();
+  const listRef = useRef<FlatList<TxItem>>(null);
+  const recListRef = useRef<FlatList<RecItem>>(null);
+  useResetScrollOnFocus(listRef as React.RefObject<FlatList<unknown> | null>);
+  useResetScrollOnFocus(recListRef as React.RefObject<FlatList<unknown> | null>);
 
   const [tab, setTab] = useState<"history" | "recurring">("history");
   const [preset, setPreset] = useState<TimeFilterPreset>("this_month");
@@ -417,6 +422,7 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
           </View>
         ) : tab === "history" ? (
           <FlatList
+            ref={listRef}
             data={filteredItems}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.listContent}
@@ -470,6 +476,7 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
           />
         ) : (
           <FlatList
+            ref={recListRef}
             data={recurring}
             keyExtractor={(item) => item.id}
             contentContainerStyle={styles.listContent}

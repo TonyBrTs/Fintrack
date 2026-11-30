@@ -78,6 +78,33 @@ export const CATEGORY_ICON_MAP: Record<string, IconComponent> = {
   tag: Tag,
 };
 
+export const CATEGORY_ICON_OPTIONS: Array<{ key: string; label: string }> = [
+  { key: "utensils", label: "Comida" },
+  { key: "shopping-cart", label: "Super" },
+  { key: "coffee", label: "Café" },
+  { key: "car", label: "Auto" },
+  { key: "fuel", label: "Gasolina" },
+  { key: "home", label: "Hogar" },
+  { key: "zap", label: "Servicios" },
+  { key: "wifi", label: "Internet" },
+  { key: "film", label: "Ocio" },
+  { key: "gamepad-2", label: "Juegos" },
+  { key: "heart-pulse", label: "Salud" },
+  { key: "dumbbell", label: "Gym" },
+  { key: "shopping-bag", label: "Compras" },
+  { key: "shirt", label: "Ropa" },
+  { key: "graduation-cap", label: "Estudio" },
+  { key: "plane", label: "Viajes" },
+  { key: "paw-print", label: "Mascotas" },
+  { key: "smartphone", label: "Tech" },
+  { key: "briefcase", label: "Trabajo" },
+  { key: "laptop", label: "Freelance" },
+  { key: "trending-up", label: "Inversión" },
+  { key: "banknote", label: "Efectivo" },
+  { key: "gift", label: "Regalo" },
+  { key: "target", label: "Metas" },
+];
+
 const KEYWORD_ICON_RULES: Array<[RegExp, string]> = [
   [/aliment|comida|restauran|almuerz|cena|desayun|pizza|hamburg|uber\s*eats/i, "utensils"],
   [/super|mercado|abarrot|despensa|walmart|automercado|masxmenos|pricesmart/i, "shopping-cart"],

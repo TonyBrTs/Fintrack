@@ -4,6 +4,7 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -17,7 +18,11 @@ import { useApp } from "@/contexts/AppContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { categoryService } from "@/services";
 import { CATEGORY_HEX } from "@/constants/theme";
-import { CategoryAvatar } from "@/components/fintrack/CategoryAvatar";
+import {
+  CATEGORY_ICON_MAP,
+  CATEGORY_ICON_OPTIONS,
+  CategoryAvatar,
+} from "@/components/fintrack/CategoryAvatar";
 import type { Category } from "@/types";
 
 const COLOR_KEYS = Object.keys(CATEGORY_HEX);
@@ -34,6 +39,7 @@ export default function CategoriesScreen() {
 
   const [newName, setNewName] = useState("");
   const [selectedColor, setSelectedColor] = useState("blue");
+  const [selectedIcon, setSelectedIcon] = useState("tag");
   const [creating, setCreating] = useState(false);
 
   const loadCategories = useCallback(async (isRefresh = false) => {
@@ -70,6 +76,7 @@ export default function CategoriesScreen() {
         name: trimmed,
         type: typeFilter,
         color: selectedColor,
+        icon: selectedIcon,
       });
       if (!res.ok) {
         toast(res.error || "No se pudo crear la categoría.", "error");
@@ -193,6 +200,38 @@ export default function CategoriesScreen() {
               );
             })}
           </View>
+
+          <Text style={[styles.label, { color: palette.textMuted, marginTop: 4 }]}>ÍCONO</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.iconRow}
+          >
+            {CATEGORY_ICON_OPTIONS.map((opt) => {
+              const Icon = CATEGORY_ICON_MAP[opt.key];
+              const active = selectedIcon === opt.key;
+              const activeHex = CATEGORY_HEX[selectedColor] || palette.accentBar;
+              return (
+                <Pressable
+                  key={opt.key}
+                  onPress={() => setSelectedIcon(opt.key)}
+                  style={[
+                    styles.iconOption,
+                    {
+                      backgroundColor: active ? `${activeHex}24` : palette.inputBg,
+                      borderColor: active ? activeHex : palette.border,
+                    },
+                  ]}
+                >
+                  <Icon
+                    size={16}
+                    color={active ? activeHex : palette.textMuted}
+                    strokeWidth={2.2}
+                  />
+                </Pressable>
+              );
+            })}
+          </ScrollView>
         </View>
       </View>
 
@@ -312,6 +351,15 @@ const styles = StyleSheet.create({
   },
   colorRow: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 2 },
   swatch: { width: 26, height: 26, borderRadius: 13 },
+  iconRow: { gap: 8, paddingVertical: 2 },
+  iconOption: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   loader: { flex: 1, alignItems: "center", justifyContent: "center" },
   list: { paddingHorizontal: 16, paddingBottom: 24, gap: 8 },
   empty: { textAlign: "center", marginTop: 32, fontSize: 14 },

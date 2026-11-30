@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -25,6 +25,7 @@ import {
 import { useApp } from "@/contexts/AppContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSync } from "@/contexts/SyncContext";
+import { useResetScrollOnFocus } from "@/hooks/useResetScrollOnFocus";
 import { categoryService, expenseService, incomeService } from "@/services";
 import {
   formatCurrency,
@@ -87,6 +88,8 @@ export default function DashboardScreen() {
   const { user } = useAuth();
   const { isOffline, isSyncing, pendingCount } = useSync();
   const router = useRouter();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  useResetScrollOnFocus(scrollRef);
 
   const [preset, setPreset] = useState<TimeFilterPreset>("this_month");
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -265,6 +268,7 @@ export default function DashboardScreen() {
         />
 
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.container}
           showsVerticalScrollIndicator={false}
           refreshControl={

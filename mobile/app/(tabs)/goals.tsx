@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { Calendar, CheckCircle2, Plus, Target } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
+import { useResetScrollOnFocus } from "@/hooks/useResetScrollOnFocus";
 import { goalService } from "@/services";
 import { formatCurrency, formatDateDDMMYYYY, formatDueDateLabel } from "@/lib/format";
 import { monoFontFamily } from "@/constants/theme";
@@ -29,6 +30,8 @@ export default function GoalsScreen() {
   const [formVisible, setFormVisible] = useState(false);
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
   const [contributeGoal, setContributeGoal] = useState<Goal | null>(null);
+  const listRef = useRef<FlatList<Goal>>(null);
+  useResetScrollOnFocus(listRef as React.RefObject<FlatList<unknown> | null>);
 
   const loadGoals = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -137,6 +140,7 @@ export default function GoalsScreen() {
         </View>
       ) : (
         <FlatList
+          ref={listRef}
           data={goals}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listContent}

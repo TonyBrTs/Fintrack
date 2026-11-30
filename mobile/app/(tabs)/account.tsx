@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
@@ -25,6 +25,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { useSync } from "@/contexts/SyncContext";
 import { useVault } from "@/contexts/VaultContext";
+import { useResetScrollOnFocus } from "@/hooks/useResetScrollOnFocus";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { UserAvatar } from "@/components/fintrack/UserAvatar";
 import { clearUserCacheOnly, getOfflineStorageBytes } from "@/lib/offlineStore";
@@ -49,6 +50,8 @@ export default function AccountScreen() {
   const { isOffline, isSyncing, pendingCount, syncNow } = useSync();
   const { canUseVault } = useVault();
   const router = useRouter();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  useResetScrollOnFocus(scrollRef);
   const [cacheBytes, setCacheBytes] = useState(0);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
 
@@ -128,7 +131,7 @@ export default function AccountScreen() {
     <LinearGradient colors={palette.backgroundGradient} style={styles.safe}>
       <SafeAreaView style={styles.safe} edges={["top"]}>
       <BrandScreenHeader title="Cuenta" subtitle="PERFIL Y AJUSTES" />
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <View style={styles.rowHeader}>
