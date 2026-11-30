@@ -11,7 +11,14 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { ArrowLeft, FileSpreadsheet, FileText } from "lucide-react-native";
+import {
+  ArrowLeft,
+  ChevronDown,
+  ChevronUp,
+  FileSpreadsheet,
+  FileText,
+  SlidersHorizontal,
+} from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
@@ -19,23 +26,35 @@ import { expenseService, goalService, incomeService } from "@/services";
 import {
   formatCurrency,
   formatDateDDMMYYYY,
+  getCustomDateRange,
   getDateRangeForPreset,
+  getTodayLocal,
   isWithinDateRange,
   parseCalendarDate,
   TimeFilterPreset,
 } from "@/lib/format";
 import { exportReportCSV, exportReportPDF, ReportRow } from "@/lib/reportExport";
 import { monoFontFamily } from "@/constants/theme";
-import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
 import { AppButton } from "@/components/fintrack/AppButton";
+import { DatePickerField } from "@/components/fintrack/DatePickerField";
+import { SelectField } from "@/components/fintrack/SelectField";
 import type { Expense, Goal, Income } from "@/types";
 
-const PERIOD_LABELS: Record<TimeFilterPreset, string> = {
+type ReportPeriodOption = TimeFilterPreset | "custom";
+
+const PERIOD_LABELS: Record<ReportPeriodOption, string> = {
   this_month: "Este mes",
   last_7_days: "Últimos 7 días",
   last_month: "Mes pasado",
   this_year: "Este año",
   all: "Todo el historial",
+  custom: "Rango de fechas",
+};
+
+const KIND_LABELS: Record<"all" | "expense" | "income", string> = {
+  all: "Todos (Ingresos y Gastos)",
+  expense: "Solo Gastos",
+  income: "Solo Ingresos",
 };
 
 export default function ReportsScreen() {
@@ -44,8 +63,11 @@ export default function ReportsScreen() {
   const { toast } = useFeedback();
   const router = useRouter();
 
-  const [preset, setPreset] = useState<TimeFilterPreset>("this_month");
+  const [periodOption, setPeriodOption] = useState<ReportPeriodOption>("this_month");
+  const [customFrom, setCustomFrom] = useState(getTodayLocal());
+  const [customTo, setCustomTo] = useState(getTodayLocal());
   const [kindFilter, setKindFilter] = useState<"all" | "expense" | "income">("all");
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [incomes, setIncomes] = useState<Income[]>([]);
   const [goals, setGoals] = useState<Goal[]>([]);
@@ -75,7 +97,20 @@ export default function ReportsScreen() {
     loadData(false);
   }, [loadData]);
 
-  const dateRange = useMemo(() => getDateRangeForPreset(preset), [preset]);
+  const dateRange = useMemo(
+    () =>
+      periodOption === "custom"
+        ? getCustomDateRange(customFrom, customTo)
+        : getDateRangeForPreset(periodOption),
+    [periodOption, customFrom, customTo]
+  );
+
+  const activePeriodLabel = useMemo(() => {
+    if (periodOption !== "custom") return PERIOD_LABELS[periodOption];
+    return customFrom === customTo
+      ? formatDateDDMMYYYY(customFrom)
+      : `${formatDateDDMMYYYY(customFrom)} - ${formatDateDDMMYYYY(customTo)}`;
+  }, [periodOption, customFrom, customTo]);
 
   const { rows, totalIncomes, totalExpenses } = useMemo(() => {
     const expFiltered = expenses.filter((e) => isWithinDateRange(e.date, dateRange));
@@ -129,7 +164,7 @@ export default function ReportsScreen() {
     setExporting(format);
     try {
       const payload = {
-        periodLabel: PERIOD_LABELS[preset],
+        periodLabel: activePeriodLabel,
         currency,
         userName: (user?.user_metadata?.full_name as string | undefined) || undefined,
         userEmail: user?.email,
@@ -181,31 +216,82 @@ export default function ReportsScreen() {
           />
         }
       >
-        <TimeFilterBar value={preset} onChange={setPreset} />
+        <View style={[styles.filterCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Pressable
+            onPress={() => setFiltersOpen((v) => !v)}
+            style={({ pressed }) => [styles.filterHeader, { opacity: pressed ? 0.8 : 1 }]}
+          >
+            <View style={styles.filterHeaderLeft}>
+              <View style={[styles.filterIcon, { backgroundColor: palette.primarySoft }]}>
+                <SlidersHorizontal size={15} color={palette.accentBar} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={[styles.filterTitle, { color: palette.text }]}>
+                  Filtros del reporte
+                </Text>
+                <Text style={[styles.filterSummary, { color: palette.textMuted }]} numberOfLines={1}>
+                  {activePeriodLabel} · {kindFilter === "all" ? "Todos" : kindFilter === "expense" ? "Gastos" : "Ingresos"}
+                </Text>
+              </View>
+            </View>
+            {filtersOpen ? (
+              <ChevronUp size={18} color={palette.textMuted} />
+            ) : (
+              <ChevronDown size={18} color={palette.textMuted} />
+            )}
+          </Pressable>
 
-        <View style={[styles.segmented, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          {(
-            [
-              { key: "all", label: "Todos" },
-              { key: "expense", label: "Gastos" },
-              { key: "income", label: "Ingresos" },
-            ] as const
-          ).map((opt) => (
-            <Pressable
-              key={opt.key}
-              onPress={() => setKindFilter(opt.key)}
-              style={[styles.segBtn, kindFilter === opt.key && { backgroundColor: palette.primary }]}
-            >
-              <Text
-                style={[
-                  styles.segText,
-                  { color: kindFilter === opt.key ? palette.primaryText : palette.textMuted },
+          {filtersOpen ? (
+            <View style={[styles.filterBody, { borderTopColor: palette.hairline }]}>
+              <SelectField
+                label="PERÍODO"
+                value={periodOption}
+                onChange={(v) => setPeriodOption(v as ReportPeriodOption)}
+                options={[
+                  { value: "this_month", label: "Este mes" },
+                  { value: "last_7_days", label: "Últimos 7 días" },
+                  { value: "last_month", label: "Mes pasado" },
+                  { value: "this_year", label: "Este año" },
+                  { value: "all", label: "Todo el historial" },
+                  { value: "custom", label: "Rango de fechas personalizado" },
                 ]}
-              >
-                {opt.label}
-              </Text>
-            </Pressable>
-          ))}
+              />
+
+              {periodOption === "custom" ? (
+                <View style={styles.rangeRow}>
+                  <DatePickerField
+                    compact
+                    label="DESDE"
+                    value={customFrom}
+                    onChange={(next) => {
+                      setCustomFrom(next);
+                      if (next > customTo) setCustomTo(next);
+                    }}
+                  />
+                  <DatePickerField
+                    compact
+                    label="HASTA"
+                    value={customTo}
+                    onChange={(next) => {
+                      setCustomTo(next);
+                      if (next < customFrom) setCustomFrom(next);
+                    }}
+                  />
+                </View>
+              ) : null}
+
+              <SelectField
+                label="MOVIMIENTOS A INCLUIR"
+                value={kindFilter}
+                onChange={(v) => setKindFilter(v as "all" | "expense" | "income")}
+                options={[
+                  { value: "all", label: KIND_LABELS.all },
+                  { value: "expense", label: KIND_LABELS.expense },
+                  { value: "income", label: KIND_LABELS.income },
+                ]}
+              />
+            </View>
+          ) : null}
         </View>
 
         {loading ? (
@@ -218,7 +304,7 @@ export default function ReportsScreen() {
               style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
             >
               <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>
-                ESTADO DE CUENTA · {PERIOD_LABELS[preset].toUpperCase()}
+                ESTADO DE CUENTA · {activePeriodLabel.toUpperCase()}
               </Text>
 
               <View style={styles.statRow}>
@@ -354,6 +440,52 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 22, fontFamily: "Manrope_800ExtraBold", letterSpacing: -0.3 },
   container: { paddingHorizontal: 16, paddingBottom: 28, gap: 12 },
+  filterCard: {
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  filterHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    gap: 10,
+  },
+  filterHeaderLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
+  },
+  filterIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  filterTitle: {
+    fontSize: 14,
+    fontFamily: "Manrope_700Bold",
+  },
+  filterSummary: {
+    fontSize: 12,
+    fontFamily: "Manrope_500Medium",
+    marginTop: 1,
+  },
+  filterBody: {
+    paddingHorizontal: 14,
+    paddingTop: 12,
+    paddingBottom: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 12,
+  },
+  rangeRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
   segmented: {
     flexDirection: "row",
     borderRadius: 12,
