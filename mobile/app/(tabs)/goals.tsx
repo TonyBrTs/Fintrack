@@ -17,7 +17,6 @@ import { formatCurrency, formatDateDDMMYYYY, formatDueDateLabel } from "@/lib/fo
 import { monoFontFamily } from "@/constants/theme";
 import { GoalFormModal } from "@/components/fintrack/GoalFormModal";
 import { ContributeGoalModal } from "@/components/fintrack/ContributeGoalModal";
-import { AppButton } from "@/components/fintrack/AppButton";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";
 import type { Goal } from "@/types";

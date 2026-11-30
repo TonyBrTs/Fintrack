@@ -385,3 +385,178 @@ export async function getOfflineStorageBytes(uid?: string | null): Promise<numbe
     return 0;
   }
 }
+
+export interface OfflineCrudClient<T extends { id: string }, CreateInput, UpdateInput> {
+  list: () => Promise<SafeFetchResult<T[]>>;
+  create: (data: CreateInput) => Promise<SafeFetchResult<T>>;
+  update: (id: string, data: UpdateInput) => Promise<SafeFetchResult<T>>;
+  remove: (id: string) => Promise<SafeFetchResult<{ message: string }>>;
+}
+
+/**
+ * Reusable offline-first CRUD factory for any REST resource backed by offlineStore.
+ * Eliminates duplicated cache/outbox/optimistic logic across services.
+ */
+export function createOfflineCrud<
+  T extends { id: string },
+  CreateInput extends object,
+  UpdateInput extends object,
+>(config: {
+  resource: OfflineResource;
+  endpoint: string;
+  tempIdPrefix: string;
+}): OfflineCrudClient<T, CreateInput, UpdateInput> {
+  const { resource, endpoint, tempIdPrefix } = config;
+
+  return {
+    async list(): Promise<SafeFetchResult<T[]>> {
+      const res = await safeFetch<T[]>(endpoint);
+      if (res.ok && Array.isArray(res.data)) {
+        setOfflineFlag(false);
+        const merged = await mergePendingIntoList(resource, res.data);
+        await writeResourceCache(resource, merged);
+        return { ...res, data: merged };
+      }
+      if (res.status === 0) {
+        setOfflineFlag(true);
+        const cached = await readResourceCache<T>(resource);
+        if (cached) {
+          return { ok: true, status: 200, data: cached };
+        }
+      }
+      return res;
+    },
+
+    async create(data: CreateInput): Promise<SafeFetchResult<T>> {
+      const normalized = normalizePayloadDates(
+        data as unknown as Record<string, unknown>
+      ) as unknown as CreateInput;
+      const res = await safeFetch<T>(endpoint, {
+        method: "POST",
+        body: JSON.stringify(normalized),
+      });
+      if (res.ok && res.data) {
+        setOfflineFlag(false);
+        const cached = (await readResourceCache<T>(resource)) ?? [];
+        await writeResourceCache(resource, [
+          res.data,
+          ...cached.filter((item) => item.id !== res.data!.id),
+        ]);
+        return res;
+      }
+      if (res.status === 0) {
+        setOfflineFlag(true);
+        const tempId = makeLocalTempId(tempIdPrefix);
+        const optimistic = { ...(normalized as object), id: tempId } as T;
+        const cached = (await readResourceCache<T>(resource)) ?? [];
+        await writeResourceCache(resource, [optimistic, ...cached]);
+        await enqueueOperation({
+          resource,
+          method: "POST",
+          endpoint,
+          targetId: tempId,
+          payload: normalized as unknown as Record<string, unknown>,
+        });
+        return { ok: true, status: 200, data: optimistic };
+      }
+      return res;
+    },
+
+    async update(id: string, data: UpdateInput): Promise<SafeFetchResult<T>> {
+      const normalized = normalizePayloadDates(
+        data as unknown as Record<string, unknown>
+      ) as unknown as UpdateInput;
+
+      const applyLocalUpdate = async (): Promise<T> => {
+        const cached = (await readResourceCache<T>(resource)) ?? [];
+        let updatedItem = { ...(normalized as object), id } as T;
+        const next = cached.map((item) => {
+          if (item.id !== id) return item;
+          updatedItem = { ...item, ...(normalized as object) } as T;
+          return updatedItem;
+        });
+        await writeResourceCache(resource, next);
+        return updatedItem;
+      };
+
+      const itemEndpoint = `${endpoint}/${id}`;
+      if (isLocalTempId(id)) {
+        const updated = await applyLocalUpdate();
+        await enqueueOperation({
+          resource,
+          method: "PUT",
+          endpoint: itemEndpoint,
+          targetId: id,
+          payload: normalized as unknown as Record<string, unknown>,
+        });
+        return { ok: true, status: 200, data: updated };
+      }
+
+      const res = await safeFetch<T>(itemEndpoint, {
+        method: "PUT",
+        body: JSON.stringify(normalized),
+      });
+      if (res.ok) {
+        setOfflineFlag(false);
+        await applyLocalUpdate();
+        return res;
+      }
+      if (res.status === 0) {
+        setOfflineFlag(true);
+        const updated = await applyLocalUpdate();
+        await enqueueOperation({
+          resource,
+          method: "PUT",
+          endpoint: itemEndpoint,
+          targetId: id,
+          payload: normalized as unknown as Record<string, unknown>,
+        });
+        return { ok: true, status: 200, data: updated };
+      }
+      return res;
+    },
+
+    async remove(id: string): Promise<SafeFetchResult<{ message: string }>> {
+      const removeLocal = async () => {
+        const cached = (await readResourceCache<T>(resource)) ?? [];
+        await writeResourceCache(
+          resource,
+          cached.filter((item) => item.id !== id)
+        );
+      };
+
+      const itemEndpoint = `${endpoint}/${id}`;
+      if (isLocalTempId(id)) {
+        await removeLocal();
+        await enqueueOperation({
+          resource,
+          method: "DELETE",
+          endpoint: itemEndpoint,
+          targetId: id,
+        });
+        return { ok: true, status: 200, data: { message: "Eliminado localmente" } };
+      }
+
+      const res = await safeFetch<{ message: string }>(itemEndpoint, {
+        method: "DELETE",
+      });
+      if (res.ok) {
+        setOfflineFlag(false);
+        await removeLocal();
+        return res;
+      }
+      if (res.status === 0) {
+        setOfflineFlag(true);
+        await removeLocal();
+        await enqueueOperation({
+          resource,
+          method: "DELETE",
+          endpoint: itemEndpoint,
+          targetId: id,
+        });
+        return { ok: true, status: 200, data: { message: "Eliminado localmente" } };
+      }
+      return res;
+    },
+  };
+}

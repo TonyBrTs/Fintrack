@@ -1,6 +1,5 @@
 import React, { createContext, useCallback, useContext, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Modal,
   Pressable,
   StyleSheet,

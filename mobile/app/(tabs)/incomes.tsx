@@ -11,8 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import * as Haptics from "expo-haptics";
-import { Play, Plus, Repeat, Search } from "lucide-react-native";
+import { Play, Repeat, Search } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { categoryService, incomeService, recurringService } from "@/services";
@@ -30,7 +29,6 @@ import {
 } from "@/lib/format";
 import { getCategoryHex, monoFontFamily } from "@/constants/theme";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
-import { AppButton } from "@/components/fintrack/AppButton";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { DatePickerField } from "@/components/fintrack/DatePickerField";
 import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";

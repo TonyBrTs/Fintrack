@@ -18,6 +18,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { FeedbackProvider, useFeedback } from "@/contexts/FeedbackContext";
 import { SyncProvider } from "@/contexts/SyncContext";
 import { VaultProvider } from "@/contexts/VaultContext";
+import { AppErrorBoundary } from "@/components/fintrack/AppErrorBoundary";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -122,17 +123,19 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <AppProvider>
-        <FeedbackProvider>
-          <AuthProvider>
-            <SyncProvider>
-              <VaultProvider>
-                <RootNavigator />
-              </VaultProvider>
-            </SyncProvider>
-          </AuthProvider>
-        </FeedbackProvider>
-      </AppProvider>
+      <AppErrorBoundary>
+        <AppProvider>
+          <FeedbackProvider>
+            <AuthProvider>
+              <SyncProvider>
+                <VaultProvider>
+                  <RootNavigator />
+                </VaultProvider>
+              </SyncProvider>
+            </AuthProvider>
+          </FeedbackProvider>
+        </AppProvider>
+      </AppErrorBoundary>
     </SafeAreaProvider>
   );
 }

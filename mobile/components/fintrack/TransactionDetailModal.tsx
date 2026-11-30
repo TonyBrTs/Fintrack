@@ -1,7 +1,5 @@
 import React, { useState } from "react";
 import {
-  ActivityIndicator,
-  Modal,
   Pressable,
   StyleSheet,
   Text,
