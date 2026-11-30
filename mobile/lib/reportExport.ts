@@ -2,6 +2,8 @@ import { File, Paths } from "expo-file-system";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { formatCurrency, formatDateDDMMYYYY, getTodayLocal } from "@/lib/format";
+import { FINTRACK_LOGO_DATA_URI } from "@/lib/reportLogoBase64";
+import type { Goal } from "@/types";
 
 export interface ReportRow {
   id: string;
@@ -23,6 +25,7 @@ export interface ReportExportParams {
   totalIncomes: number;
   totalExpenses: number;
   rows: ReportRow[];
+  goals?: Goal[];
 }
 
 function escapeHtml(value: unknown): string {
@@ -67,6 +70,7 @@ function buildReportHtml(params: ReportExportParams): string {
     totalIncomes,
     totalExpenses,
     rows,
+    goals = [],
   } = params;
 
   const net = totalIncomes - totalExpenses;
@@ -180,6 +184,51 @@ function buildReportHtml(params: ReportExportParams): string {
       </div>`
     : "";
 
+  const goalsSectionNumber = showExpenses && showIncomes ? "IV." : showExpenses || showIncomes ? "III." : "II.";
+  const goalsTableHtml =
+    goals.length > 0
+      ? `
+      <div class="section">
+        <table class="sec-head">
+          <tr>
+            <td class="sec-title">${goalsSectionNumber} POSICIÓN DE METAS DE AHORRO</td>
+            <td class="sec-meta">${goals.length} ${goals.length === 1 ? "meta activa" : "metas activas"}</td>
+          </tr>
+        </table>
+        <table class="ledger">
+          <thead>
+            <tr>
+              <th style="width:32%;">Meta</th>
+              <th style="width:18%;">Categoría</th>
+              <th style="width:18%;">Progreso</th>
+              <th class="right" style="width:16%;">Ahorrado</th>
+              <th class="right" style="width:16%;">Objetivo</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${goals
+              .map((g, idx) => {
+                const current = Number(g.current_amount || 0);
+                const target = Number(g.target_amount || 0);
+                const pct = target > 0 ? Math.min(100, Math.round((current / target) * 100)) : 0;
+                return `
+                  <tr class="${idx % 2 === 1 ? "zebra" : ""}">
+                    <td class="desc">${escapeHtml(g.name)}</td>
+                    <td><span class="pill pill-slate">${escapeHtml(g.category || "Ahorro")}</span></td>
+                    <td>
+                      <div class="prog-track"><div class="prog-fill" style="width:${pct}%; background:${pct >= 100 ? "#059669" : "#2563eb"};"></div></div>
+                      <span class="mono muted" style="font-size:9px;">${pct}%</span>
+                    </td>
+                    <td class="right mono inc">${escapeHtml(formatCurrency(current, currency))}</td>
+                    <td class="right mono">${escapeHtml(formatCurrency(target, currency))}</td>
+                  </tr>`;
+              })
+              .join("")}
+          </tbody>
+        </table>
+      </div>`
+      : "";
+
   return `<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -202,13 +251,28 @@ function buildReportHtml(params: ReportExportParams): string {
       margin-bottom: 18px;
     }
     .top-table { width: 100%; border-collapse: collapse; }
+    .brand-row { border-collapse: collapse; }
+    .brand-logo { width: 28px; height: 28px; display: block; }
     .brand-name {
       font-size: 20px;
       font-weight: 900;
       letter-spacing: -0.5px;
       color: #0f172a;
+      padding-left: 8px;
     }
     .brand-accent { color: #2563eb; }
+    .prog-track {
+      width: 100%;
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 3px;
+    }
+    .prog-fill {
+      height: 5px;
+      border-radius: 999px;
+    }
     .doc-title {
       font-size: 13px;
       font-weight: 900;
@@ -374,7 +438,12 @@ function buildReportHtml(params: ReportExportParams): string {
     <table class="top-table">
       <tr>
         <td style="vertical-align:top;">
-          <div class="brand-name">Fin<span class="brand-accent">Track</span></div>
+          <table class="brand-row">
+            <tr>
+              <td style="vertical-align:middle;"><img src="${FINTRACK_LOGO_DATA_URI}" class="brand-logo" /></td>
+              <td style="vertical-align:middle;" class="brand-name">Fin<span class="brand-accent">Track</span></td>
+            </tr>
+          </table>
           <div class="doc-title">Estado de Cuenta y Rendición de Fondos</div>
           <div class="doc-sub">Informe consolidado de ingresos percibidos, egresos y posiciones de ahorro.</div>
         </td>
@@ -447,6 +516,7 @@ function buildReportHtml(params: ReportExportParams): string {
 
   ${expenseTableHtml}
   ${incomeTableHtml}
+  ${goalsTableHtml}
 
   <div class="doc-footer">
     Documento generado electrónicamente por FinTrack · Ref. ${escapeHtml(reportRef)} · Moneda base: ${escapeHtml(currency)}

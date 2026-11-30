@@ -15,7 +15,7 @@ import { ArrowLeft, FileSpreadsheet, FileText } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
-import { expenseService, incomeService } from "@/services";
+import { expenseService, goalService, incomeService } from "@/services";
 import {
   formatCurrency,
   formatDateDDMMYYYY,
@@ -28,7 +28,7 @@ import { exportReportCSV, exportReportPDF, ReportRow } from "@/lib/reportExport"
 import { monoFontFamily } from "@/constants/theme";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
 import { AppButton } from "@/components/fintrack/AppButton";
-import type { Expense, Income } from "@/types";
+import type { Expense, Goal, Income } from "@/types";
 
 const PERIOD_LABELS: Record<TimeFilterPreset, string> = {
   this_month: "Este mes",
@@ -48,6 +48,7 @@ export default function ReportsScreen() {
   const [kindFilter, setKindFilter] = useState<"all" | "expense" | "income">("all");
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [incomes, setIncomes] = useState<Income[]>([]);
+  const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState<"pdf" | "csv" | null>(null);
@@ -56,12 +57,14 @@ export default function ReportsScreen() {
     if (isRefresh) setRefreshing(true);
     else setLoading(true);
     try {
-      const [expRes, incRes] = await Promise.all([
+      const [expRes, incRes, goalRes] = await Promise.all([
         expenseService.getExpenses(),
         incomeService.getIncomes(),
+        goalService.getGoals(),
       ]);
       setExpenses(Array.isArray(expRes.data) ? expRes.data : []);
       setIncomes(Array.isArray(incRes.data) ? incRes.data : []);
+      setGoals(Array.isArray(goalRes.data) ? goalRes.data : []);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -134,6 +137,7 @@ export default function ReportsScreen() {
         totalIncomes,
         totalExpenses,
         rows,
+        goals,
       };
       if (format === "pdf") {
         await exportReportPDF(payload);
