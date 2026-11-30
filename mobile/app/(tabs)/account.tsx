@@ -1,0 +1,374 @@
+import React from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { LinearGradient } from "expo-linear-gradient";
+import { useRouter, type Href } from "expo-router";
+import {
+  ChevronRight,
+  FileText,
+  Key,
+  LogOut,
+  Moon,
+  ShieldCheck,
+  Sun,
+  Tag,
+  Wallet,
+} from "lucide-react-native";
+import { useApp, ThemePreference } from "@/contexts/AppContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { useFeedback } from "@/contexts/FeedbackContext";
+import { useVault } from "@/contexts/VaultContext";
+
+const CURRENCIES = [
+  { code: "CRC", label: "₡ CRC" },
+  { code: "USD", label: "$ USD" },
+  { code: "EUR", label: "€ EUR" },
+  { code: "MXN", label: "$ MXN" },
+];
+
+const THEMES: Array<{ key: ThemePreference; label: string }> = [
+  { key: "dark", label: "Oscuro" },
+  { key: "light", label: "Claro" },
+  { key: "system", label: "Sistema" },
+];
+
+export default function AccountScreen() {
+  const { palette, currency, setCurrency, themePreference, setThemePreference } = useApp();
+  const { user, signOut } = useAuth();
+  const { confirm } = useFeedback();
+  const { canUseVault } = useVault();
+  const router = useRouter();
+
+  const handleSignOut = () => {
+    confirm({
+      title: "Cerrar sesión",
+      message: "¿Deseas salir de tu cuenta en este dispositivo?",
+      confirmLabel: "Salir",
+      destructive: true,
+      onConfirm: () => signOut(),
+    });
+  };
+
+  return (
+    <LinearGradient colors={palette.backgroundGradient} style={styles.safe}>
+      <SafeAreaView style={styles.safe} edges={["top"]}>
+      <ScrollView contentContainerStyle={styles.container}>
+        <Text style={[styles.pageTitle, { color: palette.text }]}>Cuenta y Ajustes</Text>
+
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <View style={styles.rowHeader}>
+            <View style={[styles.avatar, { backgroundColor: palette.primarySoft }]}>
+              <Wallet size={22} color={palette.primary} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={[styles.userEmail, { color: palette.text }]} numberOfLines={1}>
+                {user?.email ?? "Usuario"}
+              </Text>
+              <Text style={[styles.meta, { color: palette.textMuted }]}>
+                Cuenta personal
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>HERRAMIENTAS</Text>
+
+          <Pressable
+            onPress={() => router.push("/categories" as Href)}
+            style={({ pressed }) => [
+              styles.navRow,
+              { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <View style={[styles.navIcon, { backgroundColor: palette.primarySoft }]}>
+              <Tag size={18} color={palette.primary} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={[styles.navTitle, { color: palette.text }]}>
+                Categorías personalizadas
+              </Text>
+              <Text style={[styles.navSub, { color: palette.textMuted }]}>
+                Crear o eliminar categorías de gastos e ingresos
+              </Text>
+            </View>
+            <ChevronRight size={18} color={palette.textMuted} />
+          </Pressable>
+
+          <Pressable
+            onPress={() => router.push("/reports" as Href)}
+            style={({ pressed }) => [
+              styles.navRow,
+              { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <View style={[styles.navIcon, { backgroundColor: palette.incomeSoft }]}>
+              <FileText size={18} color={palette.income} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={[styles.navTitle, { color: palette.text }]}>
+                Reportes y Estados de Cuenta
+              </Text>
+              <Text style={[styles.navSub, { color: palette.textMuted }]}>
+                Exportar y compartir en PDF o CSV para Excel
+              </Text>
+            </View>
+            <ChevronRight size={18} color={palette.textMuted} />
+          </Pressable>
+
+          {canUseVault ? (
+            <Pressable
+              onPress={() => router.push("/vault" as Href)}
+              style={({ pressed }) => [
+                styles.navRow,
+                { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <View style={[styles.navIcon, { backgroundColor: palette.warningSoft }]}>
+                <ShieldCheck size={18} color={palette.warning} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={[styles.navTitle, { color: palette.text }]}>
+                  Bóveda Financiera
+                </Text>
+                <Text style={[styles.navSub, { color: palette.textMuted }]}>
+                  Tarjetas protegidas con PIN y huella
+                </Text>
+              </View>
+              <ChevronRight size={18} color={palette.textMuted} />
+            </Pressable>
+          ) : null}
+
+          <Pressable
+            onPress={() => router.push("/api-keys" as Href)}
+            style={({ pressed }) => [
+              styles.navRow,
+              { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <View style={[styles.navIcon, { backgroundColor: palette.primarySoft }]}>
+              <Key size={18} color={palette.text} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={[styles.navTitle, { color: palette.text }]}>
+                Claves de acceso
+              </Text>
+              <Text style={[styles.navSub, { color: palette.textMuted }]}>
+                Administra claves para integraciones externas
+              </Text>
+            </View>
+            <ChevronRight size={18} color={palette.textMuted} />
+          </Pressable>
+        </View>
+
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>MONEDA PRINCIPAL</Text>
+          <View style={styles.chipRow}>
+            {CURRENCIES.map((item) => {
+              const active = currency === item.code;
+              return (
+                <Pressable
+                  key={item.code}
+                  onPress={() => setCurrency(item.code)}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: active ? palette.primary : palette.inputBg,
+                      borderColor: active ? palette.primary : palette.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { color: active ? palette.primaryText : palette.text },
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <View style={styles.inlineTitle}>
+            {themePreference === "light" ? (
+              <Sun size={16} color={palette.textMuted} />
+            ) : (
+              <Moon size={16} color={palette.textMuted} />
+            )}
+            <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>APARIENCIA</Text>
+          </View>
+          <View style={styles.chipRow}>
+            {THEMES.map((item) => {
+              const active = themePreference === item.key;
+              return (
+                <Pressable
+                  key={item.key}
+                  onPress={() => setThemePreference(item.key)}
+                  style={[
+                    styles.chip,
+                    {
+                      backgroundColor: active ? palette.primary : palette.inputBg,
+                      borderColor: active ? palette.primary : palette.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      { color: active ? palette.primaryText : palette.text },
+                    ]}
+                  >
+                    {item.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
+        <Pressable
+          onPress={handleSignOut}
+          style={({ pressed }) => [
+            styles.logoutBtn,
+            {
+              backgroundColor: palette.expenseSoft,
+              borderColor: palette.expense,
+              opacity: pressed ? 0.8 : 1,
+            },
+          ]}
+        >
+          <LogOut size={18} color={palette.expense} />
+          <Text style={[styles.logoutText, { color: palette.expense }]}>Cerrar sesión</Text>
+        </Pressable>
+      </ScrollView>
+      </SafeAreaView>
+    </LinearGradient>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1 },
+  flex: { flex: 1 },
+  container: {
+    padding: 16,
+    gap: 14,
+    paddingBottom: 32,
+  },
+  pageTitle: {
+    fontSize: 24,
+    fontFamily: "Manrope_800ExtraBold",
+    letterSpacing: -0.4,
+    marginBottom: 4,
+  },
+  card: {
+    borderRadius: 16,
+    borderWidth: 1,
+    padding: 16,
+    gap: 12,
+  },
+  rowHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  avatar: {
+    width: 46,
+    height: 46,
+    borderRadius: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  userEmail: {
+    fontSize: 15,
+    fontFamily: "Manrope_700Bold",
+  },
+  meta: {
+    fontSize: 12,
+    fontFamily: "Manrope_400Regular",
+    marginTop: 2,
+  },
+  navRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderRadius: 12,
+    padding: 12,
+    gap: 12,
+    minHeight: 58,
+  },
+  navIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  navTitle: {
+    fontSize: 14,
+    fontFamily: "Manrope_700Bold",
+  },
+  navSub: {
+    fontSize: 12,
+    fontFamily: "Manrope_400Regular",
+    marginTop: 1,
+  },
+  inlineTitle: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  sectionLabel: {
+    fontSize: 11,
+    fontFamily: "Manrope_700Bold",
+    letterSpacing: 0.8,
+  },
+  chipRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  chip: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  chipText: {
+    fontSize: 13,
+    fontFamily: "Manrope_700Bold",
+  },
+  apiUrl: {
+    fontSize: 12,
+    fontFamily: "Manrope_400Regular",
+  },
+  roadmapItem: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 10,
+  },
+  roadmapText: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: "Manrope_400Regular",
+    lineHeight: 19,
+  },
+  logoutBtn: {
+    minHeight: 50,
+    borderRadius: 14,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginTop: 6,
+  },
+  logoutText: {
+    fontSize: 15,
+    fontFamily: "Manrope_700Bold",
+  },
+});

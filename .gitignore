@@ -25,6 +25,8 @@ Thumbs.db
 *.swp
 *.swo
 .agents/
+**/.claude/
+anti-slop/
 
 # Next.js / Frontend
 frontend/.next/
