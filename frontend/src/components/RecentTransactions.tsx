@@ -27,8 +27,10 @@ interface RecentTransactionsProps {
 export function RecentTransactions({ expenses, incomes }: RecentTransactionsProps) {
   const { translate, currencySymbol, language } = useSettings();
   const { categories } = useCategories();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [cardsPerPage, setCardsPerPage] = useState(2);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
   // Combine and sort by date
   const allTransactions = [
@@ -38,70 +40,68 @@ export function RecentTransactions({ expenses, incomes }: RecentTransactionsProp
 
   const recent = allTransactions.slice(0, 8);
 
-  const [isPaused, setIsPaused] = useState(false);
-
-  const checkScroll = () => {
-    const el = scrollRef.current;
+  // Measure container width so only whole cards are rendered (never clipped)
+  useEffect(() => {
+    const el = containerRef.current;
     if (!el) return;
-    const { scrollLeft, scrollWidth, clientWidth } = el;
 
-    const maxScroll = scrollWidth - clientWidth;
-    if (maxScroll > 0) {
-      setScrollProgress(scrollLeft / maxScroll);
+    const updateLayout = (width: number) => {
+      // Each card needs ~270px + 16px gap to look spacious and never truncate awkwardly
+      const fit = Math.max(1, Math.min(3, Math.floor((width + 16) / 286)));
+      setCardsPerPage(fit);
+    };
+
+    updateLayout(el.clientWidth);
+
+    if (typeof ResizeObserver !== "undefined") {
+      const observer = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          updateLayout(entry.contentRect.width);
+        }
+      });
+      observer.observe(el);
+      return () => observer.disconnect();
     }
-  };
+
+    const onResize = () => updateLayout(el.clientWidth);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const totalPages = Math.max(1, Math.ceil(recent.length / cardsPerPage));
+  const safePageIndex = Math.min(pageIndex, totalPages - 1);
 
   useEffect(() => {
-    checkScroll();
-    window.addEventListener("resize", checkScroll);
-    return () => window.removeEventListener("resize", checkScroll);
-  }, [recent]);
+    if (pageIndex >= totalPages) {
+      setPageIndex(0);
+    }
+  }, [pageIndex, totalPages]);
 
-  // Auto-play loop effect
+  // Auto-play loop effect across complete pages
   useEffect(() => {
-    if (recent.length <= 1 || isPaused) return;
+    if (totalPages <= 1 || isPaused) return;
 
     const interval = setInterval(() => {
-      const el = scrollRef.current;
-      if (!el) return;
-
-      const { scrollLeft, scrollWidth, clientWidth } = el;
-      const cardWidth = 300;
-
-      // If reached the end, smoothly loop back to the beginning
-      if (scrollLeft + clientWidth >= scrollWidth - 20) {
-        el.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        el.scrollBy({ left: cardWidth, behavior: "smooth" });
-      }
-    }, 3500);
+      setPageIndex((prev) => (prev + 1) % totalPages);
+    }, 4500);
 
     return () => clearInterval(interval);
-  }, [recent.length, isPaused]);
+  }, [totalPages, isPaused]);
 
   const handleScroll = (direction: "left" | "right") => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const { scrollLeft, scrollWidth, clientWidth } = el;
-    const cardWidth = 300;
-
-    if (direction === "right") {
-      if (scrollLeft + clientWidth >= scrollWidth - 20) {
-        el.scrollTo({ left: 0, behavior: "smooth" });
-      } else {
-        el.scrollBy({ left: cardWidth, behavior: "smooth" });
-      }
-    } else {
-      if (scrollLeft <= 10) {
-        el.scrollTo({ left: scrollWidth, behavior: "smooth" });
-      } else {
-        el.scrollBy({ left: -cardWidth, behavior: "smooth" });
-      }
-    }
+    if (totalPages <= 1) return;
+    setPageIndex((prev) =>
+      direction === "right" ? (prev + 1) % totalPages : (prev - 1 + totalPages) % totalPages
+    );
   };
 
+  const visibleRecent = recent.slice(
+    safePageIndex * cardsPerPage,
+    safePageIndex * cardsPerPage + cardsPerPage
+  );
+
   return (
-    <div className="w-full">
+    <div ref={containerRef} className="w-full">
       {/* Header with Navigation Controls */}
       <div className="flex items-center justify-between mb-3 sm:mb-4">
         <h3 className="text-xs font-bold flex items-center gap-2 uppercase tracking-wider text-muted-foreground">
@@ -116,8 +116,8 @@ export function RecentTransactions({ expenses, incomes }: RecentTransactionsProp
             </span>
           )}
 
-          {/* Carousel Arrows (Desktop only) */}
-          {recent.length > 2 && (
+          {/* Carousel Arrows (Desktop only, when multiple pages exist) */}
+          {totalPages > 1 && (
             <div className="hidden md:flex items-center gap-1">
               <button
                 type="button"
@@ -214,15 +214,13 @@ export function RecentTransactions({ expenses, incomes }: RecentTransactionsProp
         )}
       </div>
 
-      {/* Desktop: Cards Container with Auto-play Loop */}
+      {/* Desktop: Exact-Fit Paginated Grid (never clips a card at the edge) */}
       <div
-        ref={scrollRef}
-        onScroll={checkScroll}
         onMouseEnter={() => setIsPaused(true)}
         onMouseLeave={() => setIsPaused(false)}
         onTouchStart={() => setIsPaused(true)}
         onTouchEnd={() => setIsPaused(false)}
-        className="hidden md:flex gap-4 overflow-x-auto pb-3 scrollbar-hide pt-1 scroll-smooth snap-x snap-mandatory"
+        className="hidden md:block pt-1 pb-2"
       >
         {recent.length === 0 ? (
           <div className="w-full text-center py-8 bg-card/60 dark:bg-card/40 rounded-2xl border border-dashed border-border text-muted-foreground">
@@ -231,107 +229,119 @@ export function RecentTransactions({ expenses, incomes }: RecentTransactionsProp
             </p>
           </div>
         ) : (
-          recent.map((tx: Transaction) => {
-            const isIncome = tx.type === "income";
-            const isGoal = (tx as Expense).category === "Metas";
-            const categoryKey = isIncome ? (tx as Income).source : (tx as Expense).category;
-            const style = getCategoryStyle(categoryKey, categories);
+          <div
+            className="grid gap-4"
+            style={{
+              gridTemplateColumns: `repeat(${cardsPerPage}, minmax(0, 1fr))`,
+            }}
+          >
+            {visibleRecent.map((tx: Transaction) => {
+              const isIncome = tx.type === "income";
+              const isGoal = (tx as Expense).category === "Metas";
+              const categoryKey = isIncome ? (tx as Income).source : (tx as Expense).category;
+              const style = getCategoryStyle(categoryKey, categories);
 
-            return (
-              <Link
-                key={`${tx.type}-${tx.id}`}
-                href={isIncome ? `/incomes?id=${tx.id}` : `/expenses?id=${tx.id}`}
-                className="shrink-0 w-68 sm:w-72 p-4 rounded-2xl bg-card dark:bg-card/75 backdrop-blur-sm border border-slate-200/90 dark:border-border/60 shadow-card hover:shadow-card-hover hover:-translate-y-1 hover:border-action/40 transition-all group cursor-pointer block snap-start"
-              >
-                <div className="flex justify-between items-start mb-3">
-                  <CategoryAvatar
-                    category={categoryKey}
-                    categories={categories}
-                    size="md"
-                    className="transition-transform group-hover:scale-110"
-                  />
-                  <Badge
-                    variant="info"
-                    className="bg-secondary text-secondary-foreground text-[10px] font-semibold border border-border/40"
-                  >
-                    {tx.payment_method}
-                  </Badge>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="flex items-center gap-1.5 min-w-0">
-                    <p className="font-bold text-sm truncate text-titles dark:text-foreground group-hover:text-action dark:group-hover:text-blue-400 transition-colors">
-                      {isGoal
-                        ? `${translate("goals.contributionToGoal")}: ${
-                            tx.description.includes(": ")
-                              ? tx.description.split(": ")[1]
-                              : tx.description
-                          }`
-                        : tx.description}
-                    </p>
-                    {(tx.id.startsWith("rec_") || tx.id.startsWith("rec-")) && (
-                      <span
-                        title={
-                          language === "en"
-                            ? "Automatic recurring transaction"
-                            : "Transacción recurrente automática"
-                        }
-                        className="inline-flex items-center shrink-0 cursor-help"
-                      >
-                        <Repeat className="w-3.5 h-3.5 text-indigo-500" />
-                      </span>
-                    )}
+              return (
+                <Link
+                  key={`${tx.type}-${tx.id}`}
+                  href={isIncome ? `/incomes?id=${tx.id}` : `/expenses?id=${tx.id}`}
+                  className="min-w-0 p-4 rounded-2xl bg-card dark:bg-card/75 backdrop-blur-sm border border-slate-200/90 dark:border-border/60 shadow-card hover:shadow-card-hover hover:-translate-y-1 hover:border-action/40 transition-all group cursor-pointer block"
+                >
+                  <div className="flex justify-between items-start mb-3">
+                    <CategoryAvatar
+                      category={categoryKey}
+                      categories={categories}
+                      size="md"
+                      className="transition-transform group-hover:scale-110"
+                    />
+                    <Badge
+                      variant="info"
+                      className="bg-secondary text-secondary-foreground text-[10px] font-semibold border border-border/40"
+                    >
+                      {tx.payment_method}
+                    </Badge>
                   </div>
-                  <div className="flex justify-between items-end pt-1 border-t border-border/40">
-                    <div className="min-w-0 pr-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <CategoryIcon
-                          category={categoryKey}
-                          categories={categories}
-                          size={12}
-                          className={style.text}
-                        />
-                        <p className={cn("text-[11px] font-semibold truncate max-w-[130px]", style.text)}>
-                          {isIncome
-                            ? translate(`sources.${categoryKey}`) || categoryKey
-                            : translate(`categories.${categoryKey}`) || categoryKey}
+
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="font-bold text-sm truncate text-titles dark:text-foreground group-hover:text-action dark:group-hover:text-blue-400 transition-colors">
+                        {isGoal
+                          ? `${translate("goals.contributionToGoal")}: ${
+                              tx.description.includes(": ")
+                                ? tx.description.split(": ")[1]
+                                : tx.description
+                            }`
+                          : tx.description}
+                      </p>
+                      {(tx.id.startsWith("rec_") || tx.id.startsWith("rec-")) && (
+                        <span
+                          title={
+                            language === "en"
+                              ? "Automatic recurring transaction"
+                              : "Transacción recurrente automática"
+                          }
+                          className="inline-flex items-center shrink-0 cursor-help"
+                        >
+                          <Repeat className="w-3.5 h-3.5 text-indigo-500" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex justify-between items-end pt-1 border-t border-border/40">
+                      <div className="min-w-0 pr-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <CategoryIcon
+                            category={categoryKey}
+                            categories={categories}
+                            size={12}
+                            className={style.text}
+                          />
+                          <p className={cn("text-[11px] font-semibold truncate max-w-[130px]", style.text)}>
+                            {isIncome
+                              ? translate(`sources.${categoryKey}`) || categoryKey
+                              : translate(`categories.${categoryKey}`) || categoryKey}
+                          </p>
+                        </div>
+                        <p className="text-[10px] font-mono tabular-nums text-muted-foreground/70">
+                          {formatDateDDMMYYYY(tx.date)}
                         </p>
                       </div>
-                      <p className="text-[10px] font-mono tabular-nums text-muted-foreground/70">
-                        {formatDateDDMMYYYY(tx.date)}
+                      <p
+                        className={`font-mono tabular-nums font-black text-base shrink-0 ${
+                          isIncome
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-rose-600 dark:text-rose-400"
+                        }`}
+                      >
+                        {isIncome ? "+" : "-"}
+                        {currencySymbol}
+                        {formatCurrency(tx.amount)}
                       </p>
                     </div>
-                    <p
-                      className={`font-mono tabular-nums font-black text-base ${
-                        isIncome
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-rose-600 dark:text-rose-400"
-                      }`}
-                    >
-                      {isIncome ? "+" : "-"}
-                      {currencySymbol}
-                      {formatCurrency(tx.amount)}
-                    </p>
                   </div>
-                </div>
-              </Link>
-            );
-          })
+                </Link>
+              );
+            })}
+          </div>
         )}
       </div>
 
-      {/* Sleek Carousel Progress Indicator Bar (Desktop only) */}
-      {recent.length > 2 && (
-        <div className="hidden md:flex items-center justify-center pt-2">
-          <div className="w-32 h-1 bg-secondary/80 dark:bg-slate-800/80 rounded-full overflow-hidden relative">
-            <div
-              className="h-full bg-action/70 dark:bg-blue-500/70 rounded-full transition-all duration-200"
-              style={{
-                width: "40%",
-                transform: `translateX(${scrollProgress * 150}%)`,
-              }}
+      {/* Sleek Page Dots Indicator (Desktop only, when multiple pages exist) */}
+      {totalPages > 1 && (
+        <div className="hidden md:flex items-center justify-center gap-1.5 pt-2">
+          {Array.from({ length: totalPages }).map((_, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setPageIndex(idx)}
+              aria-label={`Página ${idx + 1}`}
+              className={cn(
+                "h-1.5 rounded-full transition-all duration-200 cursor-pointer",
+                idx === safePageIndex
+                  ? "w-6 bg-action dark:bg-blue-500"
+                  : "w-1.5 bg-secondary dark:bg-slate-700 hover:bg-muted-foreground/40"
+              )}
             />
-          </div>
+          ))}
         </div>
       )}
     </div>
