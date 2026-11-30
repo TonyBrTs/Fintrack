@@ -242,10 +242,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 22, fontWeight: "800", letterSpacing: -0.3 },
+  title: { fontSize: 22, fontFamily: "Manrope_800ExtraBold", letterSpacing: -0.3 },
   controls: { paddingHorizontal: 16, gap: 12, marginBottom: 12 },
   card: { borderRadius: 16, borderWidth: 1, padding: 14, gap: 10 },
-  label: { fontSize: 11, fontWeight: "700", letterSpacing: 0.6 },
+  label: { fontSize: 11, fontFamily: "Manrope_700Bold", letterSpacing: 0.6 },
   inputRow: { flexDirection: "row", gap: 8 },
   input: {
     flex: 1,
@@ -254,6 +254,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     minHeight: 44,
     fontSize: 14,
+    fontFamily: "Manrope_400Regular",
   },
   createBtn: {
     width: 48,
@@ -263,7 +264,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   secretRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  secretVal: { flex: 1, fontSize: 12, fontWeight: "700" },
+  secretVal: { flex: 1, fontSize: 12, fontFamily: "Manrope_700Bold"},
   loader: { flex: 1, alignItems: "center", justifyContent: "center" },
   list: { paddingHorizontal: 16, paddingBottom: 24, gap: 8 },
   empty: { textAlign: "center", marginTop: 32, fontSize: 14 },
@@ -282,7 +283,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  keyName: { fontSize: 14, fontWeight: "700" },
+  keyName: { fontSize: 14, fontFamily: "Manrope_700Bold"},
   keyMeta: { fontSize: 12, marginTop: 2 },
   delBtn: {
     width: 40,

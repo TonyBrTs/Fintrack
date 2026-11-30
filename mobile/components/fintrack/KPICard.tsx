@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 0.7,
     textTransform: "uppercase",
     flex: 1,
@@ -90,11 +90,11 @@ const styles = StyleSheet.create({
   },
   value: {
     fontSize: 19,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     fontVariant: ["tabular-nums"],
   },
   subtitle: {
     fontSize: 11,
-    fontWeight: "500",
+    fontFamily: "Manrope_500Medium",
   },
 });

@@ -28,7 +28,7 @@ export default function TabsLayout() {
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: "600",
+          fontFamily: "Manrope_600SemiBold",
           letterSpacing: 0.1,
         },
       }}

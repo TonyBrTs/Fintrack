@@ -214,7 +214,7 @@ const styles = StyleSheet.create({
   },
   toastText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
     flexShrink: 1,
   },
   backdrop: {
@@ -242,11 +242,12 @@ const styles = StyleSheet.create({
   },
   dialogTitle: {
     fontSize: 18,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     textAlign: "center",
   },
   dialogMsg: {
     fontSize: 13,
+    fontFamily: "Manrope_400Regular",
     lineHeight: 19,
     textAlign: "center",
   },
@@ -266,7 +267,7 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
   confirmBtn: {
     flex: 1,
@@ -277,6 +278,6 @@ const styles = StyleSheet.create({
   },
   confirmText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
 });

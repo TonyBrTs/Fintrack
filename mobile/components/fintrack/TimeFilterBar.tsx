@@ -69,6 +69,6 @@ const styles = StyleSheet.create({
   },
   pillText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
 });

@@ -193,7 +193,7 @@ export function DatePickerField({ value, onChange, label }: DatePickerFieldProps
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
-  label: { fontSize: 11, fontWeight: "700", letterSpacing: 0.7 },
+  label: { fontSize: 11, fontFamily: "Manrope_700Bold", letterSpacing: 0.7 },
   trigger: {
     flexDirection: "row",
     alignItems: "center",
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   },
   triggerText: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
     fontVariant: ["tabular-nums"],
   },
   backdrop: {
@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   },
   monthTitle: {
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   weekRow: {
     flexDirection: "row",
@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: "center",
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   grid: {
     flexDirection: "row",
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   },
   dayText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
     fontVariant: ["tabular-nums"],
   },
   footer: {
@@ -279,7 +279,7 @@ const styles = StyleSheet.create({
   },
   todayText: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   closeBtn: {
     width: 38,

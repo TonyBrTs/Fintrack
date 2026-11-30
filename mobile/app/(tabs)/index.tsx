@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   },
   pageTitle: {
     fontSize: 24,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: -0.4,
   },
   avatarBtn: {
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   container: {
     paddingHorizontal: 20,
@@ -511,7 +511,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
   loaderBox: {
     paddingVertical: 64,
@@ -524,12 +524,12 @@ const styles = StyleSheet.create({
   },
   heroLabel: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
     letterSpacing: 1.2,
   },
   heroAmount: {
     fontSize: 36,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     letterSpacing: -1.1,
     fontVariant: ["tabular-nums"],
   },
@@ -541,7 +541,7 @@ const styles = StyleSheet.create({
   },
   ratePillText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
   actionRow: {
     flexDirection: "row",
@@ -559,7 +559,7 @@ const styles = StyleSheet.create({
   },
   secondaryPillText: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
   primaryPill: {
     flex: 1,
@@ -572,7 +572,7 @@ const styles = StyleSheet.create({
   },
   primaryPillText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   kpiRow: {
     flexDirection: "row",
@@ -593,15 +593,15 @@ const styles = StyleSheet.create({
   },
   metricLabel: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
   metricCount: {
     fontSize: 11,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
   metricValue: {
     fontSize: 20,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     letterSpacing: -0.5,
     fontVariant: ["tabular-nums"],
   },
@@ -610,7 +610,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
     letterSpacing: -0.2,
   },
   listCard: {
@@ -621,6 +621,7 @@ const styles = StyleSheet.create({
   },
   emptyText: {
     fontSize: 13,
+    fontFamily: "Manrope_400Regular",
     paddingVertical: 14,
   },
   txRow: {
@@ -640,14 +641,15 @@ const styles = StyleSheet.create({
   },
   txDesc: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
   txMeta: {
     fontSize: 12,
+    fontFamily: "Manrope_400Regular",
   },
   txAmount: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: -0.3,
     fontVariant: ["tabular-nums"],
   },

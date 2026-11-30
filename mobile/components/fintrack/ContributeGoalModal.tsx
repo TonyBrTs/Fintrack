@@ -219,11 +219,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 17, fontWeight: "800" },
+  title: { fontSize: 17, fontFamily: "Manrope_800ExtraBold"},
   subtitle: { fontSize: 12, marginTop: 2 },
   closeBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
   body: { paddingHorizontal: 20, gap: 14 },
-  label: { fontSize: 11, fontWeight: "700", letterSpacing: 0.8 },
+  label: { fontSize: 11, fontFamily: "Manrope_700Bold", letterSpacing: 0.8 },
   amountBox: {
     flexDirection: "row",
     alignItems: "center",
@@ -233,11 +233,11 @@ const styles = StyleSheet.create({
     minHeight: 54,
     gap: 8,
   },
-  currencyPrefix: { fontSize: 22, fontWeight: "800" },
+  currencyPrefix: { fontSize: 22, fontFamily: "Manrope_800ExtraBold"},
   amountInput: {
     flex: 1,
     fontSize: 24,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     fontVariant: ["tabular-nums"],
   },
   switchRow: {
@@ -248,10 +248,10 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 10,
   },
-  switchTitle: { fontSize: 13, fontWeight: "700" },
+  switchTitle: { fontSize: 13, fontFamily: "Manrope_700Bold"},
   switchSub: { fontSize: 11, marginTop: 2 },
   errorBox: { borderRadius: 12, padding: 12 },
-  errorText: { fontSize: 13, fontWeight: "600" },
+  errorText: { fontSize: 13, fontFamily: "Manrope_600SemiBold"},
   saveBtn: {
     minHeight: 50,
     borderRadius: 14,
@@ -259,5 +259,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginTop: 4,
   },
-  saveText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+  saveText: { color: "#FFFFFF", fontSize: 15, fontFamily: "Manrope_700Bold"},
 });

@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
   },
   closeBtn: {
     width: 44,
@@ -343,7 +343,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 0.8,
   },
   amountBox: {
@@ -357,12 +357,12 @@ const styles = StyleSheet.create({
   },
   currencyPrefix: {
     fontSize: 22,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
   },
   amountInput: {
     flex: 1,
     fontSize: 24,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     fontVariant: ["tabular-nums"],
   },
   textInput: {
@@ -371,6 +371,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     minHeight: 48,
     fontSize: 15,
+    fontFamily: "Manrope_400Regular",
   },
   chipWrap: {
     flexDirection: "row",
@@ -387,7 +388,7 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   errorBox: {
     borderRadius: 12,
@@ -395,7 +396,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
   actions: {
     flexDirection: "row",
@@ -419,6 +420,6 @@ const styles = StyleSheet.create({
   saveText: {
     color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
 });

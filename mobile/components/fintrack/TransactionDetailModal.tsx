@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
   },
   typeText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   closeBtn: {
     width: 40,
@@ -255,13 +255,13 @@ const styles = StyleSheet.create({
   },
   amount: {
     fontSize: 32,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     letterSpacing: -0.8,
     fontVariant: ["tabular-nums"],
   },
   description: {
     fontSize: 16,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
     textAlign: "center",
   },
   detailsCard: {
@@ -291,11 +291,11 @@ const styles = StyleSheet.create({
   },
   detailLabel: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: "Manrope_500Medium",
   },
   detailValue: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   catPill: {
     flexDirection: "row",
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   },
   deleteText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   editBtn: {
     flex: 1.4,
@@ -336,6 +336,6 @@ const styles = StyleSheet.create({
   },
   editText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
 });

@@ -29,10 +29,10 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   link: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
 });

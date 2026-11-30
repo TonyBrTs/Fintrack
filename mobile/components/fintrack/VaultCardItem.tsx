@@ -207,14 +207,14 @@ const styles = StyleSheet.create({
   bankName: {
     color: "rgba(255,255,255,0.75)",
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 0.9,
     textTransform: "uppercase",
   },
   alias: {
     color: "#FFFFFF",
     fontSize: 17,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     marginTop: 2,
   },
   topActions: {
@@ -231,7 +231,7 @@ const styles = StyleSheet.create({
   typeText: {
     color: "#FFFFFF",
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 0.5,
   },
   iconBtn: {
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
   cardNumber: {
     color: "#FFFFFF",
     fontSize: 18,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 1.2,
     fontVariant: ["tabular-nums"],
   },
@@ -262,13 +262,13 @@ const styles = StyleSheet.create({
   metaLabel: {
     color: "rgba(255,255,255,0.65)",
     fontSize: 9,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 0.8,
   },
   metaVal: {
     color: "#FFFFFF",
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
   extraBlock: {
     backgroundColor: "rgba(0,0,0,0.24)",
@@ -284,19 +284,20 @@ const styles = StyleSheet.create({
   extraLabel: {
     color: "rgba(255,255,255,0.65)",
     fontSize: 10,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     width: 68,
   },
   extraVal: {
     color: "#FFFFFF",
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
     flex: 1,
     fontVariant: ["tabular-nums"],
   },
   notes: {
     color: "rgba(255,255,255,0.8)",
     fontSize: 12,
+    fontFamily: "Manrope_400Regular",
   },
   footer: {
     flexDirection: "row",
@@ -316,11 +317,11 @@ const styles = StyleSheet.create({
   revealText: {
     color: "#FFFFFF",
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   copiedText: {
     color: "#10B981",
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
 });

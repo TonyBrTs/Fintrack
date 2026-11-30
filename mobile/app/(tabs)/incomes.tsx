@@ -466,7 +466,7 @@ const styles = StyleSheet.create({
   },
   pageTitle: {
     fontSize: 24,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     letterSpacing: -0.4,
   },
   addBtn: {
@@ -480,7 +480,7 @@ const styles = StyleSheet.create({
   addBtnText: {
     color: "#FFFFFF",
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   segmented: {
     flexDirection: "row",
@@ -500,7 +500,7 @@ const styles = StyleSheet.create({
   },
   segText: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   noticeBox: {
     borderRadius: 10,
@@ -508,7 +508,7 @@ const styles = StyleSheet.create({
   },
   noticeText: {
     fontSize: 12,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
   searchRow: {
     flexDirection: "row",
@@ -522,6 +522,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
+    fontFamily: "Manrope_400Regular",
   },
   totalStrip: {
     flexDirection: "row",
@@ -534,12 +535,12 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 0.7,
   },
   totalAmount: {
     fontSize: 16,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     fontVariant: ["tabular-nums"],
   },
   loader: {
@@ -556,6 +557,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 40,
     fontSize: 14,
+    fontFamily: "Manrope_400Regular",
   },
   itemCard: {
     flexDirection: "row",
@@ -576,14 +578,15 @@ const styles = StyleSheet.create({
   },
   itemDesc: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   itemMeta: {
     fontSize: 12,
+    fontFamily: "Manrope_400Regular",
   },
   itemAmount: {
     fontSize: 14,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     fontVariant: ["tabular-nums"],
   },
   recCard: {
@@ -609,7 +612,7 @@ const styles = StyleSheet.create({
   },
   dueText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   execBtn: {
     minHeight: 38,
@@ -621,6 +624,6 @@ const styles = StyleSheet.create({
   },
   execText: {
     fontSize: 12,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
 });

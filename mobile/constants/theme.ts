@@ -81,8 +81,16 @@ export const lightPalette: FinTrackPalette = {
   overlay: "rgba(15, 23, 42, 0.55)",
 };
 
-// Use proportional sans-serif with tabular-nums so currency digits stay tight and crisp on Android
-export const monoFontFamily: string | undefined = undefined;
+export const FONTS = {
+  regular: "Manrope_400Regular",
+  medium: "Manrope_500Medium",
+  semibold: "Manrope_600SemiBold",
+  bold: "Manrope_700Bold",
+  extrabold: "Manrope_800ExtraBold",
+} as const;
+
+// Use Manrope with tabular-nums so currency digits stay tight and crisp on Android
+export const monoFontFamily: string = FONTS.bold;
 
 export const CATEGORY_HEX: Record<string, string> = {
   emerald: "#10B981",

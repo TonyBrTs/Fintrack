@@ -266,7 +266,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 22, fontWeight: "800", letterSpacing: -0.3 },
+  title: { fontSize: 22, fontFamily: "Manrope_800ExtraBold", letterSpacing: -0.3 },
   controls: { paddingHorizontal: 16, gap: 12, marginBottom: 12 },
   segmented: {
     flexDirection: "row",
@@ -282,14 +282,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  segText: { fontSize: 13, fontWeight: "700" },
+  segText: { fontSize: 13, fontFamily: "Manrope_700Bold"},
   creatorCard: {
     borderRadius: 16,
     borderWidth: 1,
     padding: 14,
     gap: 10,
   },
-  label: { fontSize: 11, fontWeight: "700", letterSpacing: 0.7 },
+  label: { fontSize: 11, fontFamily: "Manrope_700Bold", letterSpacing: 0.7 },
   inputRow: { flexDirection: "row", gap: 8 },
   input: {
     flex: 1,
@@ -298,6 +298,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     minHeight: 44,
     fontSize: 14,
+    fontFamily: "Manrope_400Regular",
   },
   createBtn: {
     width: 48,
@@ -320,7 +321,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   dot: { width: 12, height: 12, borderRadius: 6 },
-  catName: { fontSize: 14, fontWeight: "700" },
+  catName: { fontSize: 14, fontFamily: "Manrope_700Bold"},
   catMeta: { fontSize: 12, marginTop: 1 },
   delBtn: {
     width: 40,

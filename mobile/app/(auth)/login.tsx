@@ -281,11 +281,12 @@ const styles = StyleSheet.create({
   },
   brandTitle: {
     fontSize: 28,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     letterSpacing: -0.5,
   },
   brandSubtitle: {
     fontSize: 14,
+    fontFamily: "Manrope_400Regular",
     marginTop: 4,
     textAlign: "center",
   },
@@ -310,14 +311,14 @@ const styles = StyleSheet.create({
   },
   modeText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   fieldGroup: {
     gap: 6,
   },
   label: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 0.8,
   },
   inputRow: {
@@ -332,6 +333,7 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     fontSize: 15,
+    fontFamily: "Manrope_400Regular",
     paddingVertical: 10,
   },
   alertBox: {
@@ -340,7 +342,7 @@ const styles = StyleSheet.create({
   },
   alertText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
   submitBtn: {
     minHeight: 50,
@@ -352,7 +354,7 @@ const styles = StyleSheet.create({
   submitText: {
     color: "#FFFFFF",
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   forgotBtn: {
     alignItems: "center",
@@ -360,6 +362,6 @@ const styles = StyleSheet.create({
   },
   forgotText: {
     fontSize: 13,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
   },
 });

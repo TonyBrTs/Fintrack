@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   },
   pageTitle: {
     fontSize: 24,
-    fontWeight: "800",
+    fontFamily: "Manrope_800ExtraBold",
     letterSpacing: -0.4,
     marginBottom: 4,
   },
@@ -284,10 +284,11 @@ const styles = StyleSheet.create({
   },
   userEmail: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   meta: {
     fontSize: 12,
+    fontFamily: "Manrope_400Regular",
     marginTop: 2,
   },
   navRow: {
@@ -307,10 +308,11 @@ const styles = StyleSheet.create({
   },
   navTitle: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   navSub: {
     fontSize: 12,
+    fontFamily: "Manrope_400Regular",
     marginTop: 1,
   },
   inlineTitle: {
@@ -320,7 +322,7 @@ const styles = StyleSheet.create({
   },
   sectionLabel: {
     fontSize: 11,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 0.8,
   },
   chipRow: {
@@ -338,10 +340,11 @@ const styles = StyleSheet.create({
   },
   chipText: {
     fontSize: 13,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   apiUrl: {
     fontSize: 12,
+    fontFamily: "Manrope_400Regular",
   },
   roadmapItem: {
     flexDirection: "row",
@@ -351,6 +354,7 @@ const styles = StyleSheet.create({
   roadmapText: {
     flex: 1,
     fontSize: 13,
+    fontFamily: "Manrope_400Regular",
     lineHeight: 19,
   },
   logoutBtn: {
@@ -365,6 +369,6 @@ const styles = StyleSheet.create({
   },
   logoutText: {
     fontSize: 15,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
 });

@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
     letterSpacing: -0.2,
   },
   card: {
@@ -103,6 +103,7 @@ const styles = StyleSheet.create({
   },
   empty: {
     fontSize: 13,
+    fontFamily: "Manrope_400Regular",
   },
   row: {
     gap: 8,
@@ -115,12 +116,12 @@ const styles = StyleSheet.create({
   },
   catName: {
     fontSize: 14,
-    fontWeight: "500",
+    fontFamily: "Manrope_500Medium",
     flex: 1,
   },
   pctText: {
     fontSize: 13,
-    fontWeight: "500",
+    fontFamily: "Manrope_500Medium",
     fontVariant: ["tabular-nums"],
   },
   track: {

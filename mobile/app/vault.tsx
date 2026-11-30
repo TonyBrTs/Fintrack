@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  title: { fontSize: 22, fontWeight: "700", letterSpacing: -0.3 },
+  title: { fontSize: 22, fontFamily: "Manrope_700Bold", letterSpacing: -0.3 },
   headerRight: { flexDirection: "row", alignItems: "center", gap: 8 },
   addBtn: {
     minHeight: 42,
@@ -479,7 +479,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 5,
   },
-  addBtnText: { fontSize: 13, fontWeight: "700" },
+  addBtnText: { fontSize: 13, fontFamily: "Manrope_700Bold"},
   centerBox: {
     flex: 1,
     alignItems: "center",
@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  lockTitle: { fontSize: 20, fontWeight: "800", textAlign: "center" },
+  lockTitle: { fontSize: 20, fontFamily: "Manrope_800ExtraBold", textAlign: "center" },
   lockSub: { fontSize: 13, textAlign: "center", lineHeight: 19 },
   pinInput: {
     width: "100%",
@@ -514,12 +514,12 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     minHeight: 50,
     fontSize: 20,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     textAlign: "center",
     letterSpacing: 6,
   },
   errorBox: { width: "100%", borderRadius: 12, padding: 10 },
-  errorText: { fontSize: 13, fontWeight: "600", textAlign: "center" },
+  errorText: { fontSize: 13, fontFamily: "Manrope_600SemiBold", textAlign: "center" },
   primaryBtn: {
     width: "100%",
     minHeight: 48,
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  primaryBtnText: { fontSize: 15, fontWeight: "700" },
+  primaryBtnText: { fontSize: 15, fontFamily: "Manrope_700Bold"},
   bioBtn: {
     width: "100%",
     minHeight: 48,
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  bioBtnText: { fontSize: 14, fontWeight: "700" },
+  bioBtnText: { fontSize: 14, fontFamily: "Manrope_700Bold"},
   listContent: {
     padding: 16,
     gap: 14,
@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   bioLeft: { flexDirection: "row", alignItems: "center", gap: 10, flex: 1 },
-  bioTitle: { fontSize: 13, fontWeight: "700" },
+  bioTitle: { fontSize: 13, fontFamily: "Manrope_700Bold"},
   bioSub: { fontSize: 11, marginTop: 2 },
   emptyText: { textAlign: "center", marginTop: 40, fontSize: 14 },
   modalBackdrop: {

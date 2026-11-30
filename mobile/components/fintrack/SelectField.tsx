@@ -124,7 +124,7 @@ export function SelectField({
                           styles.optionText,
                           {
                             color: palette.text,
-                            fontWeight: active ? "700" : "500",
+                            fontFamily: active ? "Manrope_700Bold" : "Manrope_500Medium",
                           },
                         ]}
                       >
@@ -145,7 +145,7 @@ export function SelectField({
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
-  label: { fontSize: 11, fontWeight: "700", letterSpacing: 0.7 },
+  label: { fontSize: 11, fontFamily: "Manrope_700Bold", letterSpacing: 0.7 },
   trigger: {
     flexDirection: "row",
     alignItems: "center",
@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   },
   triggerText: {
     fontSize: 15,
-    fontWeight: "600",
+    fontFamily: "Manrope_600SemiBold",
     flex: 1,
   },
   backdrop: {
@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontSize: 16,
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
   },
   closeBtn: {
     width: 38,
@@ -230,5 +230,6 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontSize: 15,
+    fontFamily: "Manrope_400Regular",
   },
 });

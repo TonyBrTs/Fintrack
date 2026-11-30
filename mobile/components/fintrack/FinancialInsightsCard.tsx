@@ -147,7 +147,7 @@ export function FinancialInsightsCard({ expenses, incomes }: FinancialInsightsCa
 
 const styles = StyleSheet.create({
   section: { gap: 8 },
-  sectionTitle: { fontSize: 16, fontWeight: "600", letterSpacing: -0.2 },
+  sectionTitle: { fontSize: 16, fontFamily: "Manrope_600SemiBold", letterSpacing: -0.2 },
   card: {
     borderRadius: 16,
     borderWidth: 1,
@@ -164,6 +164,6 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   textCol: { flex: 1, gap: 2 },
-  itemTitle: { fontSize: 13, fontWeight: "700" },
+  itemTitle: { fontSize: 13, fontFamily: "Manrope_700Bold"},
   itemDesc: { fontSize: 12, lineHeight: 17 },
 });

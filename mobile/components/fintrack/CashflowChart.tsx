@@ -120,7 +120,7 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
                   x={centerX}
                   y={chartHeight - 6}
                   fontSize={10}
-                  fontWeight="600"
+                  fontFamily="Manrope_600SemiBold"
                   fill={palette.textMuted}
                   textAnchor="middle"
                 >
@@ -142,11 +142,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  sectionTitle: { fontSize: 16, fontWeight: "600", letterSpacing: -0.2 },
+  sectionTitle: { fontSize: 16, fontFamily: "Manrope_600SemiBold", letterSpacing: -0.2 },
   legend: { flexDirection: "row", gap: 12 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
-  legendText: { fontSize: 11, fontWeight: "600" },
+  legendText: { fontSize: 11, fontFamily: "Manrope_600SemiBold"},
   card: {
     borderRadius: 16,
     borderWidth: 1,

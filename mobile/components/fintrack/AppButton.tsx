@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   },
   gradientText: {
     color: "#FFFFFF",
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 0.1,
   },
   outlineBtn: {
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   outlineText: {
-    fontWeight: "700",
+    fontFamily: "Manrope_700Bold",
     letterSpacing: 0.1,
   },
 });
