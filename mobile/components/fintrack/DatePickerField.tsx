@@ -8,6 +8,7 @@ interface DatePickerFieldProps {
   value: string; // YYYY-MM-DD
   onChange: (nextIso: string) => void;
   label?: string;
+  compact?: boolean;
 }
 
 const MONTH_NAMES = [
@@ -31,7 +32,7 @@ function formatISO(year: number, monthIndex: number, day: number): string {
   return `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-export function DatePickerField({ value, onChange, label }: DatePickerFieldProps) {
+export function DatePickerField({ value, onChange, label, compact = false }: DatePickerFieldProps) {
   const { palette } = useApp();
   const [open, setOpen] = useState(false);
 
@@ -64,38 +65,59 @@ export function DatePickerField({ value, onChange, label }: DatePickerFieldProps
     }
   };
 
-  const cells = useMemo(() => {
+  // Build explicit 7-column week rows so Android sub-pixel rounding can never misalign columns
+  const weeks = useMemo(() => {
     const firstDay = new Date(viewYear, viewMonth, 1);
-    // Monday = 0, Sunday = 6
-    const startOffset = (firstDay.getDay() + 6) % 7;
+    const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0, Sunday = 6
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
     const list: Array<number | null> = [];
     for (let i = 0; i < startOffset; i++) list.push(null);
     for (let d = 1; d <= daysInMonth; d++) list.push(d);
     while (list.length % 7 !== 0) list.push(null);
-    return list;
+
+    const rows: Array<Array<number | null>> = [];
+    for (let i = 0; i < list.length; i += 7) {
+      rows.push(list.slice(i, i + 7));
+    }
+    return rows;
   }, [viewYear, viewMonth]);
 
   const todayIso = getTodayLocal();
+  const yesterdayIso = useMemo(() => {
+    const d = parseCalendarDate(todayIso);
+    d.setDate(d.getDate() - 1);
+    return formatISO(d.getFullYear(), d.getMonth(), d.getDate());
+  }, [todayIso]);
+
   const selectedIso = value || todayIso;
 
   return (
-    <View style={styles.wrap}>
+    <View style={compact ? styles.wrapCompact : styles.wrap}>
       {label ? <Text style={[styles.label, { color: palette.textMuted }]}>{label}</Text> : null}
       <Pressable
         onPress={openPicker}
         style={[
-          styles.trigger,
+          compact ? styles.triggerCompact : styles.trigger,
           { backgroundColor: palette.inputBg, borderColor: palette.border },
         ]}
       >
-        <Calendar size={17} color={palette.textMuted} />
-        <Text style={[styles.triggerText, { color: palette.text }]}>
+        <Calendar size={compact ? 14 : 17} color={palette.textMuted} />
+        <Text
+          style={[compact ? styles.triggerTextCompact : styles.triggerText, { color: palette.text }]}
+          numberOfLines={1}
+        >
           {formatDateDDMMYYYY(selectedIso)}
         </Text>
       </Pressable>
 
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
+      <Modal
+        visible={open}
+        transparent
+        statusBarTranslucent
+        navigationBarTranslucent
+        animationType="fade"
+        onRequestClose={() => setOpen(false)}
+      >
         <Pressable
           style={[styles.backdrop, { backgroundColor: palette.overlay }]}
           onPress={() => setOpen(false)}
@@ -110,7 +132,10 @@ export function DatePickerField({ value, onChange, label }: DatePickerFieldProps
             <View style={styles.header}>
               <Pressable
                 onPress={prevMonth}
-                style={[styles.navBtn, { backgroundColor: palette.inputBg }]}
+                style={({ pressed }) => [
+                  styles.navBtn,
+                  { backgroundColor: palette.inputBg, opacity: pressed ? 0.75 : 1 },
+                ]}
               >
                 <ChevronLeft size={18} color={palette.text} />
               </Pressable>
@@ -119,7 +144,10 @@ export function DatePickerField({ value, onChange, label }: DatePickerFieldProps
               </Text>
               <Pressable
                 onPress={nextMonth}
-                style={[styles.navBtn, { backgroundColor: palette.inputBg }]}
+                style={({ pressed }) => [
+                  styles.navBtn,
+                  { backgroundColor: palette.inputBg, opacity: pressed ? 0.75 : 1 },
+                ]}
               >
                 <ChevronRight size={18} color={palette.text} />
               </Pressable>
@@ -127,56 +155,90 @@ export function DatePickerField({ value, onChange, label }: DatePickerFieldProps
 
             <View style={styles.weekRow}>
               {WEEKDAYS.map((w) => (
-                <Text key={w} style={[styles.weekCell, { color: palette.textMuted }]}>
-                  {w}
-                </Text>
+                <View key={w} style={styles.weekCellWrap}>
+                  <Text style={[styles.weekCell, { color: palette.textMuted }]}>{w}</Text>
+                </View>
               ))}
             </View>
 
-            <View style={styles.grid}>
-              {cells.map((day, idx) => {
-                if (day === null) {
-                  return <View key={`empty-${idx}`} style={styles.dayCell} />;
-                }
-                const iso = formatISO(viewYear, viewMonth, day);
-                const isSelected = iso === selectedIso;
-                const isToday = iso === todayIso;
-                return (
-                  <Pressable
-                    key={iso}
-                    onPress={() => {
-                      onChange(iso);
-                      setOpen(false);
-                    }}
-                    style={[
-                      styles.dayCell,
-                      isSelected && { backgroundColor: palette.primary },
-                      !isSelected && isToday && { borderWidth: 1, borderColor: palette.accentBar },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.dayText,
-                        { color: isSelected ? palette.primaryText : palette.text },
-                      ]}
-                    >
-                      {day}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+            <View style={styles.weeksWrap}>
+              {weeks.map((week, wIdx) => (
+                <View key={`w-${wIdx}`} style={styles.daysRow}>
+                  {week.map((day, dIdx) => {
+                    if (day === null) {
+                      return <View key={`empty-${wIdx}-${dIdx}`} style={styles.daySlot} />;
+                    }
+                    const iso = formatISO(viewYear, viewMonth, day);
+                    const isSelected = iso === selectedIso;
+                    const isToday = iso === todayIso;
+                    return (
+                      <View key={iso} style={styles.daySlot}>
+                        <Pressable
+                          onPress={() => {
+                            onChange(iso);
+                            setOpen(false);
+                          }}
+                          style={({ pressed }) => [
+                            styles.dayCircle,
+                            isSelected && { backgroundColor: palette.primary },
+                            !isSelected &&
+                              isToday && {
+                                borderWidth: 1.5,
+                                borderColor: palette.accentBar,
+                                backgroundColor: palette.primarySoft,
+                              },
+                            pressed && !isSelected && { backgroundColor: palette.inputBg },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.dayText,
+                              {
+                                color: isSelected
+                                  ? palette.primaryText
+                                  : isToday
+                                    ? palette.accentBar
+                                    : palette.text,
+                              },
+                            ]}
+                          >
+                            {day}
+                          </Text>
+                        </Pressable>
+                      </View>
+                    );
+                  })}
+                </View>
+              ))}
             </View>
 
             <View style={styles.footer}>
-              <Pressable
-                onPress={() => {
-                  onChange(todayIso);
-                  setOpen(false);
-                }}
-                style={[styles.todayBtn, { backgroundColor: palette.inputBg, borderColor: palette.border }]}
-              >
-                <Text style={[styles.todayText, { color: palette.text }]}>Hoy</Text>
-              </Pressable>
+              <View style={styles.quickRow}>
+                <Pressable
+                  onPress={() => {
+                    onChange(todayIso);
+                    setOpen(false);
+                  }}
+                  style={[
+                    styles.todayBtn,
+                    { backgroundColor: palette.inputBg, borderColor: palette.border },
+                  ]}
+                >
+                  <Text style={[styles.todayText, { color: palette.text }]}>Hoy</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    onChange(yesterdayIso);
+                    setOpen(false);
+                  }}
+                  style={[
+                    styles.todayBtn,
+                    { backgroundColor: palette.inputBg, borderColor: palette.border },
+                  ]}
+                >
+                  <Text style={[styles.todayText, { color: palette.textMuted }]}>Ayer</Text>
+                </Pressable>
+              </View>
               <Pressable
                 onPress={() => setOpen(false)}
                 style={[styles.closeBtn, { backgroundColor: palette.inputBg }]}
@@ -193,18 +255,33 @@ export function DatePickerField({ value, onChange, label }: DatePickerFieldProps
 
 const styles = StyleSheet.create({
   wrap: { gap: 6 },
+  wrapCompact: { flex: 1, gap: 4 },
   label: { fontSize: 11, fontFamily: "Manrope_700Bold", letterSpacing: 0.7 },
   trigger: {
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 14,
     paddingHorizontal: 14,
     minHeight: 48,
     gap: 10,
   },
+  triggerCompact: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    minHeight: 40,
+    gap: 7,
+  },
   triggerText: {
     fontSize: 15,
+    fontFamily: "Manrope_600SemiBold",
+    fontVariant: ["tabular-nums"],
+  },
+  triggerTextCompact: {
+    fontSize: 13,
     fontFamily: "Manrope_600SemiBold",
     fontVariant: ["tabular-nums"],
   },
@@ -216,7 +293,7 @@ const styles = StyleSheet.create({
   },
   card: {
     width: "100%",
-    maxWidth: 360,
+    maxWidth: 356,
     borderRadius: 24,
     borderWidth: 1,
     padding: 18,
@@ -241,26 +318,37 @@ const styles = StyleSheet.create({
   weekRow: {
     flexDirection: "row",
   },
-  weekCell: {
+  weekCellWrap: {
     flex: 1,
-    textAlign: "center",
+    alignItems: "center",
+  },
+  weekCell: {
     fontSize: 11,
     fontFamily: "Manrope_700Bold",
   },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
+  weeksWrap: {
+    gap: 4,
   },
-  dayCell: {
-    width: "14.2857%",
-    aspectRatio: 1,
+  daysRow: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  daySlot: {
+    flex: 1,
+    height: 40,
     alignItems: "center",
     justifyContent: "center",
-    borderRadius: 999,
+  },
+  dayCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: "center",
+    justifyContent: "center",
   },
   dayText: {
     fontSize: 13,
-    fontFamily: "Manrope_600SemiBold",
+    fontFamily: "Manrope_700Bold",
     fontVariant: ["tabular-nums"],
   },
   footer: {
@@ -269,22 +357,26 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingTop: 4,
   },
+  quickRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
   todayBtn: {
-    minHeight: 38,
-    paddingHorizontal: 16,
+    minHeight: 36,
+    paddingHorizontal: 14,
     borderRadius: 999,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   todayText: {
-    fontSize: 13,
+    fontSize: 12,
     fontFamily: "Manrope_700Bold",
   },
   closeBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: "center",
     justifyContent: "center",
   },

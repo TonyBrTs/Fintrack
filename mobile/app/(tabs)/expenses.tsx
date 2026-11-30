@@ -21,6 +21,7 @@ import {
   formatDateDDMMYYYY,
   formatDueDateLabel,
   formatFrequencyLabel,
+  getCustomDateRange,
   getDateRangeForPreset,
   getTodayLocal,
   isWithinDateRange,
@@ -31,6 +32,7 @@ import { getCategoryHex, monoFontFamily } from "@/constants/theme";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
 import { AppButton } from "@/components/fintrack/AppButton";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
+import { DatePickerField } from "@/components/fintrack/DatePickerField";
 import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";
 import { TransactionDetailModal } from "@/components/fintrack/TransactionDetailModal";
 import {
@@ -49,6 +51,9 @@ export default function ExpensesScreen() {
 
   const [tab, setTab] = useState<"history" | "recurring">("history");
   const [preset, setPreset] = useState<TimeFilterPreset>("this_month");
+  const [useCustomRange, setUseCustomRange] = useState(false);
+  const [customFrom, setCustomFrom] = useState(getTodayLocal());
+  const [customTo, setCustomTo] = useState(getTodayLocal());
   const [search, setSearch] = useState("");
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [recurring, setRecurring] = useState<RecurringExpense[]>([]);
@@ -95,7 +100,10 @@ export default function ExpensesScreen() {
     loadData(false, true);
   }, [loadData, dataVersion]);
 
-  const dateRange = useMemo(() => getDateRangeForPreset(preset), [preset]);
+  const dateRange = useMemo(
+    () => (useCustomRange ? getCustomDateRange(customFrom, customTo) : getDateRangeForPreset(preset)),
+    [useCustomRange, customFrom, customTo, preset]
+  );
 
   const filteredExpenses = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -132,6 +140,16 @@ export default function ExpensesScreen() {
 
     if (!res.ok) return { error: res.error || "No se pudo guardar el gasto." };
     notifyDataChanged();
+    if (!isWithinDateRange(values.date, dateRange)) {
+      setUseCustomRange(false);
+      setPreset("all");
+      toast(
+        `Gasto guardado (${formatDateDDMMYYYY(values.date)}) · Mostrando "Todo" para que lo veas`,
+        "info"
+      );
+    } else {
+      toast(editingId ? "Gasto actualizado" : "Gasto guardado", "success");
+    }
     return {};
   };
 
@@ -240,7 +258,38 @@ export default function ExpensesScreen() {
 
         {tab === "history" ? (
           <>
-            <TimeFilterBar value={preset} onChange={setPreset} />
+            <TimeFilterBar
+              value={preset}
+              onChange={(next) => {
+                setUseCustomRange(false);
+                setPreset(next);
+              }}
+              showCustom
+              isCustomActive={useCustomRange}
+              onSelectCustom={() => setUseCustomRange(true)}
+            />
+            {useCustomRange ? (
+              <View style={styles.rangeRow}>
+                <DatePickerField
+                  compact
+                  label="DESDE"
+                  value={customFrom}
+                  onChange={(next) => {
+                    setCustomFrom(next);
+                    if (next > customTo) setCustomTo(next);
+                  }}
+                />
+                <DatePickerField
+                  compact
+                  label="HASTA"
+                  value={customTo}
+                  onChange={(next) => {
+                    setCustomTo(next);
+                    if (next < customFrom) setCustomFrom(next);
+                  }}
+                />
+              </View>
+            ) : null}
             <View
               style={[
                 styles.searchRow,
@@ -512,6 +561,10 @@ const styles = StyleSheet.create({
   noticeText: {
     fontSize: 12,
     fontFamily: "Manrope_600SemiBold",
+  },
+  rangeRow: {
+    flexDirection: "row",
+    gap: 10,
   },
   searchRow: {
     flexDirection: "row",

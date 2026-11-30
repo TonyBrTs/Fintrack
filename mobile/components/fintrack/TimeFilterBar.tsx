@@ -1,5 +1,6 @@
 import React from "react";
 import { Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import { Calendar } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import type { TimeFilterPreset } from "@/lib/format";
 
@@ -14,9 +15,18 @@ const PRESETS: Array<{ key: TimeFilterPreset; label: string }> = [
 interface TimeFilterBarProps {
   value: TimeFilterPreset;
   onChange: (preset: TimeFilterPreset) => void;
+  showCustom?: boolean;
+  isCustomActive?: boolean;
+  onSelectCustom?: () => void;
 }
 
-export function TimeFilterBar({ value, onChange }: TimeFilterBarProps) {
+export function TimeFilterBar({
+  value,
+  onChange,
+  showCustom = false,
+  isCustomActive = false,
+  onSelectCustom,
+}: TimeFilterBarProps) {
   const { palette } = useApp();
 
   return (
@@ -26,7 +36,7 @@ export function TimeFilterBar({ value, onChange }: TimeFilterBarProps) {
       contentContainerStyle={styles.container}
     >
       {PRESETS.map((item) => {
-        const active = value === item.key;
+        const active = !isCustomActive && value === item.key;
         return (
           <Pressable
             key={item.key}
@@ -50,6 +60,33 @@ export function TimeFilterBar({ value, onChange }: TimeFilterBarProps) {
           </Pressable>
         );
       })}
+
+      {showCustom && onSelectCustom ? (
+        <Pressable
+          onPress={onSelectCustom}
+          style={[
+            styles.pill,
+            styles.customPill,
+            {
+              backgroundColor: isCustomActive ? palette.primary : "transparent",
+              borderColor: isCustomActive ? palette.primary : palette.border,
+            },
+          ]}
+        >
+          <Calendar
+            size={13}
+            color={isCustomActive ? palette.primaryText : palette.textMuted}
+          />
+          <Text
+            style={[
+              styles.pillText,
+              { color: isCustomActive ? palette.primaryText : palette.textMuted },
+            ]}
+          >
+            Fecha / Rango
+          </Text>
+        </Pressable>
+      ) : null}
     </ScrollView>
   );
 }
@@ -66,6 +103,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+  },
+  customPill: {
+    flexDirection: "row",
+    gap: 6,
   },
   pillText: {
     fontSize: 12,

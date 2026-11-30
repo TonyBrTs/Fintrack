@@ -138,6 +138,16 @@ export function getDateRangeForPreset(preset: TimeFilterPreset): DateRange | und
   }
 }
 
+export function getCustomDateRange(fromIso: string, toIso: string): DateRange {
+  const a = parseCalendarDate(fromIso);
+  const b = parseCalendarDate(toIso || fromIso);
+  const start = a <= b ? new Date(a) : new Date(b);
+  const end = a <= b ? new Date(b) : new Date(a);
+  start.setHours(0, 0, 0, 0);
+  end.setHours(23, 59, 59, 999);
+  return { from: start, to: end };
+}
+
 export function isWithinDateRange(dateInput: string | Date, range?: DateRange): boolean {
   if (!range || (!range.from && !range.to)) return true;
   const itemDate = parseCalendarDate(dateInput);
