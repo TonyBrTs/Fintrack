@@ -14,9 +14,10 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { ArrowDownLeft, ArrowUpRight, Plus } from "lucide-react-native";
+import { ArrowDownLeft, ArrowUpRight, Cloud, CloudOff, Plus, RefreshCw } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useSync } from "@/contexts/SyncContext";
 import { categoryService, expenseService, incomeService } from "@/services";
 import {
   formatCurrency,
@@ -85,6 +86,7 @@ function getHeroPeriodTag(preset: TimeFilterPreset): string {
 export default function DashboardScreen() {
   const { palette, isDark, currency, dataVersion, notifyDataChanged } = useApp();
   const { user } = useAuth();
+  const { isOffline, isSyncing, pendingCount } = useSync();
   const router = useRouter();
 
   const [preset, setPreset] = useState<TimeFilterPreset>("this_month");
@@ -257,15 +259,42 @@ export default function DashboardScreen() {
           <Pressable
             onPress={() => router.push("/(tabs)/account")}
             style={({ pressed }) => [
-              styles.avatarBtn,
-              {
-                backgroundColor: isDark ? "rgba(59, 130, 246, 0.14)" : "rgba(37, 99, 235, 0.10)",
-                borderColor: isDark ? "rgba(96, 165, 250, 0.35)" : "rgba(37, 99, 235, 0.28)",
-                opacity: pressed ? 0.78 : 1,
-              },
+              styles.avatarWrap,
+              { opacity: pressed ? 0.78 : 1 },
             ]}
           >
-            <Text style={[styles.avatarText, { color: palette.accentBar }]}>{userInitial}</Text>
+            <View
+              style={[
+                styles.avatarBtn,
+                {
+                  backgroundColor: isDark ? "rgba(59, 130, 246, 0.14)" : "rgba(37, 99, 235, 0.10)",
+                  borderColor: isDark ? "rgba(96, 165, 250, 0.35)" : "rgba(37, 99, 235, 0.28)",
+                },
+              ]}
+            >
+              <Text style={[styles.avatarText, { color: palette.accentBar }]}>{userInitial}</Text>
+            </View>
+            <View
+              style={[
+                styles.cloudBadge,
+                {
+                  backgroundColor: isSyncing
+                    ? palette.accentBar
+                    : isOffline || pendingCount > 0
+                      ? palette.warning
+                      : palette.income,
+                  borderColor: isDark ? "#090D16" : "#E8EDF5",
+                },
+              ]}
+            >
+              {isSyncing ? (
+                <RefreshCw size={9} color="#FFFFFF" strokeWidth={2.8} />
+              ) : isOffline || pendingCount > 0 ? (
+                <CloudOff size={9} color="#090D16" strokeWidth={2.8} />
+              ) : (
+                <Cloud size={9} color="#FFFFFF" strokeWidth={2.8} />
+              )}
+            </View>
           </Pressable>
         </View>
 
@@ -674,11 +703,29 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     marginTop: 1,
   },
+  avatarWrap: {
+    position: "relative",
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   avatarBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
     borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cloudBadge: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 2,
     alignItems: "center",
     justifyContent: "center",
   },
