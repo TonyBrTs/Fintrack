@@ -1,12 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
+import * as Updates from "expo-updates";
 import {
   ChevronRight,
   Cloud,
   CloudOff,
+  Download,
   FileText,
   Key,
   LogOut,
@@ -46,6 +48,36 @@ export default function AccountScreen() {
   const { canUseVault } = useVault();
   const router = useRouter();
   const [cacheBytes, setCacheBytes] = useState(0);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+
+  const currentPatchTag = Updates.updateId ? Updates.updateId.slice(0, 8) : "base";
+
+  const handleCheckUpdate = async () => {
+    if (__DEV__ || !Updates.isEnabled) {
+      toast("Solo disponible en la app instalada", "info");
+      return;
+    }
+    setCheckingUpdate(true);
+    try {
+      const check = await Updates.checkForUpdateAsync();
+      if (!check.isAvailable) {
+        toast("Ya tienes la última versión", "success");
+        return;
+      }
+      toast("Descargando actualización...", "info");
+      const fetched = await Updates.fetchUpdateAsync();
+      if (fetched.isNew) {
+        toast("Aplicando actualización...", "success");
+        await Updates.reloadAsync();
+      } else {
+        toast("Ya tienes la última versión", "success");
+      }
+    } catch {
+      toast("No se pudo comprobar actualizaciones", "error");
+    } finally {
+      setCheckingUpdate(false);
+    }
+  };
 
   const refreshCacheSize = useCallback(() => {
     getOfflineStorageBytes(user?.id)
@@ -196,6 +228,32 @@ export default function AccountScreen() {
               </Text>
               <Text style={[styles.navSub, { color: palette.textMuted }]}>
                 Administra claves para integraciones externas
+              </Text>
+            </View>
+            <ChevronRight size={18} color={palette.textMuted} />
+          </Pressable>
+
+          <Pressable
+            onPress={handleCheckUpdate}
+            disabled={checkingUpdate}
+            style={({ pressed }) => [
+              styles.navRow,
+              { backgroundColor: palette.inputBg, opacity: pressed || checkingUpdate ? 0.78 : 1 },
+            ]}
+          >
+            <View style={[styles.navIcon, { backgroundColor: palette.primarySoft }]}>
+              {checkingUpdate ? (
+                <ActivityIndicator size="small" color={palette.accentBar} />
+              ) : (
+                <Download size={18} color={palette.accentBar} />
+              )}
+            </View>
+            <View style={styles.flex}>
+              <Text style={[styles.navTitle, { color: palette.text }]}>
+                {checkingUpdate ? "Buscando actualización..." : "Buscar actualización"}
+              </Text>
+              <Text style={[styles.navSub, { color: palette.textMuted }]}>
+                Parche activo: {currentPatchTag}
               </Text>
             </View>
             <ChevronRight size={18} color={palette.textMuted} />
