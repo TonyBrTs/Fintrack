@@ -45,20 +45,20 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/favicon.ico?v=3", sizes: "any" },
-      { url: "/favicon-32x32.png?v=3", type: "image/png", sizes: "32x32" },
-      { url: "/favicon-16x16.png?v=3", type: "image/png", sizes: "16x16" },
-      { url: "/icon-192.png?v=3", type: "image/png", sizes: "192x192" },
-      { url: "/icon-512.png?v=3", type: "image/png", sizes: "512x512" },
-      { url: "/icon.png?v=3", type: "image/png", sizes: "512x512" },
-      { url: "/logo.png?v=3", type: "image/png" },
+      { url: "/favicon.ico?v=4", sizes: "any" },
+      { url: "/favicon-32x32.png?v=4", type: "image/png", sizes: "32x32" },
+      { url: "/favicon-16x16.png?v=4", type: "image/png", sizes: "16x16" },
+      { url: "/icon-192.png?v=4", type: "image/png", sizes: "192x192" },
+      { url: "/icon-512.png?v=4", type: "image/png", sizes: "512x512" },
+      { url: "/icon.png?v=4", type: "image/png", sizes: "512x512" },
+      { url: "/logo.png?v=4", type: "image/png" },
     ],
     apple: [
-      { url: "/apple-touch-icon.png?v=3", sizes: "180x180" },
-      { url: "/icon-512.png?v=3", sizes: "512x512" },
-      { url: "/icon.png?v=3", sizes: "512x512" },
+      { url: "/apple-touch-icon.png?v=4", sizes: "180x180" },
+      { url: "/icon-512.png?v=4", sizes: "512x512" },
+      { url: "/icon.png?v=4", sizes: "512x512" },
     ],
-    shortcut: ["/favicon.ico?v=3"],
+    shortcut: ["/favicon.ico?v=4"],
   },
 };
 
