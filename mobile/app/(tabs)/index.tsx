@@ -43,6 +43,7 @@ import {
   type RecentUnifiedTx,
 } from "@/components/fintrack/RecentTransactionsCard";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
+import { UserAvatar } from "@/components/fintrack/UserAvatar";
 import { TransactionDetailModal } from "@/components/fintrack/TransactionDetailModal";
 import {
   TransactionFormModal,
@@ -225,12 +226,6 @@ export default function DashboardScreen() {
     return {};
   };
 
-  const userInitial = (
-    (user?.user_metadata?.full_name as string | undefined)?.trim()?.[0] ||
-    user?.email?.trim()?.[0] ||
-    "F"
-  ).toUpperCase();
-
   return (
     <LinearGradient colors={palette.backgroundGradient} style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={["top"]}>
@@ -243,21 +238,7 @@ export default function DashboardScreen() {
               onPress={() => router.push("/(tabs)/account")}
               style={({ pressed }) => [styles.avatarWrap, { opacity: pressed ? 0.78 : 1 }]}
             >
-              <View
-                style={[
-                  styles.avatarBtn,
-                  {
-                    backgroundColor: isDark
-                      ? "rgba(59, 130, 246, 0.14)"
-                      : "rgba(37, 99, 235, 0.10)",
-                    borderColor: isDark
-                      ? "rgba(96, 165, 250, 0.35)"
-                      : "rgba(37, 99, 235, 0.28)",
-                  },
-                ]}
-              >
-                <Text style={[styles.avatarText, { color: palette.accentBar }]}>{userInitial}</Text>
-              </View>
+              <UserAvatar user={user} size={38} />
               <View
                 style={[
                   styles.cloudBadge,

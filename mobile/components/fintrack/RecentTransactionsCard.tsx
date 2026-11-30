@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useApp } from "@/contexts/AppContext";
-import { getCategoryHex } from "@/constants/theme";
+import { CategoryAvatar } from "@/components/fintrack/CategoryAvatar";
 import { formatCurrency, formatDateDDMMYYYY, formatDateGroupHeader } from "@/lib/format";
 import type { Category, Expense, Income } from "@/types";
 
@@ -45,7 +45,6 @@ export function RecentTransactionsCard({
         ) : (
           transactions.map((tx, index) => {
             const isExpense = tx.kind === "expense";
-            const dotColor = getCategoryHex(tx.category, categories);
             const dayLabel = formatDateGroupHeader(tx.date);
             const dateShort =
               dayLabel === "Hoy" || dayLabel === "Ayer"
@@ -65,7 +64,7 @@ export function RecentTransactionsCard({
                   pressed && { opacity: 0.75 },
                 ]}
               >
-                <View style={[styles.txDot, { backgroundColor: dotColor }]} />
+                <CategoryAvatar category={tx.category} categories={categories} size="sm" />
                 <View style={styles.txInfo}>
                   <Text style={[styles.txDesc, { color: palette.text }]} numberOfLines={1}>
                     {tx.description}

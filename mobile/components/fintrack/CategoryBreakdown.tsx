@@ -2,6 +2,7 @@ import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useApp } from "@/contexts/AppContext";
 import { monoFontFamily } from "@/constants/theme";
+import { CategoryAvatar } from "@/components/fintrack/CategoryAvatar";
 import type { Category, Expense } from "@/types";
 
 interface CategoryBreakdownProps {
@@ -10,7 +11,7 @@ interface CategoryBreakdownProps {
   currency: string;
 }
 
-export function CategoryBreakdown({ expenses }: CategoryBreakdownProps) {
+export function CategoryBreakdown({ expenses, categories }: CategoryBreakdownProps) {
   const { palette } = useApp();
 
   const total = expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -56,9 +57,12 @@ export function CategoryBreakdown({ expenses }: CategoryBreakdownProps) {
                 ]}
               >
                 <View style={styles.rowTop}>
-                  <Text style={[styles.catName, { color: palette.text }]} numberOfLines={1}>
-                    {cat}
-                  </Text>
+                  <View style={styles.catLeft}>
+                    <CategoryAvatar category={cat} categories={categories} size="sm" />
+                    <Text style={[styles.catName, { color: palette.text }]} numberOfLines={1}>
+                      {cat}
+                    </Text>
+                  </View>
                   <Text
                     style={[
                       styles.pctText,
@@ -113,6 +117,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 8,
+  },
+  catLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    flex: 1,
   },
   catName: {
     fontSize: 14,

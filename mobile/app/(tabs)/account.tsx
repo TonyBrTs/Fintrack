@@ -26,6 +26,7 @@ import { useFeedback } from "@/contexts/FeedbackContext";
 import { useSync } from "@/contexts/SyncContext";
 import { useVault } from "@/contexts/VaultContext";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
+import { UserAvatar } from "@/components/fintrack/UserAvatar";
 import { clearUserCacheOnly, getOfflineStorageBytes } from "@/lib/offlineStore";
 
 const CURRENCIES = [
@@ -131,15 +132,13 @@ export default function AccountScreen() {
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <View style={styles.rowHeader}>
-            <View style={[styles.avatar, { backgroundColor: palette.primarySoft }]}>
-              <Wallet size={22} color={palette.primary} />
-            </View>
+            <UserAvatar user={user} size={46} />
             <View style={styles.flex}>
               <Text style={[styles.userEmail, { color: palette.text }]} numberOfLines={1}>
-                {user?.email ?? "Usuario"}
+                {(user?.user_metadata?.full_name as string | undefined) || user?.email || "Usuario"}
               </Text>
-              <Text style={[styles.meta, { color: palette.textMuted }]}>
-                Cuenta personal
+              <Text style={[styles.meta, { color: palette.textMuted }]} numberOfLines={1}>
+                {user?.email ?? "Cuenta personal"}
               </Text>
             </View>
           </View>

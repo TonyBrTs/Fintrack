@@ -16,7 +16,8 @@ import { ArrowLeft, Plus, Trash2 } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { categoryService } from "@/services";
-import { CATEGORY_HEX, getCategoryHex } from "@/constants/theme";
+import { CATEGORY_HEX } from "@/constants/theme";
+import { CategoryAvatar } from "@/components/fintrack/CategoryAvatar";
 import type { Category } from "@/types";
 
 const COLOR_KEYS = Object.keys(CATEGORY_HEX);
@@ -216,13 +217,16 @@ export default function CategoriesScreen() {
               No hay categorías registradas para este tipo.
             </Text>
           }
-          renderItem={({ item }) => {
-            const hex = getCategoryHex(item.color || item.name);
-            return (
+          renderItem={({ item }) => (
               <View
                 style={[styles.row, { backgroundColor: palette.card, borderColor: palette.border }]}
               >
-                <View style={[styles.dot, { backgroundColor: hex }]} />
+                <CategoryAvatar
+                  category={item.name}
+                  colorOverride={item.color}
+                  explicitIcon={item.icon}
+                  size="md"
+                />
                 <View style={styles.flex}>
                   <Text style={[styles.catName, { color: palette.text }]}>{item.name}</Text>
                   <Text style={[styles.catMeta, { color: palette.textMuted }]}>
@@ -238,8 +242,7 @@ export default function CategoriesScreen() {
                   </Pressable>
                 ) : null}
               </View>
-            );
-          }}
+          )}
         />
       )}
       </SafeAreaView>

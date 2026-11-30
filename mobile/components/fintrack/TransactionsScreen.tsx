@@ -27,8 +27,9 @@ import {
   parseCalendarDate,
   TimeFilterPreset,
 } from "@/lib/format";
-import { getCategoryHex, monoFontFamily } from "@/constants/theme";
+import { monoFontFamily } from "@/constants/theme";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
+import { CategoryAvatar } from "@/components/fintrack/CategoryAvatar";
 import { DateRangeSelector } from "@/components/fintrack/DateRangeSelector";
 import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
@@ -433,7 +434,6 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
             }
             renderItem={({ item }) => {
               const cat = getCategoryOrSource(item, kind);
-              const dot = getCategoryHex(cat, categories);
               return (
                 <Pressable
                   onPress={() => setSelectedDetail(item)}
@@ -446,7 +446,7 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
                     },
                   ]}
                 >
-                  <View style={[styles.catBar, { backgroundColor: dot }]} />
+                  <CategoryAvatar category={cat} categories={categories} size="md" />
                   <View style={styles.itemBody}>
                     <Text style={[styles.itemDesc, { color: palette.text }]} numberOfLines={1}>
                       {item.description || cat}
@@ -504,6 +504,7 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
                   ]}
                 >
                   <View style={styles.recTop}>
+                    <CategoryAvatar category={cat} categories={categories} size="md" />
                     <View style={styles.itemBody}>
                       <Text style={[styles.itemDesc, { color: palette.text }]} numberOfLines={1}>
                         {item.description} {!item.is_active ? "(Pausado)" : ""}
