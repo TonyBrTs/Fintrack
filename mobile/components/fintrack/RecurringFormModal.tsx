@@ -222,7 +222,7 @@ export function RecurringFormModal({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={[styles.backdrop, { backgroundColor: palette.overlay }]}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
       >
         <View style={[styles.sheet, { backgroundColor: palette.card, borderColor: palette.border , paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
           <View style={{ alignItems: "center", paddingTop: 10 }}>

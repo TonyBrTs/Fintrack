@@ -190,7 +190,7 @@ export function TransactionFormModal({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={[styles.backdrop, { backgroundColor: palette.overlay }]}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        behavior="padding"
       >
         <View
           style={[

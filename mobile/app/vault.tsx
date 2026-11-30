@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  KeyboardAvoidingView,
   Modal,
   Pressable,
   RefreshControl,
@@ -217,7 +218,7 @@ export default function VaultScreen() {
             <ActivityIndicator size="large" color={palette.text} />
           </View>
         ) : !isUnlocked ? (
-          <View style={styles.lockContainer}>
+          <KeyboardAvoidingView style={styles.lockContainer} behavior="padding">
             <View
               style={[
                 styles.lockCard,
@@ -297,7 +298,7 @@ export default function VaultScreen() {
                 />
               ) : null}
             </View>
-          </View>
+          </KeyboardAvoidingView>
         ) : (
           <FlatList
             data={cards}
@@ -373,7 +374,10 @@ export default function VaultScreen() {
           transparent
           onRequestClose={() => setPinModalVisible(false)}
         >
-          <View style={[styles.modalBackdrop, { backgroundColor: palette.overlay }]}>
+          <KeyboardAvoidingView
+            style={[styles.modalBackdrop, { backgroundColor: palette.overlay }]}
+            behavior="padding"
+          >
             <View
               style={[
                 styles.lockCard,
@@ -443,7 +447,7 @@ export default function VaultScreen() {
                 )}
               </Pressable>
             </View>
-          </View>
+          </KeyboardAvoidingView>
         </Modal>
       </SafeAreaView>
     </LinearGradient>
