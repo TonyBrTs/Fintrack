@@ -13,7 +13,7 @@ import { useApp } from "@/contexts/AppContext";
 export default function TabsLayout() {
   const { palette } = useApp();
   const insets = useSafeAreaInsets();
-  const bottomPad = Math.max(insets.bottom, 10);
+  const bottomPad = insets.bottom + 12;
 
   return (
     <Tabs
@@ -27,7 +27,7 @@ export default function TabsLayout() {
           borderTopWidth: 1,
           height: 58 + bottomPad,
           paddingBottom: bottomPad,
-          paddingTop: 8,
+          paddingTop: 10,
         },
         tabBarLabelStyle: {
           fontSize: 11,
