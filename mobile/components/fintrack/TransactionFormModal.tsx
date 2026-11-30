@@ -16,6 +16,7 @@ import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
 import { AlignLeft, ArrowDownLeft, ArrowUpRight, Trash2, X } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
+import { BottomSheetModal } from "@/components/fintrack/BottomSheetModal";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { DatePickerField } from "@/components/fintrack/DatePickerField";
 import { SelectField } from "@/components/fintrack/SelectField";
@@ -187,11 +188,7 @@ export function TransactionFormModal({
       : "Registrar ingreso";
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={[styles.backdrop, { backgroundColor: palette.overlay }]}
-        behavior="padding"
-      >
+    <BottomSheetModal visible={visible} onClose={onClose}>
         <View
           style={[
             styles.sheet,
@@ -355,8 +352,7 @@ export function TransactionFormModal({
             </View>
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </BottomSheetModal>
   );
 }
 

@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
+import { BottomSheetModal } from "@/components/fintrack/BottomSheetModal";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { AppButton } from "@/components/fintrack/AppButton";
 import { formatCurrency, formatDateDDMMYYYY, formatDateGroupHeader } from "@/lib/format";
@@ -92,11 +93,7 @@ export function TransactionDetailModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <Pressable
-        style={[styles.backdrop, { backgroundColor: palette.overlay }]}
-        onPress={onClose}
-      >
+    <BottomSheetModal visible={visible} onClose={onClose} avoidKeyboard={false}>
         <Pressable
           style={[
             styles.sheet,
@@ -200,8 +197,7 @@ export function TransactionDetailModal({
             />
           </View>
         </Pressable>
-      </Pressable>
-    </Modal>
+      </BottomSheetModal>
   );
 }
 

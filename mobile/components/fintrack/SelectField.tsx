@@ -10,6 +10,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Check, ChevronDown, X } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
+import { BottomSheetModal } from "@/components/fintrack/BottomSheetModal";
 
 export interface SelectOption {
   value: string;
@@ -70,11 +71,7 @@ export function SelectField({
         <ChevronDown size={18} color={palette.textMuted} />
       </Pressable>
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <Pressable
-          style={[styles.backdrop, { backgroundColor: palette.overlay }]}
-          onPress={() => setOpen(false)}
-        >
+      <BottomSheetModal visible={open} onClose={() => setOpen(false)} avoidKeyboard={false}>
           <Pressable
             style={[
               styles.sheet,
@@ -139,8 +136,7 @@ export function SelectField({
               }}
             />
           </Pressable>
-        </Pressable>
-      </Modal>
+        </BottomSheetModal>
     </View>
   );
 }

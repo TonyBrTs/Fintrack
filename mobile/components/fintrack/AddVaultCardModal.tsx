@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { X } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
+import { BottomSheetModal } from "@/components/fintrack/BottomSheetModal";
 import { BANK_LIST } from "@/lib/bankThemes";
 import { formatCardNumber } from "@/lib/vaultCrypto";
 import { SelectField } from "@/components/fintrack/SelectField";
@@ -139,11 +140,7 @@ export function AddVaultCardModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={[styles.backdrop, { backgroundColor: palette.overlay }]}
-        behavior="padding"
-      >
+    <BottomSheetModal visible={visible} onClose={onClose}>
         <View style={[styles.sheet, { backgroundColor: palette.card, borderColor: palette.border , paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
           <View style={{ alignItems: "center", paddingTop: 10 }}>
             <View style={{ width: 38, height: 4, borderRadius: 999, backgroundColor: palette.border }} />
@@ -382,8 +379,7 @@ export function AddVaultCardModal({
             />
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </BottomSheetModal>
   );
 }
 

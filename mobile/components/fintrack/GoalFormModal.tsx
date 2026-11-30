@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { Trash2, X } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
+import { BottomSheetModal } from "@/components/fintrack/BottomSheetModal";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { DatePickerField } from "@/components/fintrack/DatePickerField";
 import { SelectField } from "@/components/fintrack/SelectField";
@@ -169,11 +170,7 @@ export function GoalFormModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={[styles.backdrop, { backgroundColor: palette.overlay }]}
-        behavior="padding"
-      >
+    <BottomSheetModal visible={visible} onClose={onClose}>
         <View style={[styles.sheet, { backgroundColor: palette.card, borderColor: palette.border , paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
           <View style={{ alignItems: "center", paddingTop: 10 }}>
             <View style={{ width: 38, height: 4, borderRadius: 999, backgroundColor: palette.border }} />
@@ -282,8 +279,7 @@ export function GoalFormModal({
             </View>
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </BottomSheetModal>
   );
 }
 
