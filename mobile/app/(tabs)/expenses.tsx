@@ -194,7 +194,7 @@ export default function ExpensesScreen() {
           <Text style={[styles.pageTitle, { color: palette.text }]}>Gastos</Text>
           <AppButton
             label="Nuevo"
-            variant="primary"
+            variant="danger"
             size="sm"
             icon={<Plus size={16} color="#FFFFFF" strokeWidth={2.4} />}
             onPress={() => {

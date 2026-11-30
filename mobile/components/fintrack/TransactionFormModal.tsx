@@ -13,7 +13,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { Trash2, X } from "lucide-react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { AlignLeft, ArrowDownLeft, ArrowUpRight, Trash2, X } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { DatePickerField } from "@/components/fintrack/DatePickerField";
@@ -74,7 +75,7 @@ export function TransactionFormModal({
   onSave,
   onDelete,
 }: TransactionFormModalProps) {
-  const { palette, currency } = useApp();
+  const { palette, isDark, currency } = useApp();
   const insets = useSafeAreaInsets();
   const { confirm } = useFeedback();
   const isExpense = kind === "expense";
@@ -197,27 +198,80 @@ export function TransactionFormModal({
             { backgroundColor: palette.card, borderColor: palette.border , paddingBottom: Math.max(insets.bottom, 16) + 12 },
           ]}
         >
-          <View style={{ alignItems: "center", paddingTop: 10 }}>
-            <View style={{ width: 38, height: 4, borderRadius: 999, backgroundColor: palette.border }} />
+          <View style={styles.handleWrap}>
+            <View style={[styles.handle, { backgroundColor: palette.border }]} />
           </View>
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
-            <Pressable onPress={onClose} style={styles.closeBtn}>
-              <X size={20} color={palette.textMuted} />
+          <View style={[styles.header, { borderBottomColor: palette.hairline }]}>
+            <View style={styles.headerLeft}>
+              <View
+                style={[
+                  styles.headerBadge,
+                  {
+                    backgroundColor: isExpense ? palette.expenseSoft : palette.incomeSoft,
+                    borderColor: isExpense
+                      ? "rgba(244, 63, 94, 0.30)"
+                      : "rgba(16, 185, 129, 0.30)",
+                  },
+                ]}
+              >
+                {isExpense ? (
+                  <ArrowUpRight size={18} color={palette.expense} strokeWidth={2.5} />
+                ) : (
+                  <ArrowDownLeft size={18} color={palette.income} strokeWidth={2.5} />
+                )}
+              </View>
+              <View>
+                <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
+                <Text style={[styles.subtitle, { color: palette.textMuted }]}>
+                  {isExpense ? "Registra una salida en tu balance" : "Suma una entrada a tu balance"}
+                </Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={onClose}
+              style={({ pressed }) => [
+                styles.closeBtn,
+                {
+                  backgroundColor: palette.inputBg,
+                  borderColor: palette.border,
+                  opacity: pressed ? 0.75 : 1,
+                },
+              ]}
+            >
+              <X size={18} color={palette.textMuted} />
             </Pressable>
           </View>
 
           <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
-            <View style={styles.group}>
-              <Text style={[styles.label, { color: palette.textMuted }]}>
-                MONTO ({editingItem?.currency || currency})
+            <LinearGradient
+              colors={
+                isExpense
+                  ? isDark
+                    ? ["rgba(244, 63, 94, 0.16)", "rgba(244, 63, 94, 0.04)"]
+                    : ["#FFF1F2", "#FFE4E6"]
+                  : isDark
+                    ? ["rgba(16, 185, 129, 0.16)", "rgba(16, 185, 129, 0.04)"]
+                    : ["#ECFDF5", "#D1FAE5"]
+              }
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={[
+                styles.amountHero,
+                {
+                  borderColor: isExpense
+                    ? isDark
+                      ? "rgba(244, 63, 94, 0.32)"
+                      : "rgba(244, 63, 94, 0.24)"
+                    : isDark
+                      ? "rgba(16, 185, 129, 0.34)"
+                      : "rgba(16, 185, 129, 0.26)",
+                },
+              ]}
+            >
+              <Text style={[styles.amountHeroLabel, { color: accent }]}>
+                MONTO · {editingItem?.currency || currency}
               </Text>
-              <View
-                style={[
-                  styles.amountBox,
-                  { backgroundColor: palette.inputBg, borderColor: palette.border },
-                ]}
-              >
+              <View style={styles.amountHeroRow}>
                 <Text style={[styles.currencyPrefix, { color: accent, fontFamily: monoFontFamily }]}>
                   {getCurrencySymbol(editingItem?.currency || currency)}
                 </Text>
@@ -233,24 +287,25 @@ export function TransactionFormModal({
                   ]}
                 />
               </View>
-            </View>
+            </LinearGradient>
 
             <View style={styles.group}>
               <Text style={[styles.label, { color: palette.textMuted }]}>DESCRIPCIÓN</Text>
-              <TextInput
-                value={description}
-                onChangeText={setDescription}
-                placeholder={isExpense ? "Ej. Supermercado, café..." : "Ej. Pago quincenal..."}
-                placeholderTextColor={palette.textMuted}
+              <View
                 style={[
-                  styles.textInput,
-                  {
-                    backgroundColor: palette.inputBg,
-                    borderColor: palette.border,
-                    color: palette.text,
-                  },
+                  styles.inputRow,
+                  { backgroundColor: palette.inputBg, borderColor: palette.border },
                 ]}
-              />
+              >
+                <AlignLeft size={16} color={palette.textMuted} />
+                <TextInput
+                  value={description}
+                  onChangeText={setDescription}
+                  placeholder={isExpense ? "Ej. Supermercado, café..." : "Ej. Pago quincenal..."}
+                  placeholderTextColor={palette.textMuted}
+                  style={[styles.textInput, { color: palette.text }]}
+                />
+              </View>
             </View>
 
             <SelectField
@@ -291,8 +346,8 @@ export function TransactionFormModal({
               ) : null}
 
               <AppButton
-                label={editingItem ? "Guardar cambios" : "Guardar registro"}
-                variant={isExpense ? "primary" : "income"}
+                label={editingItem ? "Guardar cambios" : isExpense ? "Guardar gasto" : "Guardar ingreso"}
+                variant={isExpense ? "danger" : "income"}
                 loading={saving}
                 onPress={handleSubmit}
                 style={{ flex: 1 }}
@@ -317,26 +372,60 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     paddingBottom: 24,
   },
+  handleWrap: {
+    alignItems: "center",
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  handle: {
+    width: 42,
+    height: 4,
+    borderRadius: 999,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 12,
+    paddingTop: 10,
+    paddingBottom: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  headerLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    flex: 1,
+  },
+  headerBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 13,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   title: {
     fontSize: 18,
     fontFamily: "Manrope_800ExtraBold",
+    letterSpacing: -0.3,
+  },
+  subtitle: {
+    fontSize: 12,
+    fontFamily: "Manrope_500Medium",
+    marginTop: 1,
   },
   closeBtn: {
-    width: 44,
-    height: 44,
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   form: {
     paddingHorizontal: 20,
+    paddingTop: 16,
     gap: 16,
     paddingBottom: 12,
   },
@@ -348,32 +437,53 @@ const styles = StyleSheet.create({
     fontFamily: "Manrope_700Bold",
     letterSpacing: 0.8,
   },
-  amountBox: {
+  amountHero: {
+    borderRadius: 20,
+    borderWidth: 1,
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    alignItems: "center",
+    gap: 6,
+  },
+  amountHeroLabel: {
+    fontSize: 11,
+    fontFamily: "Manrope_700Bold",
+    letterSpacing: 1.1,
+  },
+  amountHeroRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    width: "100%",
+  },
+  currencyPrefix: {
+    fontSize: 28,
+    fontFamily: "Manrope_800ExtraBold",
+  },
+  amountInput: {
+    minWidth: 110,
+    fontSize: 34,
+    fontFamily: "Manrope_800ExtraBold",
+    letterSpacing: -1,
+    fontVariant: ["tabular-nums"],
+    textAlign: "center",
+    paddingVertical: 2,
+  },
+  inputRow: {
     flexDirection: "row",
     alignItems: "center",
     borderWidth: 1,
     borderRadius: 14,
     paddingHorizontal: 14,
-    minHeight: 54,
-    gap: 8,
-  },
-  currencyPrefix: {
-    fontSize: 22,
-    fontFamily: "Manrope_800ExtraBold",
-  },
-  amountInput: {
-    flex: 1,
-    fontSize: 24,
-    fontFamily: "Manrope_800ExtraBold",
-    fontVariant: ["tabular-nums"],
+    minHeight: 48,
+    gap: 10,
   },
   textInput: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    minHeight: 48,
+    flex: 1,
     fontSize: 15,
-    fontFamily: "Manrope_400Regular",
+    fontFamily: "Manrope_500Medium",
+    paddingVertical: 10,
   },
   chipWrap: {
     flexDirection: "row",
