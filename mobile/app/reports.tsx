@@ -138,7 +138,10 @@ export default function ReportsScreen() {
       } else {
         await exportReportCSV(payload);
       }
-      toast(format === "pdf" ? "PDF listo para compartir" : "CSV listo para compartir", "success");
+      toast(
+        format === "pdf" ? "Reporte PDF abierto" : "CSV listo para abrir o guardar",
+        "success"
+      );
     } catch (err) {
       toast(
         err instanceof Error ? err.message : "No se pudo generar el archivo.",
@@ -246,7 +249,7 @@ export default function ReportsScreen() {
 
               <View style={styles.exportRow}>
                 <AppButton
-                  label="Exportar PDF"
+                  label="Abrir PDF"
                   variant="primary"
                   size="sm"
                   loading={exporting === "pdf"}

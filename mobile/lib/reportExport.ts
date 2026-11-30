@@ -139,48 +139,33 @@ function buildReportHtml(params: ReportExportParams): string {
   `;
 }
 
-export async function exportReportPDF(params: ReportExportParams): Promise<void> {
+export async function openReportPDF(params: ReportExportParams): Promise<void> {
   const html = buildReportHtml(params);
+  await Print.printAsync({ html });
+}
 
-  try {
-    const result = await Print.printToFileAsync({ html, base64: false });
-    if (result?.uri) {
-      let shareUri = result.uri;
-      try {
-        const namedFile = new File(Paths.cache, `FinTrack_Estado_Cuenta_${getTodayLocal()}.pdf`);
-        const srcFile = new File(result.uri);
-        if (namedFile.exists) {
-          namedFile.delete();
-        }
-        srcFile.copy(namedFile);
-        shareUri = namedFile.uri;
-      } catch {
-        // Keep original temp URI if copy fails
-      }
+export async function exportReportPDF(params: ReportExportParams): Promise<void> {
+  return openReportPDF(params);
+}
 
-      const canShare = await Sharing.isAvailableAsync();
-      if (canShare) {
-        try {
-          await Sharing.shareAsync(shareUri, {
-            mimeType: "application/pdf",
-            dialogTitle: "Guardar o compartir estado de cuenta PDF",
-            UTI: "com.adobe.pdf",
-          });
-        } finally {
-          // Remove temporary financial statement from cache after sharing
-          try {
-            const tempFile = new File(shareUri);
-            if (tempFile.exists) tempFile.delete();
-          } catch {}
-        }
-        return;
-      }
-    }
-  } catch {
-    // Fallback to native Android Print / "Guardar como PDF" dialog
+export async function shareReportPDF(params: ReportExportParams): Promise<void> {
+  const html = buildReportHtml(params);
+  const result = await Print.printToFileAsync({ html, base64: false });
+  if (!result?.uri) {
+    throw new Error("No se pudo generar el archivo PDF.");
   }
 
-  await Print.printAsync({ html });
+  const canShare = await Sharing.isAvailableAsync();
+  if (!canShare) {
+    await Print.printAsync({ html });
+    return;
+  }
+
+  await Sharing.shareAsync(result.uri, {
+    mimeType: "application/pdf",
+    dialogTitle: "Compartir estado de cuenta PDF",
+    UTI: "com.adobe.pdf",
+  });
 }
 
 export async function exportReportCSV(params: ReportExportParams): Promise<void> {
