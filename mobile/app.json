@@ -52,6 +52,12 @@
         "projectId": "49ce1d07-15a5-451e-b554-e136d682e872"
       }
     },
-    "owner": "tonybrts"
+    "owner": "tonybrts",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/49ce1d07-15a5-451e-b554-e136d682e872"
+    }
   }
 }

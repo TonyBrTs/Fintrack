@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from "react-native";
 import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import * as Updates from "expo-updates";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import {
   useFonts,
@@ -14,7 +15,7 @@ import {
 } from "@expo-google-fonts/manrope";
 import { AppProvider, useApp } from "@/contexts/AppContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import { FeedbackProvider } from "@/contexts/FeedbackContext";
+import { FeedbackProvider, useFeedback } from "@/contexts/FeedbackContext";
 import { VaultProvider } from "@/contexts/VaultContext";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -22,8 +23,36 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 function RootNavigator() {
   const { session, loading } = useAuth();
   const { palette, isDark } = useApp();
+  const { confirm } = useFeedback();
   const segments = useSegments();
   const router = useRouter();
+
+  useEffect(() => {
+    if (__DEV__ || !Updates.isEnabled) return;
+    let active = true;
+    (async () => {
+      try {
+        const check = await Updates.checkForUpdateAsync();
+        if (!active || !check.isAvailable) return;
+        const fetched = await Updates.fetchUpdateAsync();
+        if (!active || !fetched.isNew) return;
+        confirm({
+          title: "Nueva versión lista",
+          message: "FinTrack se actualizó en segundo plano. Reinicia ahora para ver las mejoras.",
+          confirmLabel: "Actualizar ahora",
+          cancelLabel: "Más tarde",
+          onConfirm: () => {
+            Updates.reloadAsync().catch(() => {});
+          },
+        });
+      } catch {
+        // Ignore network errors during background update check
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [confirm]);
 
   useEffect(() => {
     if (loading) return;
