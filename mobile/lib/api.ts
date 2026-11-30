@@ -45,6 +45,43 @@ export interface SafeFetchResult<T = unknown> {
   isUnauthorized?: boolean;
 }
 
+const DATE_ONLY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const DATE_KEYS = new Set([
+  "date",
+  "deadline",
+  "start_date",
+  "next_due_date",
+  "last_processed_date",
+  "expires_at",
+]);
+
+function normalizeJsonBodyDates(body: BodyInit | null | undefined): BodyInit | null | undefined {
+  if (typeof body !== "string") return body;
+  const trimmed = body.trim();
+  if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) return body;
+  try {
+    const parsed = JSON.parse(trimmed);
+    const walk = (node: unknown): unknown => {
+      if (Array.isArray(node)) return node.map(walk);
+      if (node && typeof node === "object") {
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(node as Record<string, unknown>)) {
+          if (DATE_KEYS.has(k) && typeof v === "string" && DATE_ONLY_REGEX.test(v.trim())) {
+            out[k] = `${v.trim()}T12:00:00.000Z`;
+          } else {
+            out[k] = walk(v);
+          }
+        }
+        return out;
+      }
+      return node;
+    };
+    return JSON.stringify(walk(parsed));
+  } catch {
+    return body;
+  }
+}
+
 export async function safeFetch<T = unknown>(
   endpoint: string,
   options: RequestInit & { timeoutMs?: number } = {}
@@ -80,8 +117,13 @@ export async function safeFetch<T = unknown>(
       headers.Authorization = `Bearer ${token}`;
     }
 
+    const normalizedBody = sameOriginAsApi
+      ? normalizeJsonBodyDates(options.body)
+      : options.body;
+
     const res = await fetch(url, {
       ...options,
+      body: normalizedBody,
       headers,
       signal: controller.signal,
     });

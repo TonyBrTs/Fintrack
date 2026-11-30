@@ -112,11 +112,10 @@ export function toApiTimestamp(value?: string | Date | null): string | undefined
 
 export function normalizePayloadDates<T extends Record<string, unknown>>(payload: T): T {
   const copy: Record<string, unknown> = { ...payload };
-  if (typeof copy.date === "string") {
-    copy.date = toApiTimestamp(copy.date);
-  }
-  if (typeof copy.deadline === "string") {
-    copy.deadline = toApiTimestamp(copy.deadline);
+  for (const key of ["date", "deadline", "start_date", "next_due_date", "last_processed_date", "expires_at"]) {
+    if (typeof copy[key] === "string") {
+      copy[key] = toApiTimestamp(copy[key] as string);
+    }
   }
   return copy as T;
 }
