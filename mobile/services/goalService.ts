@@ -4,6 +4,7 @@ import {
   isLocalTempId,
   makeLocalTempId,
   mergePendingIntoList,
+  normalizePayloadDates,
   readResourceCache,
   setOfflineFlag,
   writeResourceCache,
@@ -33,9 +34,10 @@ export const goalService = {
   },
 
   async createGoal(data: CreateGoalInput): Promise<SafeFetchResult<Goal>> {
+    const normalized = normalizePayloadDates(data as unknown as Record<string, unknown>) as unknown as CreateGoalInput;
     const res = await safeFetch<Goal>("/api/goals", {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify(normalized),
     });
     if (res.ok && res.data) {
       setOfflineFlag(false);
@@ -46,7 +48,7 @@ export const goalService = {
     if (res.status === 0) {
       setOfflineFlag(true);
       const tempId = makeLocalTempId("goal");
-      const optimistic: Goal = { id: tempId, ...data };
+      const optimistic: Goal = { id: tempId, ...normalized };
       const cached = (await readResourceCache<Goal>("goals")) ?? [];
       await writeResourceCache("goals", [optimistic, ...cached]);
       await enqueueOperation({
@@ -54,7 +56,7 @@ export const goalService = {
         method: "POST",
         endpoint: "/api/goals",
         targetId: tempId,
-        payload: data as unknown as Record<string, unknown>,
+        payload: normalized as unknown as Record<string, unknown>,
       });
       return { ok: true, status: 200, data: optimistic };
     }
@@ -62,12 +64,13 @@ export const goalService = {
   },
 
   async updateGoal(id: string, data: UpdateGoalInput): Promise<SafeFetchResult<Goal>> {
+    const normalized = normalizePayloadDates(data as unknown as Record<string, unknown>) as unknown as UpdateGoalInput;
     const applyLocalUpdate = async (): Promise<Goal> => {
       const cached = (await readResourceCache<Goal>("goals")) ?? [];
-      let updatedItem: Goal = { ...(data as Goal), id };
+      let updatedItem: Goal = { ...(normalized as Goal), id };
       const next = cached.map((g) => {
         if (g.id !== id) return g;
-        updatedItem = { ...g, ...data };
+        updatedItem = { ...g, ...normalized };
         return updatedItem;
       });
       await writeResourceCache("goals", next);
@@ -81,14 +84,14 @@ export const goalService = {
         method: "PUT",
         endpoint: `/api/goals/${id}`,
         targetId: id,
-        payload: data as unknown as Record<string, unknown>,
+        payload: normalized as unknown as Record<string, unknown>,
       });
       return { ok: true, status: 200, data: updated };
     }
 
     const res = await safeFetch<Goal>(`/api/goals/${id}`, {
       method: "PUT",
-      body: JSON.stringify(data),
+      body: JSON.stringify(normalized),
     });
     if (res.ok) {
       setOfflineFlag(false);
@@ -103,7 +106,7 @@ export const goalService = {
         method: "PUT",
         endpoint: `/api/goals/${id}`,
         targetId: id,
-        payload: data as unknown as Record<string, unknown>,
+        payload: normalized as unknown as Record<string, unknown>,
       });
       return { ok: true, status: 200, data: updated };
     }

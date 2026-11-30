@@ -96,6 +96,31 @@ export function makeLocalTempId(prefix: string): string {
   return `local_${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
+/**
+ * Go backend expects RFC3339 timestamps for time.Time fields (`date`, `deadline`).
+ * Converts plain YYYY-MM-DD strings to YYYY-MM-DDT12:00:00.000Z cleanly.
+ */
+export function toApiTimestamp(value?: string | Date | null): string | undefined {
+  if (!value) return undefined;
+  if (value instanceof Date) return value.toISOString();
+  const trimmed = value.trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return `${trimmed}T12:00:00.000Z`;
+  }
+  return trimmed;
+}
+
+export function normalizePayloadDates<T extends Record<string, unknown>>(payload: T): T {
+  const copy: Record<string, unknown> = { ...payload };
+  if (typeof copy.date === "string") {
+    copy.date = toApiTimestamp(copy.date);
+  }
+  if (typeof copy.deadline === "string") {
+    copy.deadline = toApiTimestamp(copy.deadline);
+  }
+  return copy as T;
+}
+
 export async function readResourceCache<T>(resource: OfflineResource): Promise<T[] | null> {
   const uid = await getCurrentUserId();
   if (!uid) return null;
@@ -241,9 +266,10 @@ export async function flushOutbox(): Promise<{ synced: number; remaining: number
 
     for (let i = 0; i < ops.length; i++) {
       const op = ops[i];
+      const normalizedPayload = op.payload ? normalizePayloadDates(op.payload) : undefined;
       const res: SafeFetchResult<Record<string, unknown>> = await safeFetch(op.endpoint, {
         method: op.method,
-        body: op.payload ? JSON.stringify(op.payload) : undefined,
+        body: normalizedPayload ? JSON.stringify(normalizedPayload) : undefined,
       });
 
       if (res.ok) {
@@ -262,8 +288,14 @@ export async function flushOutbox(): Promise<{ synced: number; remaining: number
         continue;
       }
 
-      // Network / server unreachable -> stop flushing and keep remaining ops in order
-      if (res.status === 0 || res.status >= 500 || res.isUnauthorized) {
+      // Drop only idempotent 404 on DELETE (already deleted on server)
+      if (op.method === "DELETE" && res.status === 404) {
+        synced++;
+        continue;
+      }
+
+      // Network / server unreachable / rate-limit / auth -> stop flushing and preserve order
+      if (res.status === 0 || res.status >= 500 || res.status === 429 || res.isUnauthorized) {
         if (res.status === 0) {
           isOfflineState = true;
         }
@@ -271,7 +303,8 @@ export async function flushOutbox(): Promise<{ synced: number; remaining: number
         break;
       }
 
-      // 4xx client error (e.g. 404 already deleted on server) -> drop permanently so it never blocks queue
+      // Keep any unexpected 4xx POST/PUT in remaining instead of silently losing user data
+      remaining.push(op);
     }
 
     await writeOutbox(remaining);

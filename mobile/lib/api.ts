@@ -90,6 +90,17 @@ export async function safeFetch<T = unknown>(
 
     if (res.status === 401) {
       cachedToken = null;
+      // Attempt one silent session refresh (essential after returning from offline mode)
+      if (sameOriginAsApi && !(options as { _retried?: boolean })._retried) {
+        const { data: refreshed } = await supabase.auth.refreshSession().catch(() => ({ data: { session: null } }));
+        if (refreshed?.session?.access_token) {
+          cachedToken = refreshed.session.access_token;
+          return safeFetch<T>(endpoint, {
+            ...options,
+            ...({ _retried: true } as object),
+          });
+        }
+      }
       return {
         ok: false,
         status: 401,

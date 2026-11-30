@@ -4,6 +4,7 @@ import {
   isLocalTempId,
   makeLocalTempId,
   mergePendingIntoList,
+  normalizePayloadDates,
   readResourceCache,
   setOfflineFlag,
   writeResourceCache,
@@ -33,9 +34,10 @@ export const incomeService = {
   },
 
   async createIncome(data: CreateIncomeInput): Promise<SafeFetchResult<Income>> {
+    const normalized = normalizePayloadDates(data as unknown as Record<string, unknown>) as unknown as CreateIncomeInput;
     const res = await safeFetch<Income>("/api/incomes", {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify(normalized),
     });
     if (res.ok && res.data) {
       setOfflineFlag(false);
@@ -46,7 +48,7 @@ export const incomeService = {
     if (res.status === 0) {
       setOfflineFlag(true);
       const tempId = makeLocalTempId("inc");
-      const optimistic: Income = { id: tempId, ...data };
+      const optimistic: Income = { id: tempId, ...normalized };
       const cached = (await readResourceCache<Income>("incomes")) ?? [];
       await writeResourceCache("incomes", [optimistic, ...cached]);
       await enqueueOperation({
@@ -54,7 +56,7 @@ export const incomeService = {
         method: "POST",
         endpoint: "/api/incomes",
         targetId: tempId,
-        payload: data as unknown as Record<string, unknown>,
+        payload: normalized as unknown as Record<string, unknown>,
       });
       return { ok: true, status: 200, data: optimistic };
     }
@@ -62,12 +64,13 @@ export const incomeService = {
   },
 
   async updateIncome(id: string, data: UpdateIncomeInput): Promise<SafeFetchResult<Income>> {
+    const normalized = normalizePayloadDates(data as unknown as Record<string, unknown>) as unknown as UpdateIncomeInput;
     const applyLocalUpdate = async (): Promise<Income> => {
       const cached = (await readResourceCache<Income>("incomes")) ?? [];
-      let updatedItem: Income = { ...(data as Income), id };
+      let updatedItem: Income = { ...(normalized as Income), id };
       const next = cached.map((i) => {
         if (i.id !== id) return i;
-        updatedItem = { ...i, ...data };
+        updatedItem = { ...i, ...normalized };
         return updatedItem;
       });
       await writeResourceCache("incomes", next);
@@ -81,14 +84,14 @@ export const incomeService = {
         method: "PUT",
         endpoint: `/api/incomes/${id}`,
         targetId: id,
-        payload: data as unknown as Record<string, unknown>,
+        payload: normalized as unknown as Record<string, unknown>,
       });
       return { ok: true, status: 200, data: updated };
     }
 
     const res = await safeFetch<Income>(`/api/incomes/${id}`, {
       method: "PUT",
-      body: JSON.stringify(data),
+      body: JSON.stringify(normalized),
     });
     if (res.ok) {
       setOfflineFlag(false);
@@ -103,7 +106,7 @@ export const incomeService = {
         method: "PUT",
         endpoint: `/api/incomes/${id}`,
         targetId: id,
-        payload: data as unknown as Record<string, unknown>,
+        payload: normalized as unknown as Record<string, unknown>,
       });
       return { ok: true, status: 200, data: updated };
     }
