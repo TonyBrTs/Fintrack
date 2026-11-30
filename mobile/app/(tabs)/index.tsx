@@ -13,8 +13,17 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
-import { useRouter } from "expo-router";
-import { ArrowDownLeft, ArrowUpRight, Cloud, CloudOff, Plus, RefreshCw } from "lucide-react-native";
+import { useRouter, type Href } from "expo-router";
+import {
+  ArrowDownLeft,
+  ArrowUpRight,
+  ChevronRight,
+  Cloud,
+  CloudOff,
+  FileText,
+  Plus,
+  RefreshCw,
+} from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSync } from "@/contexts/SyncContext";
@@ -553,6 +562,36 @@ export default function DashboardScreen() {
                 </View>
               </View>
 
+              <Pressable
+                onPress={() => {
+                  if (Platform.OS !== "web") {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                  }
+                  router.push("/reports" as Href);
+                }}
+                style={({ pressed }) => [
+                  styles.reportBanner,
+                  {
+                    backgroundColor: palette.card,
+                    borderColor: isDark ? "rgba(96, 165, 250, 0.24)" : palette.border,
+                    transform: [{ scale: pressed ? 0.98 : 1 }],
+                  },
+                ]}
+              >
+                <View style={[styles.reportIconBox, { backgroundColor: palette.primarySoft }]}>
+                  <FileText size={18} color={palette.accentBar} strokeWidth={2.2} />
+                </View>
+                <View style={styles.flex}>
+                  <Text style={[styles.reportTitle, { color: palette.text }]}>
+                    Reportes y Estado de Cuenta
+                  </Text>
+                  <Text style={[styles.reportSub, { color: palette.textMuted }]}>
+                    Abrir PDF oficial o exportar CSV
+                  </Text>
+                </View>
+                <ChevronRight size={18} color={palette.textMuted} />
+              </Pressable>
+
               <TimeFilterBar value={preset} onChange={setPreset} />
 
               <CashflowChart expenses={expenses} incomes={incomes} />
@@ -827,6 +866,32 @@ const styles = StyleSheet.create({
   },
   quickSub: {
     fontSize: 11,
+    fontFamily: "Manrope_500Medium",
+    marginTop: 1,
+  },
+  reportBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    borderRadius: 18,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  reportIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  reportTitle: {
+    fontSize: 14,
+    fontFamily: "Manrope_700Bold",
+    letterSpacing: -0.1,
+  },
+  reportSub: {
+    fontSize: 11.5,
     fontFamily: "Manrope_500Medium",
     marginTop: 1,
   },
