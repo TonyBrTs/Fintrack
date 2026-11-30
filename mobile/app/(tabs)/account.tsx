@@ -25,6 +25,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { useSync } from "@/contexts/SyncContext";
 import { useVault } from "@/contexts/VaultContext";
+import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { clearUserCacheOnly, getOfflineStorageBytes } from "@/lib/offlineStore";
 
 const CURRENCIES = [
@@ -125,8 +126,8 @@ export default function AccountScreen() {
   return (
     <LinearGradient colors={palette.backgroundGradient} style={styles.safe}>
       <SafeAreaView style={styles.safe} edges={["top"]}>
+      <BrandScreenHeader title="Cuenta" subtitle="PERFIL Y AJUSTES" />
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={[styles.pageTitle, { color: palette.text }]}>Cuenta y Ajustes</Text>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <View style={styles.rowHeader}>

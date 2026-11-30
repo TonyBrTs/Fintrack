@@ -30,6 +30,7 @@ import {
 import { getCategoryHex, monoFontFamily } from "@/constants/theme";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
 import { AppButton } from "@/components/fintrack/AppButton";
+import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";
 import { TransactionDetailModal } from "@/components/fintrack/TransactionDetailModal";
 import {
@@ -190,9 +191,10 @@ export default function ExpensesScreen() {
   return (
     <LinearGradient colors={palette.backgroundGradient} style={styles.safe}>
       <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.headerBlock}>
-        <View style={styles.titleRow}>
-          <Text style={[styles.pageTitle, { color: palette.text }]}>Gastos</Text>
+      <BrandScreenHeader
+        title="Gastos"
+        subtitle="CONTROL DE SALIDAS"
+        rightSlot={
           <HeaderActionButton
             label={tab === "recurring" ? "Nuevo fijo" : "Nuevo gasto"}
             tone="expense"
@@ -206,7 +208,9 @@ export default function ExpensesScreen() {
               }
             }}
           />
-        </View>
+        }
+      />
+      <View style={styles.headerBlock}>
 
         <View style={[styles.segmented, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Pressable

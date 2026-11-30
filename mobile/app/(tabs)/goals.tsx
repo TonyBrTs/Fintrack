@@ -18,6 +18,7 @@ import { monoFontFamily } from "@/constants/theme";
 import { GoalFormModal } from "@/components/fintrack/GoalFormModal";
 import { ContributeGoalModal } from "@/components/fintrack/ContributeGoalModal";
 import { AppButton } from "@/components/fintrack/AppButton";
+import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";
 import type { Goal } from "@/types";
 
@@ -72,9 +73,10 @@ export default function GoalsScreen() {
   return (
     <LinearGradient colors={palette.backgroundGradient} style={styles.safe}>
       <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.headerBlock}>
-        <View style={styles.titleRow}>
-          <Text style={[styles.pageTitle, { color: palette.text }]}>Metas</Text>
+      <BrandScreenHeader
+        title="Metas"
+        subtitle="OBJETIVOS DE AHORRO"
+        rightSlot={
           <HeaderActionButton
             label="Nueva meta"
             tone="primary"
@@ -83,7 +85,9 @@ export default function GoalsScreen() {
               setFormVisible(true);
             }}
           />
-        </View>
+        }
+      />
+      <View style={styles.headerBlock}>
 
         <View
           style={[
