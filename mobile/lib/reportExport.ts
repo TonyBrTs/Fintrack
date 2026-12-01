@@ -531,7 +531,7 @@ export async function openReportPDF(params: ReportExportParams): Promise<void> {
 }
 
 export async function exportReportPDF(params: ReportExportParams): Promise<void> {
-  return openReportPDF(params);
+  return shareReportPDF(params);
 }
 
 export async function shareReportPDF(params: ReportExportParams): Promise<void> {
