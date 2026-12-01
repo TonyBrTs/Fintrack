@@ -157,6 +157,12 @@ export default function CategoriesScreen() {
         <View style={[styles.creatorCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.label, { color: palette.textMuted }]}>NUEVA CATEGORÍA</Text>
           <View style={styles.inputRow}>
+            <CategoryAvatar
+              category={newName || "Nueva"}
+              colorOverride={selectedColor}
+              explicitIcon={selectedIcon}
+              size="md"
+            />
             <TextInput
               value={newName}
               onChangeText={setNewName}
@@ -205,6 +211,7 @@ export default function CategoriesScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={styles.iconScroll}
             contentContainerStyle={styles.iconRow}
           >
             {CATEGORY_ICON_OPTIONS.map((opt) => {
@@ -351,7 +358,8 @@ const styles = StyleSheet.create({
   },
   colorRow: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 2 },
   swatch: { width: 26, height: 26, borderRadius: 13 },
-  iconRow: { gap: 8, paddingVertical: 2 },
+  iconScroll: { height: 44, flexGrow: 0 },
+  iconRow: { gap: 8, alignItems: "center", paddingRight: 8 },
   iconOption: {
     width: 38,
     height: 38,
