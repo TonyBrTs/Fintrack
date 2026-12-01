@@ -72,13 +72,17 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
             : `Conectado · ${result.synced} cambios sincronizados`,
           "success"
         );
+      } else if (result.reconnected) {
+        notifyDataChanged();
       } else if (!silent && result.remaining > 0) {
-        toast("Sin conexión. Se sincronizará automáticamente al reconectar.", "info");
+        toast("Sin conexión. Reintentando cada 5 s...", "info");
+      } else if (!silent && state.isOffline) {
+        toast("Sin conexión. Reintentando cada 5 s...", "info");
       } else if (!silent && result.remaining === 0) {
         toast("Todo está sincronizado", "success");
       }
     },
-    [session, notifyDataChanged, toast]
+    [session, state.isOffline, notifyDataChanged, toast]
   );
 
   // Flush on login / app foreground
@@ -94,12 +98,12 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     return () => sub.remove();
   }, [session, syncNow]);
 
-  // Lightweight background retry every 15s ONLY while offline or with pending changes
+  // Lightweight background retry every 5s ONLY while offline or with pending changes
   useEffect(() => {
     if (!session || (!state.isOffline && state.pendingCount === 0)) return;
     const timer = setInterval(() => {
       syncNow(true).catch(() => {});
-    }, 15000);
+    }, 5000);
     return () => clearInterval(timer);
   }, [session, state.isOffline, state.pendingCount, syncNow]);
 

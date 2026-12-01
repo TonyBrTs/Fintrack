@@ -31,7 +31,13 @@ let isOfflineState = false;
 let isSyncingState = false;
 let pendingCountState = 0;
 let lastSyncedAtState: string | null = null;
-let flushPromise: Promise<{ synced: number; remaining: number }> | null = null;
+export interface FlushOutboxResult {
+  synced: number;
+  remaining: number;
+  reconnected: boolean;
+}
+
+let flushPromise: Promise<FlushOutboxResult> | null = null;
 
 type SyncListener = (snapshot: SyncSnapshot) => void;
 const listeners = new Set<SyncListener>();
@@ -246,15 +252,28 @@ export async function enqueueOperation(
  * Replays queued operations in FIFO order against the backend.
  * Removes each operation from local storage immediately upon 2xx success.
  */
-export async function flushOutbox(): Promise<{ synced: number; remaining: number }> {
+export async function flushOutbox(): Promise<FlushOutboxResult> {
   if (flushPromise) return flushPromise;
 
   flushPromise = (async () => {
+    const wasOffline = isOfflineState;
     const ops = await readOutbox();
     if (ops.length === 0) {
       pendingCountState = 0;
+      if (isOfflineState) {
+        const ping = await safeFetch<{ status?: string }>("/health", {
+          method: "GET",
+          timeoutMs: 4500,
+        });
+        if (ping.ok) {
+          isOfflineState = false;
+          lastSyncedAtState = new Date().toISOString();
+          emitState();
+          return { synced: 0, remaining: 0, reconnected: true };
+        }
+      }
       emitState();
-      return { synced: 0, remaining: 0 };
+      return { synced: 0, remaining: 0, reconnected: false };
     }
 
     isSyncingState = true;
@@ -314,7 +333,11 @@ export async function flushOutbox(): Promise<{ synced: number; remaining: number
     isSyncingState = false;
     emitState();
 
-    return { synced, remaining: remaining.length };
+    return {
+      synced,
+      remaining: remaining.length,
+      reconnected: wasOffline && !isOfflineState,
+    };
   })();
 
   try {
