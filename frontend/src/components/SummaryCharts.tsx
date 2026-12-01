@@ -8,6 +8,8 @@ import {
   Tooltip,
   BarChart,
   Bar,
+  LineChart,
+  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -17,7 +19,7 @@ import { Expense, Income } from "@/types/index";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useCategories } from "@/hooks/useCategories";
 import { formatCurrency, getCategoryStyle } from "@/lib/utils";
-import { PieChart as PieIcon, BarChart3 } from "lucide-react";
+import { PieChart as PieIcon, BarChart3, TrendingUp } from "lucide-react";
 
 interface SummaryChartsProps {
   expenses: Expense[];
@@ -81,6 +83,11 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
       monthlyData[date.getMonth()].income += i.amount;
     }
   });
+
+  const trendData = monthlyData.map((m) => ({
+    ...m,
+    net: m.income - m.expenses,
+  }));
 
   const totalExpenseAmount = expensesForPie.reduce((acc, curr) => acc + curr.amount, 0);
 
@@ -250,6 +257,104 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
                 barSize={10}
               />
             </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
+
+      {/* Monthly Trend Line Chart (Income, Expenses & Net Balance) */}
+      <div className="lg:col-span-2 bg-card dark:bg-card/75 backdrop-blur-sm p-6 rounded-3xl shadow-card hover:shadow-card-hover border border-slate-200/90 dark:border-border/60 flex flex-col justify-between transition-all">
+        <div className="flex justify-between items-center mb-6">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-500">
+              <TrendingUp size={18} />
+            </div>
+            <h3 className="text-base font-bold text-titles dark:text-foreground">
+              Tendencia mensual
+            </h3>
+          </div>
+          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-secondary text-muted-foreground">
+            {currentYear}
+          </span>
+        </div>
+
+        <div className="h-[260px] sm:h-[300px] w-full min-w-0 min-h-[260px] grow">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={260}>
+            <LineChart data={trendData} margin={{ top: 10, right: 14, left: -12, bottom: 0 }}>
+              <CartesianGrid
+                strokeDasharray="3 3"
+                vertical={false}
+                stroke="currentColor"
+                strokeOpacity={0.06}
+              />
+              <XAxis
+                dataKey="name"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
+                tickFormatter={(val) => `${currencySymbol}${val}`}
+              />
+              <Tooltip
+                formatter={(value: unknown) => [
+                  `${currencySymbol}${formatCurrency(Number(value))}`,
+                ]}
+                contentStyle={{
+                  backgroundColor: "rgba(15, 23, 42, 0.9)",
+                  color: "#ffffff",
+                  borderRadius: "14px",
+                  border: "1px solid rgba(255, 255, 255, 0.1)",
+                  boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.3)",
+                  padding: "8px 14px",
+                  fontSize: "12px",
+                  fontWeight: 600,
+                }}
+                itemStyle={{ color: "#ffffff" }}
+              />
+              <Legend
+                verticalAlign="top"
+                align="right"
+                height={36}
+                iconType="circle"
+                iconSize={8}
+                formatter={(value) => (
+                  <span className="text-xs text-secondary-titles dark:text-muted-foreground font-medium">
+                    {value}
+                  </span>
+                )}
+              />
+              <Line
+                type="monotone"
+                dataKey="income"
+                name={translate("summary.income")}
+                stroke="#10b981"
+                strokeWidth={2.5}
+                dot={{ r: 3, strokeWidth: 2, fill: "#10b981" }}
+                activeDot={{ r: 5 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="expenses"
+                name={translate("summary.expenses")}
+                stroke="#f43f5e"
+                strokeWidth={2.5}
+                dot={{ r: 3, strokeWidth: 2, fill: "#f43f5e" }}
+                activeDot={{ r: 5 }}
+              />
+              <Line
+                type="monotone"
+                dataKey="net"
+                name={translate("summary.balance")}
+                stroke="#3b82f6"
+                strokeWidth={2.5}
+                strokeDasharray="5 4"
+                dot={{ r: 3, strokeWidth: 2, fill: "#3b82f6" }}
+                activeDot={{ r: 5 }}
+              />
+            </LineChart>
           </ResponsiveContainer>
         </div>
       </div>
