@@ -246,6 +246,7 @@ export default function VaultScreen() {
                 secureTextEntry
                 style={[
                   styles.pinInput,
+                  pin.length > 0 && styles.pinInputFilled,
                   {
                     backgroundColor: palette.inputBg,
                     borderColor: palette.border,
@@ -264,6 +265,7 @@ export default function VaultScreen() {
                   secureTextEntry
                   style={[
                     styles.pinInput,
+                    confirmPin.length > 0 && styles.pinInputFilled,
                     {
                       backgroundColor: palette.inputBg,
                       borderColor: palette.border,
@@ -399,6 +401,7 @@ export default function VaultScreen() {
                 secureTextEntry
                 style={[
                   styles.pinInput,
+                  oldPinInput.length > 0 && styles.pinInputFilled,
                   { backgroundColor: palette.inputBg, borderColor: palette.border, color: palette.text },
                 ]}
               />
@@ -411,6 +414,7 @@ export default function VaultScreen() {
                 secureTextEntry
                 style={[
                   styles.pinInput,
+                  newPinInput.length > 0 && styles.pinInputFilled,
                   { backgroundColor: palette.inputBg, borderColor: palette.border, color: palette.text },
                 ]}
               />
@@ -423,6 +427,7 @@ export default function VaultScreen() {
                 secureTextEntry
                 style={[
                   styles.pinInput,
+                  confirmNewPin.length > 0 && styles.pinInputFilled,
                   { backgroundColor: palette.inputBg, borderColor: palette.border, color: palette.text },
                 ]}
               />
@@ -517,9 +522,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 14,
     minHeight: 50,
+    paddingHorizontal: 14,
+    fontSize: 14,
+    fontFamily: "Manrope_500Medium",
+    textAlign: "center",
+    letterSpacing: 0,
+  },
+  pinInputFilled: {
     fontSize: 20,
     fontFamily: "Manrope_700Bold",
-    textAlign: "center",
     letterSpacing: 6,
   },
   errorBox: { width: "100%", borderRadius: 12, padding: 10 },
