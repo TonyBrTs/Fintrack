@@ -27,15 +27,10 @@ import { useSync } from "@/contexts/SyncContext";
 import { useVault } from "@/contexts/VaultContext";
 import { useResetScrollOnFocus } from "@/hooks/useResetScrollOnFocus";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
+import { SelectField } from "@/components/fintrack/SelectField";
 import { UserAvatar } from "@/components/fintrack/UserAvatar";
+import { CURRENCY_OPTIONS } from "@/lib/format";
 import { clearUserCacheOnly, getOfflineStorageBytes } from "@/lib/offlineStore";
-
-const CURRENCIES = [
-  { code: "CRC", label: "₡ CRC" },
-  { code: "USD", label: "$ USD" },
-  { code: "EUR", label: "€ EUR" },
-  { code: "MXN", label: "$ MXN" },
-];
 
 const THEMES: Array<{ key: ThemePreference; label: string }> = [
   { key: "dark", label: "Oscuro" },
@@ -265,33 +260,14 @@ export default function AccountScreen() {
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>MONEDA PRINCIPAL</Text>
-          <View style={styles.chipRow}>
-            {CURRENCIES.map((item) => {
-              const active = currency === item.code;
-              return (
-                <Pressable
-                  key={item.code}
-                  onPress={() => setCurrency(item.code)}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: active ? palette.primary : palette.inputBg,
-                      borderColor: active ? palette.primary : palette.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      { color: active ? palette.primaryText : palette.text },
-                    ]}
-                  >
-                    {item.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
+          <SelectField
+            sheetTitle="Moneda principal"
+            value={currency}
+            options={CURRENCY_OPTIONS}
+            onChange={setCurrency}
+            searchable
+            searchPlaceholder="Buscar país o moneda..."
+          />
         </View>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>

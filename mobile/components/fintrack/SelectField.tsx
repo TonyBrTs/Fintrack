@@ -1,13 +1,14 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   FlatList,
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Check, ChevronDown, X } from "lucide-react-native";
+import { Check, ChevronDown, Search, X } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { BottomSheetModal } from "@/components/fintrack/BottomSheetModal";
 
@@ -19,24 +20,44 @@ export interface SelectOption {
 
 interface SelectFieldProps {
   label?: string;
+  sheetTitle?: string;
   value: string;
   options: SelectOption[];
   placeholder?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
   onChange: (value: string) => void;
 }
 
 export function SelectField({
   label,
+  sheetTitle,
   value,
   options,
   placeholder = "Seleccionar...",
+  searchable = false,
+  searchPlaceholder = "Buscar...",
   onChange,
 }: SelectFieldProps) {
   const { palette } = useApp();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
 
   const selected = options.find((o) => o.value === value);
+
+  const filteredOptions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!searchable || !q) return options;
+    return options.filter(
+      (o) => o.label.toLowerCase().includes(q) || o.value.toLowerCase().includes(q)
+    );
+  }, [options, query, searchable]);
+
+  const handleClose = () => {
+    setOpen(false);
+    setQuery("");
+  };
 
   return (
     <View style={styles.wrap}>
@@ -70,7 +91,7 @@ export function SelectField({
         <ChevronDown size={18} color={palette.textMuted} />
       </Pressable>
 
-      <BottomSheetModal visible={open} onClose={() => setOpen(false)} avoidKeyboard={false}>
+      <BottomSheetModal visible={open} onClose={handleClose} avoidKeyboard={searchable}>
           <Pressable
             style={[
               styles.sheet,
@@ -84,28 +105,58 @@ export function SelectField({
 
             <View style={styles.header}>
               <Text style={[styles.sheetTitle, { color: palette.text }]}>
-                {label ? label.charAt(0) + label.slice(1).toLowerCase() : "Seleccionar"}
+                {sheetTitle || (label ? label.charAt(0) + label.slice(1).toLowerCase() : "Seleccionar")}
               </Text>
-              <Pressable onPress={() => setOpen(false)} style={styles.closeBtn}>
+              <Pressable onPress={handleClose} style={styles.closeBtn}>
                 <X size={18} color={palette.textMuted} />
               </Pressable>
             </View>
 
+            {searchable ? (
+              <View
+                style={[
+                  styles.searchBox,
+                  { backgroundColor: palette.inputBg, borderColor: palette.border },
+                ]}
+              >
+                <Search size={16} color={palette.textMuted} />
+                <TextInput
+                  value={query}
+                  onChangeText={setQuery}
+                  placeholder={searchPlaceholder}
+                  placeholderTextColor={palette.textMuted}
+                  style={[styles.searchInput, { color: palette.text }]}
+                  autoCorrect={false}
+                />
+                {query.length > 0 ? (
+                  <Pressable onPress={() => setQuery("")} hitSlop={8}>
+                    <X size={15} color={palette.textMuted} />
+                  </Pressable>
+                ) : null}
+              </View>
+            ) : null}
+
             <FlatList
-              data={options}
+              data={filteredOptions}
               keyExtractor={(item) => item.value}
+              keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.list}
+              ListEmptyComponent={
+                <Text style={[styles.emptyText, { color: palette.textMuted }]}>
+                  Sin resultados
+                </Text>
+              }
               renderItem={({ item, index }) => {
                 const active = item.value === value;
                 return (
                   <Pressable
                     onPress={() => {
                       onChange(item.value);
-                      setOpen(false);
+                      handleClose();
                     }}
                     style={({ pressed }) => [
                       styles.optionRow,
-                      index < options.length - 1 && {
+                      index < filteredOptions.length - 1 && {
                         borderBottomWidth: StyleSheet.hairlineWidth,
                         borderBottomColor: palette.hairline,
                       },
@@ -206,6 +257,29 @@ const styles = StyleSheet.create({
     height: 38,
     alignItems: "center",
     justifyContent: "center",
+  },
+  searchBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginHorizontal: 16,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    minHeight: 42,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    fontFamily: "Manrope_500Medium",
+    paddingVertical: 6,
+  },
+  emptyText: {
+    textAlign: "center",
+    paddingVertical: 20,
+    fontSize: 13,
+    fontFamily: "Manrope_500Medium",
   },
   list: {
     paddingHorizontal: 14,

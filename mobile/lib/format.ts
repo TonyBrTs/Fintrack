@@ -12,7 +12,55 @@ export const CURRENCY_SYMBOLS: Record<string, string> = {
   MXN: "$",
   COP: "$",
   GBP: "£",
+  ARS: "$",
+  CLP: "$",
+  PEN: "S/",
+  BRL: "R$",
+  GTQ: "Q",
+  HNL: "L",
+  NIO: "C$",
+  DOP: "RD$",
+  PAB: "B/.",
+  UYU: "$U",
+  PYG: "₲",
+  BOB: "Bs",
+  CAD: "CA$",
+  CHF: "CHF ",
+  JPY: "¥",
+  CNY: "¥",
+  AUD: "A$",
 };
+
+export interface CurrencyOption {
+  value: string;
+  label: string;
+}
+
+export const CURRENCY_OPTIONS: CurrencyOption[] = [
+  { value: "CRC", label: "Costa Rica · Colón costarricense (CRC)" },
+  { value: "USD", label: "Estados Unidos · Dólar estadounidense (USD)" },
+  { value: "EUR", label: "Unión Europea · Euro (EUR)" },
+  { value: "MXN", label: "México · Peso mexicano (MXN)" },
+  { value: "COP", label: "Colombia · Peso colombiano (COP)" },
+  { value: "ARS", label: "Argentina · Peso argentino (ARS)" },
+  { value: "CLP", label: "Chile · Peso chileno (CLP)" },
+  { value: "PEN", label: "Perú · Sol peruano (PEN)" },
+  { value: "BRL", label: "Brasil · Real brasileño (BRL)" },
+  { value: "GTQ", label: "Guatemala · Quetzal (GTQ)" },
+  { value: "HNL", label: "Honduras · Lempira (HNL)" },
+  { value: "NIO", label: "Nicaragua · Córdoba (NIO)" },
+  { value: "PAB", label: "Panamá · Balboa (PAB)" },
+  { value: "DOP", label: "República Dominicana · Peso dominicano (DOP)" },
+  { value: "UYU", label: "Uruguay · Peso uruguayo (UYU)" },
+  { value: "PYG", label: "Paraguay · Guaraní (PYG)" },
+  { value: "BOB", label: "Bolivia · Boliviano (BOB)" },
+  { value: "CAD", label: "Canadá · Dólar canadiense (CAD)" },
+  { value: "GBP", label: "Reino Unido · Libra esterlina (GBP)" },
+  { value: "CHF", label: "Suiza · Franco suizo (CHF)" },
+  { value: "JPY", label: "Japón · Yen japonés (JPY)" },
+  { value: "CNY", label: "China · Yuan chino (CNY)" },
+  { value: "AUD", label: "Australia · Dólar australiano (AUD)" },
+];
 
 export function getCurrencySymbol(currency: string = "CRC"): string {
   return CURRENCY_SYMBOLS[currency.toUpperCase()] ?? `${currency} `;
