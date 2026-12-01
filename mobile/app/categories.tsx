@@ -4,7 +4,6 @@ import {
   FlatList,
   Pressable,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -13,7 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
 import { useRouter } from "expo-router";
-import { ArrowLeft, Plus, Trash2 } from "lucide-react-native";
+import { ArrowLeft, ChevronDown, ChevronUp, Plus, Trash2 } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { categoryService } from "@/services";
@@ -40,7 +39,13 @@ export default function CategoriesScreen() {
   const [newName, setNewName] = useState("");
   const [selectedColor, setSelectedColor] = useState("blue");
   const [selectedIcon, setSelectedIcon] = useState("tag");
+  const [iconMenuOpen, setIconMenuOpen] = useState(false);
   const [creating, setCreating] = useState(false);
+
+  const selectedIconLabel = useMemo(
+    () => CATEGORY_ICON_OPTIONS.find((opt) => opt.key === selectedIcon)?.label ?? "Etiqueta",
+    [selectedIcon]
+  );
 
   const loadCategories = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -83,6 +88,7 @@ export default function CategoriesScreen() {
         return;
       }
       setNewName("");
+      setIconMenuOpen(false);
       toast("Categoría creada", "success");
       notifyDataChanged();
       loadCategories(true);
@@ -157,12 +163,18 @@ export default function CategoriesScreen() {
         <View style={[styles.creatorCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.label, { color: palette.textMuted }]}>NUEVA CATEGORÍA</Text>
           <View style={styles.inputRow}>
-            <CategoryAvatar
-              category={newName || "Nueva"}
-              colorOverride={selectedColor}
-              explicitIcon={selectedIcon}
-              size="md"
-            />
+            <Pressable
+              onPress={() => setIconMenuOpen((prev) => !prev)}
+              accessibilityRole="button"
+              accessibilityLabel="Elegir icono de categoría"
+            >
+              <CategoryAvatar
+                category={newName || "Nueva"}
+                colorOverride={selectedColor}
+                explicitIcon={selectedIcon}
+                size="md"
+              />
+            </Pressable>
             <TextInput
               value={newName}
               onChangeText={setNewName}
@@ -207,38 +219,76 @@ export default function CategoriesScreen() {
             })}
           </View>
 
-          <Text style={[styles.label, { color: palette.textMuted, marginTop: 4 }]}>ÍCONO</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.iconScroll}
-            contentContainerStyle={styles.iconRow}
+          <Pressable
+            onPress={() => setIconMenuOpen((prev) => !prev)}
+            style={[
+              styles.iconDropdownTrigger,
+              {
+                backgroundColor: palette.inputBg,
+                borderColor: iconMenuOpen
+                  ? CATEGORY_HEX[selectedColor] || palette.accentBar
+                  : palette.border,
+              },
+            ]}
           >
-            {CATEGORY_ICON_OPTIONS.map((opt) => {
-              const Icon = CATEGORY_ICON_MAP[opt.key];
-              const active = selectedIcon === opt.key;
-              const activeHex = CATEGORY_HEX[selectedColor] || palette.accentBar;
-              return (
-                <Pressable
-                  key={opt.key}
-                  onPress={() => setSelectedIcon(opt.key)}
-                  style={[
-                    styles.iconOption,
-                    {
-                      backgroundColor: active ? `${activeHex}24` : palette.inputBg,
-                      borderColor: active ? activeHex : palette.border,
-                    },
-                  ]}
-                >
-                  <Icon
-                    size={16}
-                    color={active ? activeHex : palette.textMuted}
-                    strokeWidth={2.2}
-                  />
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+            <View style={styles.iconDropdownLeft}>
+              <Text style={[styles.iconDropdownLabel, { color: palette.textMuted }]}>Ícono</Text>
+              <Text style={[styles.iconDropdownValue, { color: palette.text }]}>
+                {selectedIconLabel}
+              </Text>
+            </View>
+            {iconMenuOpen ? (
+              <ChevronUp size={18} color={palette.textMuted} />
+            ) : (
+              <ChevronDown size={18} color={palette.textMuted} />
+            )}
+          </Pressable>
+
+          {iconMenuOpen ? (
+            <View
+              style={[
+                styles.iconGrid,
+                { backgroundColor: palette.inputBg, borderColor: palette.border },
+              ]}
+            >
+              {CATEGORY_ICON_OPTIONS.map((opt) => {
+                const Icon = CATEGORY_ICON_MAP[opt.key];
+                const active = selectedIcon === opt.key;
+                const activeHex = CATEGORY_HEX[selectedColor] || palette.accentBar;
+                return (
+                  <Pressable
+                    key={opt.key}
+                    onPress={() => {
+                      setSelectedIcon(opt.key);
+                      setIconMenuOpen(false);
+                    }}
+                    style={[
+                      styles.iconOption,
+                      {
+                        backgroundColor: active ? `${activeHex}24` : palette.card,
+                        borderColor: active ? activeHex : palette.border,
+                      },
+                    ]}
+                  >
+                    <Icon
+                      size={16}
+                      color={active ? activeHex : palette.textMuted}
+                      strokeWidth={2.2}
+                    />
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        styles.iconOptionLabel,
+                        { color: active ? activeHex : palette.textMuted },
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
         </View>
       </View>
 
@@ -358,15 +408,52 @@ const styles = StyleSheet.create({
   },
   colorRow: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 2 },
   swatch: { width: 26, height: 26, borderRadius: 13 },
-  iconScroll: { height: 44, flexGrow: 0 },
-  iconRow: { gap: 8, alignItems: "center", paddingRight: 8 },
-  iconOption: {
-    width: 38,
-    height: 38,
+  iconDropdownTrigger: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
     borderRadius: 12,
+    paddingHorizontal: 12,
+    minHeight: 42,
+    marginTop: 2,
+  },
+  iconDropdownLeft: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  iconDropdownLabel: {
+    fontSize: 12,
+    fontFamily: "Manrope_600SemiBold",
+  },
+  iconDropdownValue: {
+    fontSize: 13,
+    fontFamily: "Manrope_700Bold",
+  },
+  iconGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 8,
+  },
+  iconOption: {
+    flexBasis: "22.5%",
+    flexGrow: 1,
+    minHeight: 50,
+    borderRadius: 10,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
+    paddingVertical: 6,
+    paddingHorizontal: 4,
+    gap: 3,
+  },
+  iconOptionLabel: {
+    fontSize: 10,
+    fontFamily: "Manrope_600SemiBold",
   },
   loader: { flex: 1, alignItems: "center", justifyContent: "center" },
   list: { paddingHorizontal: 16, paddingBottom: 24, gap: 8 },
