@@ -64,7 +64,10 @@ export default function CategoriesScreen() {
   }, [loadCategories]);
 
   const filtered = useMemo(
-    () => categories.filter((c) => c.type === typeFilter),
+    () =>
+      categories
+        .filter((c) => c.type === typeFilter)
+        .sort((a, b) => Number(Boolean(a.is_default)) - Number(Boolean(b.is_default))),
     [categories, typeFilter]
   );
 

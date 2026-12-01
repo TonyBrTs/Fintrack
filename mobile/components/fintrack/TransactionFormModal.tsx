@@ -88,9 +88,10 @@ export function TransactionFormModal({
 
   const optionNames = React.useMemo(() => {
     const defaults = isExpense ? [...DEFAULT_EXPENSE_CATEGORIES] : [...DEFAULT_INCOME_SOURCES];
-    const custom = categories.filter((c) => c.type === kind).map((c) => c.name);
-    const merged = Array.from(new Set([...custom, ...defaults]));
-    return merged;
+    const matching = categories.filter((c) => c.type === kind);
+    const customFirst = matching.filter((c) => !c.is_default).map((c) => c.name);
+    const systemCats = matching.filter((c) => c.is_default).map((c) => c.name);
+    return Array.from(new Set([...customFirst, ...systemCats, ...defaults]));
   }, [categories, isExpense, kind]);
 
   useEffect(() => {
