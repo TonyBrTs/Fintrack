@@ -1,4 +1,6 @@
+import { Platform } from "react-native";
 import { File, Paths } from "expo-file-system";
+import * as IntentLauncher from "expo-intent-launcher";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { formatCurrency, formatDateDDMMYYYY, getTodayLocal } from "@/lib/format";
@@ -527,11 +529,30 @@ function buildReportHtml(params: ReportExportParams): string {
 
 export async function openReportPDF(params: ReportExportParams): Promise<void> {
   const html = buildReportHtml(params);
+
+  if (Platform.OS === "android") {
+    try {
+      const result = await Print.printToFileAsync({ html, base64: false });
+      if (result?.uri) {
+        const contentUri = new File(result.uri).contentUri;
+        // FLAG_GRANT_READ_URI_PERMISSION = 1 -> opens Android "Abrir con..." PDF viewer chooser
+        await IntentLauncher.startActivityAsync("android.intent.action.VIEW", {
+          data: contentUri,
+          type: "application/pdf",
+          flags: 1,
+        });
+        return;
+      }
+    } catch {
+      // Fallback to native print/save dialog if no viewer handles ACTION_VIEW
+    }
+  }
+
   await Print.printAsync({ html });
 }
 
 export async function exportReportPDF(params: ReportExportParams): Promise<void> {
-  return shareReportPDF(params);
+  return openReportPDF(params);
 }
 
 export async function shareReportPDF(params: ReportExportParams): Promise<void> {
