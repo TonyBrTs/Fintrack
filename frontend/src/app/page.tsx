@@ -27,12 +27,13 @@ import { SummaryCharts } from "@/components/SummaryCharts";
 import { RecentTransactions } from "@/components/RecentTransactions";
 import { FinancialInsights } from "@/components/FinancialInsights";
 import { PageLoadingState } from "@/components/ui/PageLoadingState";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 
 export default function SummaryPage() {
   const { currencySymbol, translate, language } = useSettings();
   const { user } = useAuth();
+  const prefersReduced = useReducedMotion();
   const isEs = language === "es";
   const [expenses, setExpenses] = useState<Expense[] | null>(null);
   const [incomes, setIncomes] = useState<Income[] | null>(null);
@@ -254,7 +255,12 @@ export default function SummaryPage() {
         {/* Mobile Native Financial Summary (< sm) */}
         <section className="sm:hidden space-y-2.5">
           {/* Hero Balance Card */}
-          <div className="bg-card border border-border/80 rounded-2xl p-4 shadow-xs space-y-2">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
+            className="bg-card border border-border/80 rounded-2xl p-4 shadow-xs space-y-2"
+          >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 {translate("summary.balance")}
@@ -286,10 +292,15 @@ export default function SummaryPage() {
                 {balance >= 0 ? (isEs ? "Positivo" : "Healthy") : isEs ? "Negativo" : "Negative"}
               </span>
             </div>
-          </div>
+          </motion.div>
 
           {/* 2-Column Income & Expenses Strip */}
-          <div className="grid grid-cols-2 gap-2.5">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.34, delay: prefersReduced ? 0 : 0.08, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-2 gap-2.5"
+          >
             <Link
               href="/incomes"
               className="bg-card border border-border/80 rounded-2xl p-3.5 shadow-xs space-y-1 active:bg-secondary/60 transition-colors touch-manipulation"
@@ -327,12 +338,13 @@ export default function SummaryPage() {
                 {filteredExpenses.length} {isEs ? "gastos" : "expenses"}
               </span>
             </Link>
-          </div>
+          </motion.div>
         </section>
 
         {/* Desktop KPI Cards Row (>= sm) */}
         <section className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
           <KPICard
+            index={0}
             title={translate("summary.balance")}
             amount={`${currencySymbol}${formatCurrency(balance)}`}
             trend={balance >= 0 ? "Estado óptimo" : "Balance negativo"}
@@ -340,6 +352,7 @@ export default function SummaryPage() {
             icon={<KPIBalanceIcon size={24} className="text-action dark:text-blue-400" />}
           />
           <KPICard
+            index={1}
             title={translate("summary.income")}
             amount={`${currencySymbol}${formatCurrency(totalIncomesFiltered)}`}
             trend={`${filteredIncomes.length} ingresos`}
@@ -347,6 +360,7 @@ export default function SummaryPage() {
             icon={<NavIncomeIcon size={24} className="text-emerald-500" />}
           />
           <KPICard
+            index={2}
             title={translate("summary.expenses")}
             amount={`${currencySymbol}${formatCurrency(totalExpensesFiltered)}`}
             trend={`${filteredExpenses.length} gastos`}
@@ -354,6 +368,7 @@ export default function SummaryPage() {
             icon={<NavExpensesIcon size={24} className="text-rose-500" />}
           />
           <KPICard
+            index={3}
             title={translate("summary.savings")}
             amount={`${netSavingPercentFiltered.toFixed(1)}%`}
             trend={netSavingPercentFiltered >= 20 ? "Excelente" : "Ajustado"}
@@ -369,7 +384,12 @@ export default function SummaryPage() {
           </div>
 
           {/* Goals Progress in Summary */}
-          <div className="bg-card/90 dark:bg-card/75 backdrop-blur-sm p-6 lg:p-5 rounded-3xl border border-border/80 dark:border-border/60 shadow-sm hover:shadow-md transition-all flex flex-col justify-between lg:max-h-[235px]">
+          <motion.div
+            initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.36, delay: prefersReduced ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+            className="bg-card/90 dark:bg-card/75 backdrop-blur-sm p-6 lg:p-5 rounded-3xl border border-border/80 dark:border-border/60 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between lg:max-h-[235px]"
+          >
             <div>
               <div className="flex items-center justify-between mb-5 lg:mb-3">
                 <div className="flex items-center gap-2.5">
@@ -445,7 +465,7 @@ export default function SummaryPage() {
                 + {currentGoals.length - 6} metas activas en tu lista
               </p>
             )}
-          </div>
+          </motion.div>
         </section>
 
         {/* Main Content Layout */}

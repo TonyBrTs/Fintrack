@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 
 interface KPICardProps {
   title: string;
@@ -6,11 +9,24 @@ interface KPICardProps {
   icon?: ReactNode;
   trend?: string;
   trendType?: "up" | "down" | "neutral";
+  index?: number;
 }
 
-export function KPICard({ title, amount, icon, trend, trendType }: KPICardProps) {
+export function KPICard({ title, amount, icon, trend, trendType, index = 0 }: KPICardProps) {
+  const prefersReduced = useReducedMotion();
+
   return (
-    <div className="group relative overflow-hidden bg-card dark:bg-card/75 border border-slate-200/90 dark:border-border/60 rounded-2xl p-6 shadow-card hover:shadow-card-hover hover:border-action/40 dark:hover:border-blue-500/30 hover:-translate-y-1 transition-all duration-300">
+    <motion.div
+      initial={prefersReduced ? false : { opacity: 0, y: 14, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{
+        duration: 0.36,
+        delay: prefersReduced ? 0 : index * 0.06,
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      whileHover={prefersReduced ? undefined : { y: -4, transition: { duration: 0.2, ease: "easeOut" } }}
+      className="group relative overflow-hidden bg-card dark:bg-card/75 border border-slate-200/90 dark:border-border/60 rounded-2xl p-6 shadow-card hover:shadow-card-hover hover:border-action/40 dark:hover:border-blue-500/30 transition-[border-color,box-shadow] duration-300"
+    >
       {/* Subtle decorative glow */}
       <div className="absolute -right-12 -top-12 w-28 h-28 bg-action/5 rounded-full blur-2xl group-hover:bg-action/10 transition-colors pointer-events-none" />
 
@@ -45,6 +61,6 @@ export function KPICard({ title, amount, icon, trend, trendType }: KPICardProps)
           </div>
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }
