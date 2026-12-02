@@ -210,37 +210,62 @@ export function isWithinDateRange(dateInput: string | Date, range?: DateRange): 
   return true;
 }
 
-export function formatDueDateLabel(dueDateStr: string | Date): { label: string; urgent: boolean } {
+export function formatDueDateLabel(
+  dueDateStr: string | Date,
+  language: "es" | "en" = "es"
+): { label: string; urgent: boolean } {
+  const isEn = language === "en";
   const target = parseCalendarDate(dueDateStr);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   target.setHours(0, 0, 0, 0);
   const diffDays = Math.round((target.getTime() - today.getTime()) / (1000 * 3600 * 24));
 
-  if (diffDays === 0) return { label: "Hoy", urgent: true };
-  if (diffDays === 1) return { label: "Mañana", urgent: true };
-  if (diffDays < 0) return { label: `Venció hace ${Math.abs(diffDays)}d`, urgent: true };
-  if (diffDays <= 31) return { label: `En ${diffDays} días`, urgent: false };
+  if (diffDays === 0) return { label: isEn ? "Today" : "Hoy", urgent: true };
+  if (diffDays === 1) return { label: isEn ? "Tomorrow" : "Mañana", urgent: true };
+  if (diffDays < 0) {
+    return {
+      label: isEn ? `Overdue ${Math.abs(diffDays)}d` : `Venció hace ${Math.abs(diffDays)}d`,
+      urgent: true,
+    };
+  }
+  if (diffDays <= 31) {
+    return {
+      label: isEn ? `In ${diffDays} days` : `En ${diffDays} días`,
+      urgent: false,
+    };
+  }
   const months = Math.round(diffDays / 30);
-  return { label: `En ${months} ${months === 1 ? "mes" : "meses"}`, urgent: false };
+  return {
+    label: isEn
+      ? `In ${months} ${months === 1 ? "month" : "months"}`
+      : `En ${months} ${months === 1 ? "mes" : "meses"}`,
+    urgent: false,
+  };
 }
 
 export function formatFrequencyLabel(
   frequency: string,
   biweeklyType?: string,
-  billingDay?: number
+  billingDay?: number,
+  language: "es" | "en" = "es"
 ): string {
+  const isEn = language === "en";
   switch (frequency) {
     case "biweekly":
       return biweeklyType === "every_15_days"
-        ? "Quincenal (c/ 15 días)"
-        : "Quincenal (15 y fin de mes)";
+        ? isEn
+          ? "Biweekly (every 15 days)"
+          : "Quincenal (c/ 15 días)"
+        : isEn
+          ? "Biweekly (15th & month-end)"
+          : "Quincenal (15 y fin de mes)";
     case "monthly":
-      return `Mensual (Día ${billingDay || 15})`;
+      return isEn ? `Monthly (Day ${billingDay || 15})` : `Mensual (Día ${billingDay || 15})`;
     case "weekly":
-      return "Semanal";
+      return isEn ? "Weekly" : "Semanal";
     case "yearly":
-      return "Anual";
+      return isEn ? "Yearly" : "Anual";
     default:
       return frequency;
   }

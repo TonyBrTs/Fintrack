@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useApp } from "@/contexts/AppContext";
 import { CategoryAvatar } from "@/components/fintrack/CategoryAvatar";
 import { formatCurrency, formatDateDDMMYYYY, formatDateGroupHeader } from "@/lib/format";
+import { translateCategoryLabel, translatePaymentLabel } from "@/lib/i18n";
 import type { Category, Expense, Income } from "@/types";
 
 export interface RecentUnifiedTx {
@@ -27,11 +28,13 @@ export function RecentTransactionsCard({
   categories,
   onSelect,
 }: RecentTransactionsCardProps) {
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
 
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: palette.text }]}>Recientes</Text>
+      <Text style={[styles.sectionTitle, { color: palette.text }]}>
+        {t("summary.recentTitle")}
+      </Text>
       <View
         style={[
           styles.listCard,
@@ -40,16 +43,18 @@ export function RecentTransactionsCard({
       >
         {transactions.length === 0 ? (
           <Text style={[styles.emptyText, { color: palette.textMuted }]}>
-            No hay movimientos en el período seleccionado.
+            {t("summary.recentEmpty")}
           </Text>
         ) : (
           transactions.map((tx, index) => {
             const isExpense = tx.kind === "expense";
             const dayLabel = formatDateGroupHeader(tx.date);
             const dateShort =
-              dayLabel === "Hoy" || dayLabel === "Ayer"
-                ? dayLabel
-                : formatDateDDMMYYYY(tx.date);
+              dayLabel === "Hoy"
+                ? t("common.today")
+                : dayLabel === "Ayer"
+                  ? t("common.yesterday")
+                  : formatDateDDMMYYYY(tx.date);
 
             return (
               <Pressable
@@ -70,7 +75,8 @@ export function RecentTransactionsCard({
                     {tx.description}
                   </Text>
                   <Text style={[styles.txMeta, { color: palette.textMuted }]} numberOfLines={1}>
-                    {tx.category} · {tx.payment_method} · {dateShort}
+                    {translateCategoryLabel(tx.category, language)} ·{" "}
+                    {translatePaymentLabel(tx.payment_method, language)} · {dateShort}
                   </Text>
                 </View>
                 <Text

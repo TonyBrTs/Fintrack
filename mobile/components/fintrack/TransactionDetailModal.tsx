@@ -22,6 +22,7 @@ import { BottomSheetModal } from "@/components/fintrack/BottomSheetModal";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { AppButton } from "@/components/fintrack/AppButton";
 import { formatCurrency, formatDateDDMMYYYY, formatDateGroupHeader } from "@/lib/format";
+import { translateCategoryLabel, translatePaymentLabel } from "@/lib/i18n";
 import { getCategoryHex } from "@/constants/theme";
 import type { Category, Expense, Income } from "@/types";
 
@@ -44,7 +45,8 @@ export function TransactionDetailModal({
   onEdit,
   onDelete,
 }: TransactionDetailModalProps) {
-  const { palette, currency } = useApp();
+  const { palette, currency, language, t } = useApp();
+  const isEn = language === "en";
   const insets = useSafeAreaInsets();
   const { confirm, toast } = useFeedback();
   const [deleting, setDeleting] = useState(false);
@@ -61,16 +63,27 @@ export function TransactionDetailModal({
   const itemCurrency = item.currency || currency;
   const relativeDay = formatDateGroupHeader(item.date);
   const exactDate = formatDateDDMMYYYY(item.date);
-  const dateDisplay =
-    relativeDay === "Hoy" || relativeDay === "Ayer"
-      ? `${relativeDay} · ${exactDate}`
-      : exactDate;
+  const translatedDay =
+    relativeDay === "Hoy"
+      ? t("common.today")
+      : relativeDay === "Ayer"
+        ? t("common.yesterday")
+        : null;
+  const dateDisplay = translatedDay ? `${translatedDay} · ${exactDate}` : exactDate;
 
   const handleDeletePress = () => {
     confirm({
-      title: isExpense ? "Eliminar gasto" : "Eliminar ingreso",
-      message: `¿Seguro que deseas eliminar "${item.description || categoryOrSource}"?`,
-      confirmLabel: "Eliminar",
+      title: isEn
+        ? isExpense
+          ? "Delete expense"
+          : "Delete income"
+        : isExpense
+          ? "Eliminar gasto"
+          : "Eliminar ingreso",
+      message: isEn
+        ? `Are you sure you want to delete "${item.description || translateCategoryLabel(categoryOrSource, language)}"?`
+        : `¿Seguro que deseas eliminar "${item.description || categoryOrSource}"?`,
+      confirmLabel: t("common.delete"),
       destructive: true,
       onConfirm: async () => {
         setDeleting(true);
@@ -80,7 +93,16 @@ export function TransactionDetailModal({
             toast(res.error, "error");
           } else {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-            toast(isExpense ? "Gasto eliminado" : "Ingreso eliminado", "success");
+            toast(
+              isEn
+                ? isExpense
+                  ? "Expense deleted"
+                  : "Income deleted"
+                : isExpense
+                  ? "Gasto eliminado"
+                  : "Ingreso eliminado",
+              "success"
+            );
             onClose();
           }
         } finally {
@@ -111,7 +133,13 @@ export function TransactionDetailModal({
                 <ArrowDownLeft size={14} color={accent} />
               )}
               <Text style={[styles.typeText, { color: accent }]}>
-                {isExpense ? "Resumen de gasto" : "Resumen de ingreso"}
+                {isEn
+                  ? isExpense
+                    ? "Expense summary"
+                    : "Income summary"
+                  : isExpense
+                    ? "Resumen de gasto"
+                    : "Resumen de ingreso"}
               </Text>
             </View>
             <Pressable onPress={onClose} style={styles.closeBtn}>
@@ -125,7 +153,7 @@ export function TransactionDetailModal({
               {formatCurrency(Number(item.amount || 0), itemCurrency)}
             </Text>
             <Text style={[styles.description, { color: palette.text }]} numberOfLines={2}>
-              {item.description || categoryOrSource}
+              {item.description || translateCategoryLabel(categoryOrSource, language)}
             </Text>
           </View>
 
@@ -139,13 +167,19 @@ export function TransactionDetailModal({
               <View style={styles.detailLeft}>
                 <Tag size={15} color={palette.textMuted} />
                 <Text style={[styles.detailLabel, { color: palette.textMuted }]}>
-                  {isExpense ? "Categoría" : "Fuente"}
+                  {isEn
+                    ? isExpense
+                      ? "Category"
+                      : "Source"
+                    : isExpense
+                      ? "Categoría"
+                      : "Fuente"}
                 </Text>
               </View>
               <View style={styles.catPill}>
                 <View style={[styles.catDot, { backgroundColor: catColor }]} />
                 <Text style={[styles.detailValue, { color: palette.text }]}>
-                  {categoryOrSource}
+                  {translateCategoryLabel(categoryOrSource, language)}
                 </Text>
               </View>
             </View>
@@ -153,7 +187,9 @@ export function TransactionDetailModal({
             <View style={[styles.detailRow, { borderBottomColor: palette.hairline }]}>
               <View style={styles.detailLeft}>
                 <Calendar size={15} color={palette.textMuted} />
-                <Text style={[styles.detailLabel, { color: palette.textMuted }]}>Fecha</Text>
+                <Text style={[styles.detailLabel, { color: palette.textMuted }]}>
+                  {isEn ? "Date" : "Fecha"}
+                </Text>
               </View>
               <Text style={[styles.detailValue, { color: palette.text }]}>{dateDisplay}</Text>
             </View>
@@ -162,18 +198,22 @@ export function TransactionDetailModal({
               <View style={styles.detailLeft}>
                 <CreditCard size={15} color={palette.textMuted} />
                 <Text style={[styles.detailLabel, { color: palette.textMuted }]}>
-                  Método de pago
+                  {isEn ? "Payment method" : "Método de pago"}
                 </Text>
               </View>
               <Text style={[styles.detailValue, { color: palette.text }]}>
-                {item.payment_method || "No especificado"}
+                {item.payment_method
+                  ? translatePaymentLabel(item.payment_method, language)
+                  : isEn
+                    ? "Not specified"
+                    : "No especificado"}
               </Text>
             </View>
           </View>
 
           <View style={styles.actions}>
             <AppButton
-              label="Eliminar"
+              label={t("common.delete")}
               variant="ghostDanger"
               size="sm"
               loading={deleting}
@@ -182,7 +222,7 @@ export function TransactionDetailModal({
               style={{ flex: 1 }}
             />
             <AppButton
-              label="Editar"
+              label={t("common.edit")}
               variant="primary"
               size="sm"
               disabled={deleting}

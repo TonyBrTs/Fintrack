@@ -34,12 +34,14 @@ export function SelectField({
   sheetTitle,
   value,
   options,
-  placeholder = "Seleccionar...",
+  placeholder,
   searchable = false,
-  searchPlaceholder = "Buscar...",
+  searchPlaceholder,
   onChange,
 }: SelectFieldProps) {
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
+  const resolvedPlaceholder = placeholder ?? (language === "en" ? "Select..." : "Seleccionar...");
+  const resolvedSearchPlaceholder = searchPlaceholder ?? t("common.search");
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -85,7 +87,7 @@ export function SelectField({
             ]}
             numberOfLines={1}
           >
-            {selected?.label ?? placeholder}
+            {selected?.label ?? resolvedPlaceholder}
           </Text>
         </View>
         <ChevronDown size={18} color={palette.textMuted} />
@@ -105,7 +107,12 @@ export function SelectField({
 
             <View style={styles.header}>
               <Text style={[styles.sheetTitle, { color: palette.text }]}>
-                {sheetTitle || (label ? label.charAt(0) + label.slice(1).toLowerCase() : "Seleccionar")}
+                {sheetTitle ||
+                  (label
+                    ? label.charAt(0) + label.slice(1).toLowerCase()
+                    : language === "en"
+                      ? "Select"
+                      : "Seleccionar")}
               </Text>
               <Pressable onPress={handleClose} style={styles.closeBtn}>
                 <X size={18} color={palette.textMuted} />
@@ -123,7 +130,7 @@ export function SelectField({
                 <TextInput
                   value={query}
                   onChangeText={setQuery}
-                  placeholder={searchPlaceholder}
+                  placeholder={resolvedSearchPlaceholder}
                   placeholderTextColor={palette.textMuted}
                   style={[styles.searchInput, { color: palette.text }]}
                   autoCorrect={false}
@@ -143,7 +150,7 @@ export function SelectField({
               contentContainerStyle={styles.list}
               ListEmptyComponent={
                 <Text style={[styles.emptyText, { color: palette.textMuted }]}>
-                  Sin resultados
+                  {t("common.noResults")}
                 </Text>
               }
               renderItem={({ item, index }) => {

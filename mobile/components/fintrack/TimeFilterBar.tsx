@@ -4,12 +4,12 @@ import { Calendar } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import type { TimeFilterPreset } from "@/lib/format";
 
-const PRESETS: Array<{ key: TimeFilterPreset; label: string }> = [
-  { key: "this_month", label: "Este mes" },
-  { key: "last_7_days", label: "7 días" },
-  { key: "last_month", label: "Mes pasado" },
-  { key: "this_year", label: "Año" },
-  { key: "all", label: "Todo" },
+const PRESETS: Array<{ key: TimeFilterPreset; labelKey: string }> = [
+  { key: "this_month", labelKey: "period.this_month" },
+  { key: "last_7_days", labelKey: "period.last_7_days" },
+  { key: "last_month", labelKey: "period.last_month" },
+  { key: "this_year", labelKey: "period.this_year" },
+  { key: "all", labelKey: "period.all" },
 ];
 
 interface TimeFilterBarProps {
@@ -27,7 +27,7 @@ export function TimeFilterBar({
   isCustomActive = false,
   onSelectCustom,
 }: TimeFilterBarProps) {
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
 
   return (
     <ScrollView
@@ -55,7 +55,7 @@ export function TimeFilterBar({
                 { color: active ? palette.primaryText : palette.textMuted },
               ]}
             >
-              {item.label}
+              {t(item.labelKey)}
             </Text>
           </Pressable>
         );
@@ -83,7 +83,7 @@ export function TimeFilterBar({
               { color: isCustomActive ? palette.primaryText : palette.textMuted },
             ]}
           >
-            Fecha / Rango
+            {language === "en" ? "Date / Range" : "Fecha / Rango"}
           </Text>
         </Pressable>
       ) : null}

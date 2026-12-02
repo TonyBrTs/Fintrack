@@ -9,6 +9,7 @@ import {
   parseCalendarDate,
   type TimeFilterPreset,
 } from "@/lib/format";
+import { DAYS_SHORT, MONTHS_FULL, MONTHS_SHORT } from "@/lib/i18n";
 import type { Expense, Income } from "@/types";
 
 interface CashflowChartProps {
@@ -27,23 +28,6 @@ interface ChartBucket {
   txCount: number;
 }
 
-const SHORT_MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-const FULL_MONTHS = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
-];
-const SHORT_DAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-
 function formatCompactAxis(value: number, symbol: string): string {
   if (value <= 0) return `${symbol}0`;
   if (value >= 1_000_000) return `${symbol}${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
@@ -56,7 +40,11 @@ function getDateKey(d: Date): string {
 }
 
 export function CashflowChart({ expenses, incomes, preset = "this_month" }: CashflowChartProps) {
-  const { palette, currency } = useApp();
+  const { palette, currency, language, t } = useApp();
+  const isEn = language === "en";
+  const SHORT_MONTHS = MONTHS_SHORT[language];
+  const FULL_MONTHS = MONTHS_FULL[language];
+  const SHORT_DAYS = DAYS_SHORT[language];
 
   const { title, buckets } = useMemo<{ title: string; buckets: ChartBucket[] }>(() => {
     const now = new Date();
@@ -76,8 +64,11 @@ export function CashflowChart({ expenses, incomes, preset = "this_month" }: Cash
       const list: ChartBucket[] = ranges.map(([start, end], i) => ({
         key: `${year}-${month}-w${i}`,
         label: start === end ? `${start}` : `${start}-${end}`,
-        fullLabel:
-          start === end
+        fullLabel: isEn
+          ? start === end
+            ? `${FULL_MONTHS[month]} ${start}`
+            : `${FULL_MONTHS[month]} ${start}–${end}`
+          : start === end
             ? `${start} de ${FULL_MONTHS[month]}`
             : `Del ${start} al ${end} de ${FULL_MONTHS[month]}`,
         income: 0,
@@ -134,14 +125,19 @@ export function CashflowChart({ expenses, incomes, preset = "this_month" }: Cash
         }
       }
       for (const b of list) b.net = b.income - b.expense;
-      return { title: "Flujo diario (7 días)", buckets: list };
+      return {
+        title: isEn ? "Daily cashflow (7 days)" : "Flujo diario (7 días)",
+        buckets: list,
+      };
     }
 
     if (preset === "this_month") {
       return makeWeeklyBucketsForMonth(
         now.getFullYear(),
         now.getMonth(),
-        `Flujo semanal (${FULL_MONTHS[now.getMonth()]})`
+        isEn
+          ? `Weekly cashflow (${FULL_MONTHS[now.getMonth()]})`
+          : `Flujo semanal (${FULL_MONTHS[now.getMonth()]})`
       );
     }
 
@@ -150,7 +146,9 @@ export function CashflowChart({ expenses, incomes, preset = "this_month" }: Cash
       return makeWeeklyBucketsForMonth(
         prev.getFullYear(),
         prev.getMonth(),
-        `Flujo semanal (${FULL_MONTHS[prev.getMonth()]})`
+        isEn
+          ? `Weekly cashflow (${FULL_MONTHS[prev.getMonth()]})`
+          : `Flujo semanal (${FULL_MONTHS[prev.getMonth()]})`
       );
     }
 
@@ -194,7 +192,7 @@ export function CashflowChart({ expenses, incomes, preset = "this_month" }: Cash
         }
       }
       for (const b of list) b.net = b.income - b.expense;
-      return { title: `Flujo anual (${year})`, buckets: list };
+      return { title: isEn ? `Annual cashflow (${year})` : `Flujo anual (${year})`, buckets: list };
     }
 
     // "all": last 6 calendar months
@@ -232,8 +230,11 @@ export function CashflowChart({ expenses, incomes, preset = "this_month" }: Cash
       }
     }
     for (const b of list) b.net = b.income - b.expense;
-    return { title: "Flujo mensual (6 meses)", buckets: list };
-  }, [expenses, incomes, preset]);
+    return {
+      title: isEn ? "Monthly cashflow (6 months)" : "Flujo mensual (6 meses)",
+      buckets: list,
+    };
+  }, [expenses, incomes, preset, isEn, SHORT_MONTHS, FULL_MONTHS, SHORT_DAYS]);
 
   const [selectedIdx, setSelectedIdx] = useState<number>(buckets.length - 1);
 
@@ -282,11 +283,15 @@ export function CashflowChart({ expenses, incomes, preset = "this_month" }: Cash
         <View style={styles.legend}>
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: palette.income }]} />
-            <Text style={[styles.legendText, { color: palette.textMuted }]}>Ingresos</Text>
+            <Text style={[styles.legendText, { color: palette.textMuted }]}>
+              {t("summary.incomes")}
+            </Text>
           </View>
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, { backgroundColor: palette.expense }]} />
-            <Text style={[styles.legendText, { color: palette.textMuted }]}>Gastos</Text>
+            <Text style={[styles.legendText, { color: palette.textMuted }]}>
+              {t("summary.expenses")}
+            </Text>
           </View>
         </View>
       </View>
@@ -308,13 +313,15 @@ export function CashflowChart({ expenses, incomes, preset = "this_month" }: Cash
               {selected.fullLabel}
             </Text>
             <Text style={[styles.txCountText, { color: palette.textMuted }]}>
-              {selected.txCount} {selected.txCount === 1 ? "movimiento" : "movimientos"}
+              {selected.txCount} {selected.txCount === 1 ? t("common.movement") : t("common.movements")}
             </Text>
           </View>
 
           <View style={styles.statsRow}>
             <View style={styles.statCol}>
-              <Text style={[styles.statLabel, { color: palette.textMuted }]}>Ingresos</Text>
+              <Text style={[styles.statLabel, { color: palette.textMuted }]}>
+                {t("summary.incomes")}
+              </Text>
               <Text
                 style={[styles.statValue, { color: palette.income }]}
                 numberOfLines={1}
@@ -324,7 +331,9 @@ export function CashflowChart({ expenses, incomes, preset = "this_month" }: Cash
               </Text>
             </View>
             <View style={styles.statCol}>
-              <Text style={[styles.statLabel, { color: palette.textMuted }]}>Gastos</Text>
+              <Text style={[styles.statLabel, { color: palette.textMuted }]}>
+                {t("summary.expenses")}
+              </Text>
               <Text
                 style={[styles.statValue, { color: palette.expense }]}
                 numberOfLines={1}

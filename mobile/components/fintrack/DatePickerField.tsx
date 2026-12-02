@@ -3,6 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { Calendar, ChevronLeft, ChevronRight, X } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { formatDateDDMMYYYY, getTodayLocal, parseCalendarDate } from "@/lib/format";
+import { MONTHS_FULL } from "@/lib/i18n";
 
 interface DatePickerFieldProps {
   value: string; // YYYY-MM-DD
@@ -11,29 +12,19 @@ interface DatePickerFieldProps {
   compact?: boolean;
 }
 
-const MONTH_NAMES = [
-  "Enero",
-  "Febrero",
-  "Marzo",
-  "Abril",
-  "Mayo",
-  "Junio",
-  "Julio",
-  "Agosto",
-  "Septiembre",
-  "Octubre",
-  "Noviembre",
-  "Diciembre",
-];
-
-const WEEKDAYS = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
+const WEEKDAYS_MAP = {
+  es: ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"],
+  en: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
+};
 
 function formatISO(year: number, monthIndex: number, day: number): string {
   return `${year}-${String(monthIndex + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 export function DatePickerField({ value, onChange, label, compact = false }: DatePickerFieldProps) {
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
+  const MONTH_NAMES = MONTHS_FULL[language];
+  const WEEKDAYS = WEEKDAYS_MAP[language];
   const [open, setOpen] = useState(false);
 
   const selectedDate = useMemo(() => parseCalendarDate(value || getTodayLocal()), [value]);
@@ -224,7 +215,7 @@ export function DatePickerField({ value, onChange, label, compact = false }: Dat
                     { backgroundColor: palette.inputBg, borderColor: palette.border },
                   ]}
                 >
-                  <Text style={[styles.todayText, { color: palette.text }]}>Hoy</Text>
+                  <Text style={[styles.todayText, { color: palette.text }]}>{t("common.today")}</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => {
@@ -236,7 +227,9 @@ export function DatePickerField({ value, onChange, label, compact = false }: Dat
                     { backgroundColor: palette.inputBg, borderColor: palette.border },
                   ]}
                 >
-                  <Text style={[styles.todayText, { color: palette.textMuted }]}>Ayer</Text>
+                  <Text style={[styles.todayText, { color: palette.textMuted }]}>
+                    {t("common.yesterday")}
+                  </Text>
                 </Pressable>
               </View>
               <Pressable

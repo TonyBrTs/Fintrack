@@ -11,9 +11,11 @@ import {
   CloudOff,
   Download,
   FileText,
+  Globe,
   Key,
   LogOut,
   Moon,
+  Palette,
   RefreshCw,
   ShieldCheck,
   Sun,
@@ -48,9 +50,13 @@ export default function AccountScreen() {
     setCurrency,
     themePreference,
     setThemePreference,
+    language,
+    setLanguage,
+    t,
     dataVersion,
     openTutorial,
   } = useApp();
+  const isEs = language === "es";
   const { user, signOut, permissions } = useAuth();
   const { confirm, toast } = useFeedback();
   const { isOffline, isSyncing, pendingCount, syncNow } = useSync();
@@ -63,29 +69,36 @@ export default function AccountScreen() {
   const [profileModalVisible, setProfileModalVisible] = useState(false);
 
   const currentPatchTag = Updates.updateId ? Updates.updateId.slice(0, 8) : "base";
+  const isEn = language === "en";
 
   const handleCheckUpdate = async () => {
     if (__DEV__ || !Updates.isEnabled) {
-      toast("Solo disponible en la app instalada", "info");
+      toast(
+        isEn ? "Only available in the installed app" : "Solo disponible en la app instalada",
+        "info"
+      );
       return;
     }
     setCheckingUpdate(true);
     try {
       const check = await Updates.checkForUpdateAsync();
       if (!check.isAvailable) {
-        toast("Ya tienes la última versión", "success");
+        toast(isEn ? "You're already on the latest version" : "Ya tienes la última versión", "success");
         return;
       }
-      toast("Descargando actualización...", "info");
+      toast(isEn ? "Downloading update..." : "Descargando actualización...", "info");
       const fetched = await Updates.fetchUpdateAsync();
       if (fetched.isNew) {
-        toast("Aplicando actualización...", "success");
+        toast(isEn ? "Applying update..." : "Aplicando actualización...", "success");
         await Updates.reloadAsync();
       } else {
-        toast("Ya tienes la última versión", "success");
+        toast(isEn ? "You're already on the latest version" : "Ya tienes la última versión", "success");
       }
     } catch {
-      toast("No se pudo comprobar actualizaciones", "error");
+      toast(
+        isEn ? "Could not check for updates" : "No se pudo comprobar actualizaciones",
+        "error"
+      );
     } finally {
       setCheckingUpdate(false);
     }
@@ -110,25 +123,31 @@ export default function AccountScreen() {
 
   const handleClearCache = () => {
     confirm({
-      title: "Limpiar caché local",
+      title: isEn ? "Clear local cache" : "Limpiar caché local",
       message:
         pendingCount > 0
-          ? "Se limpiarán los datos cacheados sin borrar tus cambios pendientes por sincronizar."
-          : "Se borrarán las copias locales. Al abrir cualquier pantalla se volverán a descargar.",
-      confirmLabel: "Limpiar",
+          ? isEn
+            ? "Cached data will be cleared without removing your pending offline changes."
+            : "Se limpiarán los datos cacheados sin borrar tus cambios pendientes por sincronizar."
+          : isEn
+            ? "Local copies will be removed and re-downloaded when you open each screen."
+            : "Se borrarán las copias locales. Al abrir cualquier pantalla se volverán a descargar.",
+      confirmLabel: isEn ? "Clear" : "Limpiar",
       onConfirm: async () => {
         await clearUserCacheOnly(user?.id);
         refreshCacheSize();
-        toast("Caché local limpiada", "success");
+        toast(isEn ? "Local cache cleared" : "Caché local limpiada", "success");
       },
     });
   };
 
   const handleSignOut = () => {
     confirm({
-      title: "Cerrar sesión",
-      message: "¿Deseas salir de tu cuenta en este dispositivo?",
-      confirmLabel: "Salir",
+      title: t("more.signOut"),
+      message: isEn
+        ? "Do you want to sign out of your account on this device?"
+        : "¿Deseas salir de tu cuenta en este dispositivo?",
+      confirmLabel: isEn ? "Sign out" : "Salir",
       destructive: true,
       onConfirm: () => signOut(),
     });
@@ -138,8 +157,8 @@ export default function AccountScreen() {
     <LinearGradient colors={palette.backgroundGradient} style={styles.safe}>
       <SafeAreaView style={styles.safe} edges={["top"]}>
       <BrandScreenHeader
-        title="Más"
-        subtitle="HERRAMIENTAS Y AJUSTES"
+        title={t("more.title")}
+        subtitle={t("more.subtitle")}
         syncBadgeTourId="more-sync-badge"
       />
       <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
@@ -162,7 +181,7 @@ export default function AccountScreen() {
                 {(user?.user_metadata?.full_name as string | undefined) || user?.email || "Usuario"}
               </Text>
               <Text style={[styles.meta, { color: palette.textMuted }]} numberOfLines={1}>
-                {user?.email ?? "Cuenta personal"} · Toca para editar
+                {user?.email ?? (isEs ? "Cuenta personal" : "Personal account")} · {t("more.tapToEdit")}
               </Text>
             </View>
             <ChevronRight size={18} color={palette.textMuted} />
@@ -170,7 +189,7 @@ export default function AccountScreen() {
         </Pressable>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>HERRAMIENTAS</Text>
+          <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>{t("more.tools")}</Text>
 
           <Pressable
             onPress={() => router.push("/reports" as Href)}
@@ -184,10 +203,10 @@ export default function AccountScreen() {
             </View>
             <View style={styles.flex}>
               <Text style={[styles.navTitle, { color: palette.text }]}>
-                Reportes y Estados de Cuenta
+                {t("more.reportsTitle")}
               </Text>
               <Text style={[styles.navSub, { color: palette.textMuted }]}>
-                Abrir en PDF o exportar a CSV para Excel
+                {t("more.reportsSub")}
               </Text>
             </View>
             <ChevronRight size={18} color={palette.textMuted} />
@@ -206,10 +225,10 @@ export default function AccountScreen() {
               </View>
               <View style={styles.flex}>
                 <Text style={[styles.navTitle, { color: palette.text }]}>
-                  Categorías personalizadas
+                  {t("more.categoriesTitle")}
                 </Text>
                 <Text style={[styles.navSub, { color: palette.textMuted }]}>
-                  Crear o eliminar categorías de gastos e ingresos
+                  {t("more.categoriesSub")}
                 </Text>
               </View>
               <ChevronRight size={18} color={palette.textMuted} />
@@ -229,10 +248,10 @@ export default function AccountScreen() {
               </View>
               <View style={styles.flex}>
                 <Text style={[styles.navTitle, { color: palette.text }]}>
-                  Bóveda Financiera
+                  {t("more.vaultTitle")}
                 </Text>
                 <Text style={[styles.navSub, { color: palette.textMuted }]}>
-                  Tarjetas protegidas con PIN y huella
+                  {t("more.vaultSub")}
                 </Text>
               </View>
               <ChevronRight size={18} color={palette.textMuted} />
@@ -252,10 +271,10 @@ export default function AccountScreen() {
               </View>
               <View style={styles.flex}>
                 <Text style={[styles.navTitle, { color: palette.text }]}>
-                  Claves de acceso
+                  {t("more.apiKeysTitle")}
                 </Text>
                 <Text style={[styles.navSub, { color: palette.textMuted }]}>
-                  Administra claves para integraciones externas
+                  {t("more.apiKeysSub")}
                 </Text>
               </View>
               <ChevronRight size={18} color={palette.textMuted} />
@@ -263,8 +282,117 @@ export default function AccountScreen() {
           ) : null}
         </View>
 
+        {/* Grouped PERSONALIZACIÓN Card: Currency + Theme + Language */}
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>AYUDA Y APLICACIÓN</Text>
+          <View style={styles.inlineTitle}>
+            <Palette size={15} color={palette.accentBar} />
+            <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>
+              {t("more.personalization")}
+            </Text>
+          </View>
+
+          <View style={styles.prefGroup}>
+            <Text style={[styles.prefLabel, { color: palette.textMuted }]}>{t("more.currency")}</Text>
+            <SelectField
+              sheetTitle={t("more.currency")}
+              value={currency}
+              options={CURRENCY_OPTIONS}
+              onChange={setCurrency}
+              searchable
+              searchPlaceholder={t("more.currencySearch")}
+            />
+          </View>
+
+          <View style={styles.prefGroup}>
+            <View style={styles.inlineTitle}>
+              {themePreference === "light" ? (
+                <Sun size={14} color={palette.textMuted} />
+              ) : (
+                <Moon size={14} color={palette.textMuted} />
+              )}
+              <Text style={[styles.prefLabel, { color: palette.textMuted }]}>{t("more.theme")}</Text>
+            </View>
+            <View style={styles.chipRow}>
+              {THEMES.map((item) => {
+                const active = themePreference === item.key;
+                const label =
+                  item.key === "dark"
+                    ? t("more.themeDark")
+                    : item.key === "light"
+                      ? t("more.themeLight")
+                      : t("more.themeSystem");
+                return (
+                  <Pressable
+                    key={item.key}
+                    onPress={() => setThemePreference(item.key)}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: active ? palette.primary : palette.inputBg,
+                        borderColor: active ? palette.primary : palette.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: active ? palette.primaryText : palette.text },
+                      ]}
+                    >
+                      {label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={styles.prefGroup}>
+            <View style={styles.inlineTitle}>
+              <Globe size={14} color={palette.textMuted} />
+              <Text style={[styles.prefLabel, { color: palette.textMuted }]}>
+                {t("more.language")}
+              </Text>
+            </View>
+            <View style={styles.chipRow}>
+              {(
+                [
+                  { key: "es", label: "Español" },
+                  { key: "en", label: "English" },
+                ] as const
+              ).map((item) => {
+                const active = language === item.key;
+                return (
+                  <Pressable
+                    key={item.key}
+                    onPress={() => setLanguage(item.key)}
+                    style={[
+                      styles.chip,
+                      {
+                        backgroundColor: active ? palette.primary : palette.inputBg,
+                        borderColor: active ? palette.primary : palette.border,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.chipText,
+                        { color: active ? palette.primaryText : palette.text },
+                      ]}
+                    >
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        </View>
+
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>
+            {t("more.helpAndApp")}
+          </Text>
 
           <Pressable
             onPress={openTutorial}
@@ -278,10 +406,10 @@ export default function AccountScreen() {
             </View>
             <View style={styles.flex}>
               <Text style={[styles.navTitle, { color: palette.text }]}>
-                Ver tutorial de la app
+                {t("more.tutorialTitle")}
               </Text>
               <Text style={[styles.navSub, { color: palette.textMuted }]}>
-                Recorrido guiado por Resumen, Fijos, Metas y Reportes
+                {t("more.tutorialSub")}
               </Text>
             </View>
             <ChevronRight size={18} color={palette.textMuted} />
@@ -304,64 +432,14 @@ export default function AccountScreen() {
             </View>
             <View style={styles.flex}>
               <Text style={[styles.navTitle, { color: palette.text }]}>
-                {checkingUpdate ? "Buscando actualización..." : "Buscar actualización"}
+                {checkingUpdate ? t("more.checkingUpdate") : t("more.checkUpdate")}
               </Text>
               <Text style={[styles.navSub, { color: palette.textMuted }]}>
-                Parche activo: {currentPatchTag}
+                {t("more.activePatch")}: {currentPatchTag}
               </Text>
             </View>
             <ChevronRight size={18} color={palette.textMuted} />
           </Pressable>
-        </View>
-
-        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>MONEDA PRINCIPAL</Text>
-          <SelectField
-            sheetTitle="Moneda principal"
-            value={currency}
-            options={CURRENCY_OPTIONS}
-            onChange={setCurrency}
-            searchable
-            searchPlaceholder="Buscar país o moneda..."
-          />
-        </View>
-
-        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <View style={styles.inlineTitle}>
-            {themePreference === "light" ? (
-              <Sun size={16} color={palette.textMuted} />
-            ) : (
-              <Moon size={16} color={palette.textMuted} />
-            )}
-            <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>APARIENCIA</Text>
-          </View>
-          <View style={styles.chipRow}>
-            {THEMES.map((item) => {
-              const active = themePreference === item.key;
-              return (
-                <Pressable
-                  key={item.key}
-                  onPress={() => setThemePreference(item.key)}
-                  style={[
-                    styles.chip,
-                    {
-                      backgroundColor: active ? palette.primary : palette.inputBg,
-                      borderColor: active ? palette.primary : palette.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.chipText,
-                      { color: active ? palette.primaryText : palette.text },
-                    ]}
-                  >
-                    {item.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
         </View>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
@@ -372,22 +450,30 @@ export default function AccountScreen() {
               <Cloud size={16} color={palette.income} />
             )}
             <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>
-              SINCRONIZACIÓN Y CACHÉ
+              {t("more.offlineSection")}
             </Text>
           </View>
           <View style={styles.syncInfoRow}>
             <View style={styles.flex}>
               <Text style={[styles.navTitle, { color: palette.text }]}>
                 {isSyncing
-                  ? "Sincronizando..."
+                  ? isEs
+                    ? "Sincronizando..."
+                    : "Syncing..."
                   : pendingCount > 0
-                    ? `${pendingCount} ${pendingCount === 1 ? "cambio pendiente" : "cambios pendientes"}`
+                    ? isEs
+                      ? `${pendingCount} ${pendingCount === 1 ? "cambio pendiente" : "cambios pendientes"}`
+                      : `${pendingCount} ${pendingCount === 1 ? "pending change" : "pending changes"}`
                     : isOffline
-                      ? "Sin conexión (modo local)"
-                      : "Todo sincronizado"}
+                      ? isEs
+                        ? "Sin conexión (modo local)"
+                        : "Offline (local mode)"
+                      : isEs
+                        ? "Todo sincronizado"
+                        : "All synced"}
               </Text>
               <Text style={[styles.navSub, { color: palette.textMuted }]}>
-                Espacio local usado: {formattedCacheSize}
+                {isEs ? "Espacio local usado:" : "Local cache used:"} {formattedCacheSize}
               </Text>
             </View>
           </View>
@@ -410,7 +496,9 @@ export default function AccountScreen() {
               ]}
             >
               <RefreshCw size={14} color={palette.accentBar} />
-              <Text style={[styles.chipText, { color: palette.accentBar }]}>Sincronizar</Text>
+              <Text style={[styles.chipText, { color: palette.accentBar }]}>
+                {t("more.syncNow")}
+              </Text>
             </Pressable>
             <Pressable
               onPress={handleClearCache}
@@ -426,7 +514,9 @@ export default function AccountScreen() {
               ]}
             >
               <Trash2 size={14} color={palette.textMuted} />
-              <Text style={[styles.chipText, { color: palette.textMuted }]}>Limpiar caché</Text>
+              <Text style={[styles.chipText, { color: palette.textMuted }]}>
+                {t("more.clearCache")}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -443,7 +533,7 @@ export default function AccountScreen() {
           ]}
         >
           <LogOut size={18} color={palette.expense} />
-          <Text style={[styles.logoutText, { color: palette.expense }]}>Cerrar sesión</Text>
+          <Text style={[styles.logoutText, { color: palette.expense }]}>{t("more.signOut")}</Text>
         </Pressable>
       </ScrollView>
       <ProfileModal
@@ -524,6 +614,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+  },
+  prefGroup: {
+    gap: 8,
+    marginTop: 2,
+  },
+  prefLabel: {
+    fontSize: 12,
+    fontFamily: "Manrope_700Bold",
   },
   sectionLabel: {
     fontSize: 11,

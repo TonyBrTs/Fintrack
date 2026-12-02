@@ -43,6 +43,17 @@ const GOAL_CATEGORIES = [
   "Otro",
 ];
 
+const GOAL_CAT_EN: Record<string, string> = {
+  "Fondo de Emergencia": "Emergency Fund",
+  "Viaje": "Travel",
+  "Vivienda": "Housing",
+  "Vehículo": "Vehicle",
+  "Educación": "Education",
+  "Inversión": "Investment",
+  "Tecnología": "Technology",
+  "Otro": "Other",
+};
+
 function defaultDeadline(): string {
   const d = new Date();
   d.setMonth(d.getMonth() + 6);
@@ -77,7 +88,8 @@ export function GoalFormModal({
   onSave,
   onDelete,
 }: GoalFormModalProps) {
-  const { palette, currency } = useApp();
+  const { palette, currency, language, t } = useApp();
+  const isEn = language === "en";
   const insets = useSafeAreaInsets();
   const { confirm } = useFeedback();
   const [name, setName] = useState("");
@@ -119,19 +131,27 @@ export function GoalFormModal({
     const currentAmount = currentText.trim() ? parseLiveNumber(currentText) : 0;
 
     if (!name.trim()) {
-      setErrorMsg("Ingresa un nombre para la meta.");
+      setErrorMsg(isEn ? "Enter a name for the goal." : "Ingresa un nombre para la meta.");
       return;
     }
     if (isNaN(targetAmount) || targetAmount <= 0) {
-      setErrorMsg("El monto objetivo debe ser mayor a 0.");
+      setErrorMsg(
+        isEn ? "Target amount must be greater than 0." : "El monto objetivo debe ser mayor a 0."
+      );
       return;
     }
     if (isNaN(currentAmount) || currentAmount < 0) {
-      setErrorMsg("El monto ahorrado actual no puede ser negativo.");
+      setErrorMsg(
+        isEn
+          ? "Current saved amount cannot be negative."
+          : "El monto ahorrado actual no puede ser negativo."
+      );
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(deadline.trim())) {
-      setErrorMsg("Usa el formato de fecha AAAA-MM-DD.");
+      setErrorMsg(
+        isEn ? "Use the YYYY-MM-DD date format." : "Usa el formato de fecha AAAA-MM-DD."
+      );
       return;
     }
 
@@ -162,9 +182,11 @@ export function GoalFormModal({
   const handleDeletePress = () => {
     if (!editingGoal || !onDelete) return;
     confirm({
-      title: "Eliminar meta",
-      message: `¿Seguro que deseas eliminar "${editingGoal.name}"?`,
-      confirmLabel: "Eliminar",
+      title: isEn ? "Delete goal" : "Eliminar meta",
+      message: isEn
+        ? `Are you sure you want to delete "${editingGoal.name}"?`
+        : `¿Seguro que deseas eliminar "${editingGoal.name}"?`,
+      confirmLabel: t("common.delete"),
       destructive: true,
       onConfirm: async () => {
         setSaving(true);
@@ -187,7 +209,13 @@ export function GoalFormModal({
           </View>
           <View style={styles.header}>
             <Text style={[styles.title, { color: palette.text }]}>
-              {editingGoal ? "Editar meta" : "Nueva meta de ahorro"}
+              {editingGoal
+                ? isEn
+                  ? "Edit goal"
+                  : "Editar meta"
+                : isEn
+                  ? "New savings goal"
+                  : "Nueva meta de ahorro"}
             </Text>
             <Pressable onPress={onClose} style={styles.closeBtn}>
               <X size={20} color={palette.textMuted} />
@@ -197,26 +225,39 @@ export function GoalFormModal({
           <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
             {tourActive ? (
               <TourGuideBanner
-                badge="GUÍA · META DE AHORRO"
-                title="Cómo definir tu objetivo"
+                badge={isEn ? "GUIDE · SAVINGS GOAL" : "GUÍA · META DE AHORRO"}
+                title={isEn ? "How to set your target" : "Cómo definir tu objetivo"}
                 accent="#F59E0B"
-                fields={[
-                  { label: "Nombre", detail: "Ej. Fondo de emergencia, Viaje o Laptop nueva." },
-                  { label: "Objetivo y Ahorrado", detail: "Cuánto quieres reunir en total y cuánto llevas ya guardado." },
-                  { label: "Fecha límite", detail: "Cuándo te gustaría alcanzar la meta para medir tu ritmo." },
-                  { label: "Aportes", detail: "Luego podrás sumar aportes parciales desde la tarjeta de la meta." },
-                ]}
+                fields={
+                  isEn
+                    ? [
+                        { label: "Name", detail: "e.g. Emergency fund, Trip or New laptop." },
+                        { label: "Target & Saved", detail: "How much you want to reach and how much you already saved." },
+                        { label: "Deadline", detail: "When you'd like to reach it to track your pace." },
+                        { label: "Contributions", detail: "You can add partial contributions anytime from the goal card." },
+                      ]
+                    : [
+                        { label: "Nombre", detail: "Ej. Fondo de emergencia, Viaje o Laptop nueva." },
+                        { label: "Objetivo y Ahorrado", detail: "Cuánto quieres reunir en total y cuánto llevas ya guardado." },
+                        { label: "Fecha límite", detail: "Cuándo te gustaría alcanzar la meta para medir tu ritmo." },
+                        { label: "Aportes", detail: "Luego podrás sumar aportes parciales desde la tarjeta de la meta." },
+                      ]
+                }
                 onPrev={triggerTourPrev}
                 onNext={triggerTourNext}
                 onClose={triggerTourFinish}
               />
             ) : null}
             <View style={styles.group}>
-              <Text style={[styles.label, { color: palette.textMuted }]}>NOMBRE DE LA META</Text>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                {isEn ? "GOAL NAME" : "NOMBRE DE LA META"}
+              </Text>
               <TextInput
                 value={name}
                 onChangeText={setName}
-                placeholder="Ej. Fondo de emergencia, Laptop..."
+                placeholder={
+                  isEn ? "e.g. Emergency fund, Laptop..." : "Ej. Fondo de emergencia, Laptop..."
+                }
                 placeholderTextColor={palette.textMuted}
                 style={[
                   styles.input,
@@ -228,11 +269,11 @@ export function GoalFormModal({
             <View style={styles.rowTwo}>
               <View style={[styles.group, styles.flex]}>
                 <Text style={[styles.label, { color: palette.textMuted }]}>
-                  OBJETIVO ({getCurrencySymbol(currency)})
+                  {isEn ? "TARGET" : "OBJETIVO"} ({getCurrencySymbol(currency)})
                 </Text>
                 <TextInput
                   value={targetText}
-                  onChangeText={(t) => setTargetText(formatLiveNumber(t))}
+                  onChangeText={(txt) => setTargetText(formatLiveNumber(txt))}
                   placeholder="0.00"
                   placeholderTextColor={palette.textMuted}
                   keyboardType="decimal-pad"
@@ -249,11 +290,11 @@ export function GoalFormModal({
               </View>
               <View style={[styles.group, styles.flex]}>
                 <Text style={[styles.label, { color: palette.textMuted }]}>
-                  AHORRADO ({getCurrencySymbol(currency)})
+                  {isEn ? "SAVED" : "AHORRADO"} ({getCurrencySymbol(currency)})
                 </Text>
                 <TextInput
                   value={currentText}
-                  onChangeText={(t) => setCurrentText(formatLiveNumber(t))}
+                  onChangeText={(txt) => setCurrentText(formatLiveNumber(txt))}
                   placeholder="0.00"
                   placeholderTextColor={palette.textMuted}
                   keyboardType="decimal-pad"
@@ -271,13 +312,20 @@ export function GoalFormModal({
             </View>
 
             <SelectField
-              label="CATEGORÍA"
+              label={isEn ? "CATEGORY" : "CATEGORÍA"}
               value={category}
               onChange={setCategory}
-              options={GOAL_CATEGORIES.map((cat) => ({ value: cat, label: cat }))}
+              options={GOAL_CATEGORIES.map((cat) => ({
+                value: cat,
+                label: isEn ? GOAL_CAT_EN[cat] ?? cat : cat,
+              }))}
             />
 
-            <DatePickerField label="FECHA LÍMITE" value={deadline} onChange={setDeadline} />
+            <DatePickerField
+              label={isEn ? "DEADLINE" : "FECHA LÍMITE"}
+              value={deadline}
+              onChange={setDeadline}
+            />
 
             {errorMsg ? (
               <View style={[styles.errorBox, { backgroundColor: palette.expenseSoft }]}>
@@ -296,7 +344,15 @@ export function GoalFormModal({
                 </Pressable>
               ) : null}
               <AppButton
-                label={editingGoal ? "Guardar cambios" : "Crear meta"}
+                label={
+                  editingGoal
+                    ? isEn
+                      ? "Save changes"
+                      : "Guardar cambios"
+                    : isEn
+                      ? "Create goal"
+                      : "Crear meta"
+                }
                 variant="primary"
                 loading={saving}
                 onPress={handleSubmit}

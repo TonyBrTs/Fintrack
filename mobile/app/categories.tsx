@@ -22,12 +22,14 @@ import {
   CATEGORY_ICON_OPTIONS,
   CategoryAvatar,
 } from "@/components/fintrack/CategoryAvatar";
+import { translateCategoryLabel } from "@/lib/i18n";
 import type { Category } from "@/types";
 
 const COLOR_KEYS = Object.keys(CATEGORY_HEX);
 
 export default function CategoriesScreen() {
-  const { palette, notifyDataChanged } = useApp();
+  const { palette, notifyDataChanged, language, t } = useApp();
+  const isEn = language === "en";
   const { confirm, toast } = useFeedback();
   const router = useRouter();
 
@@ -74,7 +76,7 @@ export default function CategoriesScreen() {
   const handleCreate = async () => {
     const trimmed = newName.trim();
     if (!trimmed) {
-      toast("Escribe un nombre para la categoría.", "error");
+      toast(isEn ? "Enter a category name." : "Escribe un nombre para la categoría.", "error");
       return;
     }
 
@@ -87,12 +89,15 @@ export default function CategoriesScreen() {
         icon: selectedIcon,
       });
       if (!res.ok) {
-        toast(res.error || "No se pudo crear la categoría.", "error");
+        toast(
+          res.error || (isEn ? "Could not create category." : "No se pudo crear la categoría."),
+          "error"
+        );
         return;
       }
       setNewName("");
       setIconMenuOpen(false);
-      toast("Categoría creada", "success");
+      toast(isEn ? "Category created" : "Categoría creada", "success");
       notifyDataChanged();
       loadCategories(true);
     } finally {
@@ -103,17 +108,22 @@ export default function CategoriesScreen() {
   const handleDelete = (cat: Category) => {
     if (cat.is_default) return;
     confirm({
-      title: "Eliminar categoría",
-      message: `¿Eliminar "${cat.name}"? Si tiene movimientos asociados se reasignarán a "Otros".`,
-      confirmLabel: "Eliminar",
+      title: isEn ? "Delete category" : "Eliminar categoría",
+      message: isEn
+        ? `Delete "${cat.name}"? Linked transactions will be moved to "Other".`
+        : `¿Eliminar "${cat.name}"? Si tiene movimientos asociados se reasignarán a "Otros".`,
+      confirmLabel: t("common.delete"),
       destructive: true,
       onConfirm: async () => {
         const res = await categoryService.deleteCategory(cat.id, "Otros");
         if (!res.ok) {
-          toast(res.error || "No se pudo eliminar la categoría.", "error");
+          toast(
+            res.error || (isEn ? "Could not delete category." : "No se pudo eliminar la categoría."),
+            "error"
+          );
           return;
         }
-        toast("Categoría eliminada", "success");
+        toast(isEn ? "Category deleted" : "Categoría eliminada", "success");
         notifyDataChanged();
         loadCategories(true);
       },
@@ -130,7 +140,7 @@ export default function CategoriesScreen() {
         >
           <ArrowLeft size={20} color={palette.text} />
         </Pressable>
-        <Text style={[styles.title, { color: palette.text }]}>Categorías</Text>
+        <Text style={[styles.title, { color: palette.text }]}>{t("categories.title")}</Text>
       </View>
 
       <View style={styles.controls}>
@@ -145,7 +155,7 @@ export default function CategoriesScreen() {
                 { color: typeFilter === "expense" ? palette.primaryText : palette.textMuted },
               ]}
             >
-              Gastos
+              {t("summary.expenses")}
             </Text>
           </Pressable>
           <Pressable
@@ -158,21 +168,21 @@ export default function CategoriesScreen() {
                 { color: typeFilter === "income" ? palette.primaryText : palette.textMuted },
               ]}
             >
-              Ingresos
+              {t("summary.incomes")}
             </Text>
           </Pressable>
         </View>
 
         <View style={[styles.creatorCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={[styles.label, { color: palette.textMuted }]}>NUEVA CATEGORÍA</Text>
+          <Text style={[styles.label, { color: palette.textMuted }]}>{t("categories.new")}</Text>
           <View style={styles.inputRow}>
             <Pressable
               onPress={() => setIconMenuOpen((prev) => !prev)}
               accessibilityRole="button"
-              accessibilityLabel="Elegir icono de categoría"
+              accessibilityLabel={isEn ? "Choose category icon" : "Elegir icono de categoría"}
             >
               <CategoryAvatar
-                category={newName || "Nueva"}
+                category={newName || (isEn ? "New" : "Nueva")}
                 colorOverride={selectedColor}
                 explicitIcon={selectedIcon}
                 size="md"
@@ -181,7 +191,15 @@ export default function CategoriesScreen() {
             <TextInput
               value={newName}
               onChangeText={setNewName}
-              placeholder={typeFilter === "expense" ? "Ej. Mascotas, Gimnasio..." : "Ej. Dividendos..."}
+              placeholder={
+                typeFilter === "expense"
+                  ? isEn
+                    ? "e.g. Pets, Gym..."
+                    : "Ej. Mascotas, Gimnasio..."
+                  : isEn
+                    ? "e.g. Dividends..."
+                    : "Ej. Dividendos..."
+              }
               placeholderTextColor={palette.textMuted}
               style={[
                 styles.input,
@@ -235,7 +253,9 @@ export default function CategoriesScreen() {
             ]}
           >
             <View style={styles.iconDropdownLeft}>
-              <Text style={[styles.iconDropdownLabel, { color: palette.textMuted }]}>Ícono</Text>
+              <Text style={[styles.iconDropdownLabel, { color: palette.textMuted }]}>
+                {t("categories.icon")}
+              </Text>
               <Text style={[styles.iconDropdownValue, { color: palette.text }]}>
                 {selectedIconLabel}
               </Text>
@@ -313,7 +333,7 @@ export default function CategoriesScreen() {
           }
           ListEmptyComponent={
             <Text style={[styles.empty, { color: palette.textMuted }]}>
-              No hay categorías registradas para este tipo.
+              {t("categories.empty")}
             </Text>
           }
           renderItem={({ item }) => (
@@ -327,9 +347,11 @@ export default function CategoriesScreen() {
                   size="md"
                 />
                 <View style={styles.flex}>
-                  <Text style={[styles.catName, { color: palette.text }]}>{item.name}</Text>
+                  <Text style={[styles.catName, { color: palette.text }]}>
+                    {translateCategoryLabel(item.name, language)}
+                  </Text>
                   <Text style={[styles.catMeta, { color: palette.textMuted }]}>
-                    {item.is_default ? "Categoría del sistema" : "Personalizada"}
+                    {item.is_default ? t("categories.system") : t("categories.custom")}
                   </Text>
                 </View>
                 {!item.is_default ? (

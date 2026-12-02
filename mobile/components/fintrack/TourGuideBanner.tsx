@@ -31,7 +31,8 @@ export function TourGuideBanner({
   onNext,
   onClose,
 }: TourGuideBannerProps) {
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
+  const isEn = language === "en";
 
   return (
     <View
@@ -47,7 +48,9 @@ export function TourGuideBanner({
       <View style={styles.topRow}>
         <Text style={[styles.badge, { color: accent }]}>{badge}</Text>
         <Pressable onPress={onClose} hitSlop={8} style={styles.closeBtn}>
-          <Text style={[styles.skipText, { color: palette.textMuted }]}>Salir</Text>
+          <Text style={[styles.skipText, { color: palette.textMuted }]}>
+            {isEn ? "Exit" : "Salir"}
+          </Text>
           <X size={14} color={palette.textMuted} />
         </Pressable>
       </View>
@@ -72,10 +75,10 @@ export function TourGuideBanner({
           style={[styles.prevBtn, { borderColor: palette.border, backgroundColor: palette.card }]}
         >
           <ArrowLeft size={14} color={palette.text} />
-          <Text style={[styles.prevText, { color: palette.text }]}>Atrás</Text>
+          <Text style={[styles.prevText, { color: palette.text }]}>{t("common.back")}</Text>
         </Pressable>
         <Pressable onPress={onNext} style={[styles.nextBtn, { backgroundColor: accent }]}>
-          <Text style={styles.nextText}>Entendido, seguir</Text>
+          <Text style={styles.nextText}>{isEn ? "Got it, continue" : "Entendido, seguir"}</Text>
           <ArrowRight size={14} color="#FFFFFF" strokeWidth={2.4} />
         </Pressable>
       </View>

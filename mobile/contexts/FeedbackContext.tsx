@@ -36,7 +36,7 @@ interface FeedbackContextValue {
 const FeedbackContext = createContext<FeedbackContextValue | undefined>(undefined);
 
 export function FeedbackProvider({ children }: { children: React.ReactNode }) {
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
   const insets = useSafeAreaInsets();
 
   const [dialog, setDialog] = useState<ConfirmOptions | null>(null);
@@ -159,7 +159,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
 
             <View style={styles.dialogActions}>
               <AppButton
-                label={dialog?.cancelLabel || "Cancelar"}
+                label={dialog?.cancelLabel || t("common.cancel")}
                 variant="secondary"
                 size="sm"
                 disabled={confirming}
@@ -167,7 +167,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                 style={{ flex: 1 }}
               />
               <AppButton
-                label={dialog?.confirmLabel || "Confirmar"}
+                label={dialog?.confirmLabel || (language === "en" ? "Confirm" : "Confirmar")}
                 variant={dialog?.destructive ? "danger" : "primary"}
                 size="sm"
                 loading={confirming}

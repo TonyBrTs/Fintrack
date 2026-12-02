@@ -20,7 +20,8 @@ export function BalanceHeroCard({
   onAddExpense,
   onAddIncome,
 }: BalanceHeroCardProps) {
-  const { palette, isDark } = useApp();
+  const { palette, isDark, language, t } = useApp();
+  const isEn = language === "en";
 
   const trigger = (fn: () => void) => {
     if (Platform.OS !== "web") {
@@ -46,7 +47,9 @@ export function BalanceHeroCard({
       ]}
     >
       <View style={styles.heroTopRow}>
-        <Text style={[styles.heroLabel, { color: palette.textMuted }]}>BALANCE NETO</Text>
+        <Text style={[styles.heroLabel, { color: palette.textMuted }]}>
+          {t("summary.balance").toUpperCase()}
+        </Text>
         <View
           style={[
             styles.ratePill,
@@ -71,7 +74,9 @@ export function BalanceHeroCard({
               { color: savingsRate >= 0 ? palette.income : palette.expense },
             ]}
           >
-            {savingsRate >= 0 ? `+${savingsRate}% ahorro` : `${savingsRate}% balance`}
+            {savingsRate >= 0
+              ? `+${savingsRate}% ${isEn ? "savings" : "ahorro"}`
+              : `${savingsRate}% balance`}
           </Text>
         </View>
       </View>
@@ -136,8 +141,12 @@ export function BalanceHeroCard({
               <Plus size={16} color={palette.expense} strokeWidth={2.7} />
             </View>
             <View style={styles.flex}>
-              <Text style={[styles.quickTitle, { color: palette.text }]}>Gasto</Text>
-              <Text style={[styles.quickSub, { color: palette.textMuted }]}>Registrar</Text>
+              <Text style={[styles.quickTitle, { color: palette.text }]}>
+                {t("summary.addExpense")}
+              </Text>
+              <Text style={[styles.quickSub, { color: palette.textMuted }]}>
+                {isEn ? "Add new" : "Registrar"}
+              </Text>
             </View>
           </LinearGradient>
         </Pressable>
@@ -179,8 +188,12 @@ export function BalanceHeroCard({
               <Plus size={16} color={palette.income} strokeWidth={2.7} />
             </View>
             <View style={styles.flex}>
-              <Text style={[styles.quickTitle, { color: palette.text }]}>Ingreso</Text>
-              <Text style={[styles.quickSub, { color: palette.textMuted }]}>Registrar</Text>
+              <Text style={[styles.quickTitle, { color: palette.text }]}>
+                {t("summary.addIncome")}
+              </Text>
+              <Text style={[styles.quickSub, { color: palette.textMuted }]}>
+                {isEn ? "Add new" : "Registrar"}
+              </Text>
             </View>
           </LinearGradient>
         </Pressable>

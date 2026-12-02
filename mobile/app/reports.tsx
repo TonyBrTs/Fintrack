@@ -34,6 +34,7 @@ import {
   TimeFilterPreset,
 } from "@/lib/format";
 import { exportReportCSV, exportReportPDF, ReportRow } from "@/lib/reportExport";
+import { translateCategoryLabel } from "@/lib/i18n";
 import { monoFontFamily } from "@/constants/theme";
 import { AppButton } from "@/components/fintrack/AppButton";
 import { DateRangeSelector } from "@/components/fintrack/DateRangeSelector";
@@ -42,26 +43,33 @@ import type { Expense, Goal, Income } from "@/types";
 
 type ReportPeriodOption = TimeFilterPreset | "custom";
 
-const PERIOD_LABELS: Record<ReportPeriodOption, string> = {
-  this_month: "Este mes",
-  last_7_days: "Últimos 7 días",
-  last_month: "Mes pasado",
-  this_year: "Este año",
-  all: "Todo el historial",
-  custom: "Rango de fechas",
-};
-
-const KIND_LABELS: Record<"all" | "expense" | "income", string> = {
-  all: "Todos (Ingresos y Gastos)",
-  expense: "Solo Gastos",
-  income: "Solo Ingresos",
-};
-
 export default function ReportsScreen() {
-  const { palette, currency } = useApp();
+  const { palette, currency, language, t } = useApp();
+  const isEn = language === "en";
   const { user } = useAuth();
   const { toast } = useFeedback();
   const router = useRouter();
+
+  const periodLabels: Record<ReportPeriodOption, string> = useMemo(
+    () => ({
+      this_month: t("period.this_month"),
+      last_7_days: isEn ? "Last 7 days" : "Últimos 7 días",
+      last_month: t("period.last_month"),
+      this_year: t("period.this_year"),
+      all: isEn ? "All time" : "Todo el historial",
+      custom: isEn ? "Custom date range" : "Rango de fechas",
+    }),
+    [isEn, t]
+  );
+
+  const kindLabels: Record<"all" | "expense" | "income", string> = useMemo(
+    () => ({
+      all: isEn ? "All (Income & Expenses)" : "Todos (Ingresos y Gastos)",
+      expense: t("reports.typeExpenses"),
+      income: t("reports.typeIncomes"),
+    }),
+    [isEn, t]
+  );
 
   const [periodOption, setPeriodOption] = useState<ReportPeriodOption>("this_month");
   const [customFrom, setCustomFrom] = useState(getTodayLocal());
@@ -106,11 +114,11 @@ export default function ReportsScreen() {
   );
 
   const activePeriodLabel = useMemo(() => {
-    if (periodOption !== "custom") return PERIOD_LABELS[periodOption];
+    if (periodOption !== "custom") return periodLabels[periodOption];
     return customFrom === customTo
       ? formatDateDDMMYYYY(customFrom)
       : `${formatDateDDMMYYYY(customFrom)} - ${formatDateDDMMYYYY(customTo)}`;
-  }, [periodOption, customFrom, customTo]);
+  }, [periodOption, customFrom, customTo, periodLabels]);
 
   const { rows, totalIncomes, totalExpenses } = useMemo(() => {
     const expFiltered = expenses.filter((e) => isWithinDateRange(e.date, dateRange));
@@ -180,12 +188,22 @@ export default function ReportsScreen() {
         await exportReportCSV(payload);
       }
       toast(
-        format === "pdf" ? "Reporte PDF abierto" : "CSV listo para abrir o guardar",
+        format === "pdf"
+          ? isEn
+            ? "PDF report opened"
+            : "Reporte PDF abierto"
+          : isEn
+            ? "CSV ready to open or save"
+            : "CSV listo para abrir o guardar",
         "success"
       );
     } catch (err) {
       toast(
-        err instanceof Error ? err.message : "No se pudo generar el archivo.",
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? "Could not generate file."
+            : "No se pudo generar el archivo.",
         "error"
       );
     } finally {
@@ -203,7 +221,7 @@ export default function ReportsScreen() {
         >
           <ArrowLeft size={20} color={palette.text} />
         </Pressable>
-        <Text style={[styles.title, { color: palette.text }]}>Reportes</Text>
+        <Text style={[styles.title, { color: palette.text }]}>{t("reports.title")}</Text>
       </View>
 
       <ScrollView
@@ -227,10 +245,15 @@ export default function ReportsScreen() {
               </View>
               <View style={styles.flex}>
                 <Text style={[styles.filterTitle, { color: palette.text }]}>
-                  Filtros del reporte
+                  {isEn ? "Report filters" : "Filtros del reporte"}
                 </Text>
                 <Text style={[styles.filterSummary, { color: palette.textMuted }]} numberOfLines={1}>
-                  {activePeriodLabel} · {kindFilter === "all" ? "Todos" : kindFilter === "expense" ? "Gastos" : "Ingresos"}
+                  {activePeriodLabel} ·{" "}
+                  {kindFilter === "all"
+                    ? t("reports.typeAll")
+                    : kindFilter === "expense"
+                      ? t("summary.expenses")
+                      : t("summary.incomes")}
                 </Text>
               </View>
             </View>
@@ -244,16 +267,16 @@ export default function ReportsScreen() {
           {filtersOpen ? (
             <View style={[styles.filterBody, { borderTopColor: palette.hairline }]}>
               <SelectField
-                label="PERÍODO"
+                label={t("reports.period").toUpperCase()}
                 value={periodOption}
                 onChange={(v) => setPeriodOption(v as ReportPeriodOption)}
                 options={[
-                  { value: "this_month", label: "Este mes" },
-                  { value: "last_7_days", label: "Últimos 7 días" },
-                  { value: "last_month", label: "Mes pasado" },
-                  { value: "this_year", label: "Este año" },
-                  { value: "all", label: "Todo el historial" },
-                  { value: "custom", label: "Rango de fechas personalizado" },
+                  { value: "this_month", label: periodLabels.this_month },
+                  { value: "last_7_days", label: periodLabels.last_7_days },
+                  { value: "last_month", label: periodLabels.last_month },
+                  { value: "this_year", label: periodLabels.this_year },
+                  { value: "all", label: periodLabels.all },
+                  { value: "custom", label: periodLabels.custom },
                 ]}
               />
 
@@ -267,13 +290,13 @@ export default function ReportsScreen() {
               ) : null}
 
               <SelectField
-                label="MOVIMIENTOS A INCLUIR"
+                label={isEn ? "TRANSACTIONS TO INCLUDE" : "MOVIMIENTOS A INCLUIR"}
                 value={kindFilter}
                 onChange={(v) => setKindFilter(v as "all" | "expense" | "income")}
                 options={[
-                  { value: "all", label: KIND_LABELS.all },
-                  { value: "expense", label: KIND_LABELS.expense },
-                  { value: "income", label: KIND_LABELS.income },
+                  { value: "all", label: kindLabels.all },
+                  { value: "expense", label: kindLabels.expense },
+                  { value: "income", label: kindLabels.income },
                 ]}
               />
             </View>
@@ -290,11 +313,13 @@ export default function ReportsScreen() {
               style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
             >
               <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>
-                ESTADO DE CUENTA · {activePeriodLabel.toUpperCase()}
+                {isEn ? "ACCOUNT STATEMENT" : "ESTADO DE CUENTA"} · {activePeriodLabel.toUpperCase()}
               </Text>
 
               <View style={styles.statRow}>
-                <Text style={[styles.statName, { color: palette.textMuted }]}>Ingresos</Text>
+                <Text style={[styles.statName, { color: palette.textMuted }]}>
+                  {t("summary.incomes")}
+                </Text>
                 <Text
                   style={[styles.statVal, { color: palette.income, fontFamily: monoFontFamily }]}
                 >
@@ -302,7 +327,9 @@ export default function ReportsScreen() {
                 </Text>
               </View>
               <View style={styles.statRow}>
-                <Text style={[styles.statName, { color: palette.textMuted }]}>Gastos</Text>
+                <Text style={[styles.statName, { color: palette.textMuted }]}>
+                  {t("summary.expenses")}
+                </Text>
                 <Text
                   style={[styles.statVal, { color: palette.expense, fontFamily: monoFontFamily }]}
                 >
@@ -311,7 +338,9 @@ export default function ReportsScreen() {
               </View>
               <View style={[styles.divider, { backgroundColor: palette.border }]} />
               <View style={styles.statRow}>
-                <Text style={[styles.statBold, { color: palette.text }]}>Balance Neto</Text>
+                <Text style={[styles.statBold, { color: palette.text }]}>
+                  {t("summary.balance")}
+                </Text>
                 <Text
                   style={[
                     styles.statBoldVal,
@@ -327,7 +356,7 @@ export default function ReportsScreen() {
 
               <View style={styles.exportRow}>
                 <AppButton
-                  label="Abrir PDF"
+                  label={t("reports.exportPdf")}
                   variant="primary"
                   size="sm"
                   loading={exporting === "pdf"}
@@ -353,11 +382,13 @@ export default function ReportsScreen() {
               style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
             >
               <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>
-                VISTA PREVIA ({rows.length} MOVIMIENTOS)
+                {isEn
+                  ? `PREVIEW (${rows.length} TRANSACTIONS)`
+                  : `VISTA PREVIA (${rows.length} MOVIMIENTOS)`}
               </Text>
               {rows.length === 0 ? (
                 <Text style={[styles.emptyText, { color: palette.textMuted }]}>
-                  No hay movimientos para exportar en este período.
+                  {t("reports.empty")}
                 </Text>
               ) : (
                 rows.slice(0, 20).map((r) => {
@@ -372,7 +403,8 @@ export default function ReportsScreen() {
                           {r.description}
                         </Text>
                         <Text style={[styles.rowMeta, { color: palette.textMuted }]}>
-                          {r.category} · {formatDateDDMMYYYY(r.date)}
+                          {translateCategoryLabel(r.category, language)} ·{" "}
+                          {formatDateDDMMYYYY(r.date)}
                         </Text>
                       </View>
                       <Text
@@ -393,7 +425,9 @@ export default function ReportsScreen() {
               )}
               {rows.length > 20 ? (
                 <Text style={[styles.moreHint, { color: palette.textMuted }]}>
-                  + {rows.length - 20} movimientos más incluidos al exportar el archivo.
+                  {isEn
+                    ? `+ ${rows.length - 20} more transactions included when exporting.`
+                    : `+ ${rows.length - 20} movimientos más incluidos al exportar el archivo.`}
                 </Text>
               ) : null}
             </View>

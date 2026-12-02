@@ -78,7 +78,8 @@ export function getOnboardingStorageKey(userId: string): string {
 }
 
 export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
-  const { palette, isDark } = useApp();
+  const { palette, isDark, language, t } = useApp();
+  const isEn = language === "en";
   const { permissions } = useAuth();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -104,13 +105,15 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         route: "/(tabs)" as Href,
         targetId: "summary-balance",
         targetRadius: 22,
-        sectionLabel: "RESUMEN · BALANCE",
-        title: "Tu balance y accesos rápidos",
-        description:
-          "Esta tarjeta remarcada muestra tu saldo real (ingresos menos gastos), tu porcentaje de ahorro y accesos rápidos para agregar un gasto o ingreso.",
-        whyTitle: "Gráfico de barras interactivo",
-        whyBody:
-          "Debajo verás tu flujo de los últimos 6 meses: toca cualquier mes para ver sus ingresos, gastos y balance exacto.",
+        sectionLabel: isEn ? "SUMMARY · BALANCE" : "RESUMEN · BALANCE",
+        title: isEn ? "Your balance & quick actions" : "Tu balance y accesos rápidos",
+        description: isEn
+          ? "This highlighted card shows your real net balance (income minus expenses), savings rate, and quick shortcuts to add an expense or income."
+          : "Esta tarjeta remarcada muestra tu saldo real (ingresos menos gastos), tu porcentaje de ahorro y accesos rápidos para agregar un gasto o ingreso.",
+        whyTitle: isEn ? "Interactive bar chart" : "Gráfico de barras interactivo",
+        whyBody: isEn
+          ? "Below you will see your cashflow for the selected period: tap any bar to inspect exact income, expenses, and net balance."
+          : "Debajo verás tu flujo de los últimos 6 meses: toca cualquier mes para ver sus ingresos, gastos y balance exacto.",
         accent: "#3B82F6",
         accentSoft: "rgba(59, 130, 246, 0.16)",
         Icon: LayoutDashboard,
@@ -120,13 +123,15 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         route: "/(tabs)" as Href,
         targetId: "summary-reports",
         targetRadius: 18,
-        sectionLabel: "RESUMEN · REPORTES",
-        title: "Estados de cuenta en PDF y Excel",
-        description:
-          "Desde este botón entras directo a Reportes para generar tu Estado de Cuenta oficial con resumen, detalle de movimientos y metas.",
-        whyTitle: "Ábrelo en tu visor favorito",
-        whyBody:
-          "Filtra por período o rango personalizado y abre el PDF en Adobe, Drive u otra app, o exporta CSV listo para Excel.",
+        sectionLabel: isEn ? "SUMMARY · REPORTS" : "RESUMEN · REPORTES",
+        title: isEn ? "Account statements in PDF & Excel" : "Estados de cuenta en PDF y Excel",
+        description: isEn
+          ? "Tap here to open Reports and generate your official Account Statement with totals, detailed transactions, and goals."
+          : "Desde este botón entras directo a Reportes para generar tu Estado de Cuenta oficial con resumen, detalle de movimientos y metas.",
+        whyTitle: isEn ? "Open in your favorite viewer" : "Ábrelo en tu visor favorito",
+        whyBody: isEn
+          ? "Filter by period or custom range and open the PDF in Adobe, Drive or another viewer, or export CSV ready for Excel."
+          : "Filtra por período o rango personalizado y abre el PDF en Adobe, Drive u otra app, o exporta CSV listo para Excel.",
         accent: "#06B6D4",
         accentSoft: "rgba(6, 182, 212, 0.16)",
         Icon: FileText,
@@ -136,13 +141,15 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         route: "/(tabs)/expenses" as Href,
         targetId: "expense-add-btn",
         targetRadius: 999,
-        sectionLabel: "GASTOS · REGISTRAR",
-        title: "Botón para anotar gastos diarios",
-        description:
-          "Toca este botón arriba a la derecha cada vez que hagas un gasto. En el siguiente paso abriremos el formulario para ver cada campo.",
-        whyTitle: "Búsqueda y rango de fechas",
-        whyBody:
-          "En esta pantalla también puedes buscar gastos por nombre o filtrar por un rango personalizado Desde / Hasta.",
+        sectionLabel: isEn ? "EXPENSES · ADD" : "GASTOS · REGISTRAR",
+        title: isEn ? "Button to record daily expenses" : "Botón para anotar gastos diarios",
+        description: isEn
+          ? "Tap this top-right button whenever you spend money. Next we will open the form so you can see every field."
+          : "Toca este botón arriba a la derecha cada vez que hagas un gasto. En el siguiente paso abriremos el formulario para ver cada campo.",
+        whyTitle: isEn ? "Search & custom date range" : "Búsqueda y rango de fechas",
+        whyBody: isEn
+          ? "You can also search expenses by name or filter by a custom From / To date range."
+          : "En esta pantalla también puedes buscar gastos por nombre o filtrar por un rango personalizado Desde / Hasta.",
         accent: "#F43F5E",
         accentSoft: "rgba(244, 63, 94, 0.16)",
         Icon: Plus,
@@ -151,8 +158,8 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         key: "expense-form",
         route: "/(tabs)/expenses" as Href,
         isModalStep: true,
-        sectionLabel: "FORMULARIO DE GASTO",
-        title: "Cómo llenar un gasto",
+        sectionLabel: isEn ? "EXPENSE FORM" : "FORMULARIO DE GASTO",
+        title: isEn ? "How to fill out an expense" : "Cómo llenar un gasto",
         description: "",
         whyTitle: "",
         whyBody: "",
@@ -166,17 +173,21 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         targetId: "expense-tabs",
         targetRadius: 15,
         interactiveQuestion: {
-          yesLabel: "Sí, ver formulario",
-          noLabel: "No por ahora",
+          yesLabel: isEn ? "Yes, show form" : "Sí, ver formulario",
+          noLabel: isEn ? "Not now" : "No por ahora",
           skipTargetKey: "income-add",
         },
-        sectionLabel: "GASTOS · FIJOS",
-        title: "Ya entramos a Gastos Fijos",
-        description:
-          "Aquí viven tus pagos repetitivos (alquiler, internet, gimnasio, Netflix o préstamos) para que FinTrack los genere automáticamente en su fecha.",
-        whyTitle: "¿Tienes gastos fijos cada mes o quincena?",
-        whyBody:
-          "Si quieres, abrimos el formulario de Nuevo Fijo ahora mismo y te explico qué significa cada campo (frecuencia, día de cobro y auto-registro).",
+        sectionLabel: isEn ? "EXPENSES · FIXED" : "GASTOS · FIJOS",
+        title: isEn ? "We are now in Fixed Expenses" : "Ya entramos a Gastos Fijos",
+        description: isEn
+          ? "Your recurring bills live here (rent, internet, gym, Netflix or loans) so FinTrack generates them automatically on their due date."
+          : "Aquí viven tus pagos repetitivos (alquiler, internet, gimnasio, Netflix o préstamos) para que FinTrack los genere automáticamente en su fecha.",
+        whyTitle: isEn
+          ? "Do you have monthly or biweekly fixed bills?"
+          : "¿Tienes gastos fijos cada mes o quincena?",
+        whyBody: isEn
+          ? "If you'd like, we can open the New Fixed form right now and walk through each field (frequency, billing day, and auto-register)."
+          : "Si quieres, abrimos el formulario de Nuevo Fijo ahora mismo y te explico qué significa cada campo (frecuencia, día de cobro y auto-registro).",
         accent: "#8B5CF6",
         accentSoft: "rgba(139, 92, 246, 0.16)",
         Icon: Repeat,
@@ -185,8 +196,8 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         key: "expense-fixed-form",
         route: "/(tabs)/expenses" as Href,
         isModalStep: true,
-        sectionLabel: "FORMULARIO DE GASTO FIJO",
-        title: "Cómo programar un gasto fijo",
+        sectionLabel: isEn ? "FIXED EXPENSE FORM" : "FORMULARIO DE GASTO FIJO",
+        title: isEn ? "How to schedule a fixed expense" : "Cómo programar un gasto fijo",
         description: "",
         whyTitle: "",
         whyBody: "",
@@ -199,13 +210,15 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         route: "/(tabs)/incomes" as Href,
         targetId: "income-add-btn",
         targetRadius: 999,
-        sectionLabel: "INGRESOS · REGISTRAR",
-        title: "Entradas de dinero y salario fijo",
-        description:
-          "Con este botón registras salarios, proyectos freelance o ventas. Justo debajo tienes también la pestaña Fijos para automatizar tu pago quincenal o mensual.",
-        whyTitle: "Todo suma a tu balance",
-        whyBody:
-          "Al programar tu salario en Fijos (15 y fin de mes, cada 15 días o mensual), FinTrack lo agrega solo al llegar la fecha.",
+        sectionLabel: isEn ? "INCOME · ADD" : "INGRESOS · REGISTRAR",
+        title: isEn ? "Money inflows & fixed salary" : "Entradas de dinero y salario fijo",
+        description: isEn
+          ? "Use this button to log salaries, freelance projects or sales. Right below is the Fixed tab to automate your biweekly or monthly pay."
+          : "Con este botón registras salarios, proyectos freelance o ventas. Justo debajo tienes también la pestaña Fijos para automatizar tu pago quincenal o mensual.",
+        whyTitle: isEn ? "Everything adds to your balance" : "Todo suma a tu balance",
+        whyBody: isEn
+          ? "When you schedule your salary under Fixed (15th & month-end, every 15 days, or monthly), FinTrack adds it automatically on payday."
+          : "Al programar tu salario en Fijos (15 y fin de mes, cada 15 días o mensual), FinTrack lo agrega solo al llegar la fecha.",
         accent: "#10B981",
         accentSoft: "rgba(16, 185, 129, 0.16)",
         Icon: ArrowDownLeft,
@@ -215,13 +228,17 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         route: "/(tabs)/goals" as Href,
         targetId: "goal-add-btn",
         targetRadius: 999,
-        sectionLabel: "METAS DE AHORRO",
-        title: "Define objetivos y aporta poco a poco",
-        description:
-          "Con este botón creas metas concretas (fondo de emergencia, viaje, equipo). En el siguiente paso abriremos el formulario de metas.",
-        whyTitle: "Aportes conectados",
-        whyBody:
-          "Cada aporte parcial actualiza tu barra de avance y queda registrado automáticamente en tus movimientos.",
+        sectionLabel: isEn ? "SAVINGS GOALS" : "METAS DE AHORRO",
+        title: isEn
+          ? "Set targets & contribute little by little"
+          : "Define objetivos y aporta poco a poco",
+        description: isEn
+          ? "Create concrete goals (emergency fund, trip, new gear). Next we will open the goal creation form."
+          : "Con este botón creas metas concretas (fondo de emergencia, viaje, equipo). En el siguiente paso abriremos el formulario de metas.",
+        whyTitle: isEn ? "Connected contributions" : "Aportes conectados",
+        whyBody: isEn
+          ? "Every partial contribution updates your progress bar and can be logged automatically in your transactions."
+          : "Cada aporte parcial actualiza tu barra de avance y queda registrado automáticamente en tus movimientos.",
         accent: "#F59E0B",
         accentSoft: "rgba(245, 158, 11, 0.16)",
         Icon: Target,
@@ -230,8 +247,8 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         key: "goal-form",
         route: "/(tabs)/goals" as Href,
         isModalStep: true,
-        sectionLabel: "FORMULARIO DE META",
-        title: "Cómo crear una meta",
+        sectionLabel: isEn ? "GOAL FORM" : "FORMULARIO DE META",
+        title: isEn ? "How to create a goal" : "Cómo crear una meta",
         description: "",
         whyTitle: "",
         whyBody: "",
@@ -244,13 +261,15 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         route: "/(tabs)/account" as Href,
         targetId: "account-categories",
         targetRadius: 16,
-        sectionLabel: "MÁS · CATEGORÍAS",
-        title: "Crea tus propias categorías",
-        description:
-          "En la pestaña Más encuentras todas tus herramientas. Toca esta fila para crear categorías personalizadas de gastos o ingresos eligiendo su color e ícono.",
-        whyTitle: "Siempre primero en tus listas",
-        whyBody:
-          "Tus categorías propias salen primero al registrar movimientos. Si borras una, sus registros anteriores pasan a Otros sin perder historial.",
+        sectionLabel: isEn ? "MORE · CATEGORIES" : "MÁS · CATEGORÍAS",
+        title: isEn ? "Create your own categories" : "Crea tus propias categorías",
+        description: isEn
+          ? "In the More tab you will find all your tools. Tap this row to create custom expense or income categories with your own color and icon."
+          : "En la pestaña Más encuentras todas tus herramientas. Toca esta fila para crear categorías personalizadas de gastos o ingresos eligiendo su color e ícono.",
+        whyTitle: isEn ? "Always first in your lists" : "Siempre primero en tus listas",
+        whyBody: isEn
+          ? "Your custom categories appear first when recording transactions. Deleting one safely moves its history to Other."
+          : "Tus categorías propias salen primero al registrar movimientos. Si borras una, sus registros anteriores pasan a Otros sin perder historial.",
         accent: "#6366F1",
         accentSoft: "rgba(99, 102, 241, 0.16)",
         Icon: Tag,
@@ -261,20 +280,31 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         targetId: "more-sync-badge",
         targetRadius: 15,
         showSyncLegend: true,
-        sectionLabel: permissions.canAccessVault ? "MÁS · OFFLINE Y BÓVEDA" : "MÁS · MODO OFFLINE",
-        title: "Estado de conexión y sincronización",
-        description:
-          "El ícono remarcado arriba a la izquierda te muestra siempre si estás en línea o trabajando sin internet. Toca ese ícono en cualquier pantalla para sincronizar al instante.",
-        whyTitle: "Qué significa cada ícono de nube",
+        sectionLabel: permissions.canAccessVault
+          ? isEn
+            ? "MORE · OFFLINE & VAULT"
+            : "MÁS · OFFLINE Y BÓVEDA"
+          : isEn
+            ? "MORE · OFFLINE MODE"
+            : "MÁS · MODO OFFLINE",
+        title: isEn ? "Connection & sync status" : "Estado de conexión y sincronización",
+        description: isEn
+          ? "The highlighted icon at the top-left always shows whether you are online or working offline. Tap it on any screen to sync instantly."
+          : "El ícono remarcado arriba a la izquierda te muestra siempre si estás en línea o trabajando sin internet. Toca ese ícono en cualquier pantalla para sincronizar al instante.",
+        whyTitle: isEn ? "What each cloud icon means" : "Qué significa cada ícono de nube",
         whyBody: permissions.canAccessVault
-          ? "Además en Más cambias tu moneda, tema y entras a tu Bóveda cifrada con PIN y huella."
-          : "Además en Más cambias tu moneda principal, tema y puedes repetir este tutorial cuando quieras.",
+          ? isEn
+            ? "In More you can also customize currency, theme, language, and open your PIN & biometric encrypted Vault."
+            : "Además en Más cambias tu moneda, tema, idioma y entras a tu Bóveda cifrada con PIN y huella."
+          : isEn
+            ? "In More you can also customize currency, theme, language, and replay this walkthrough anytime."
+            : "Además en Más cambias tu moneda principal, tema, idioma y puedes repetir este tutorial cuando quieras.",
         accent: "#10B981",
         accentSoft: "rgba(16, 185, 129, 0.16)",
         Icon: permissions.canAccessVault ? ShieldCheck : Cloud,
       },
     ],
-    [permissions.canAccessVault]
+    [permissions.canAccessVault, isEn]
   );
 
   const triggerHaptic = useCallback(() => {
@@ -500,7 +530,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
               hitSlop={10}
               style={({ pressed }) => [styles.skipBtn, { opacity: pressed ? 0.65 : 1 }]}
             >
-              <Text style={[styles.skipText, { color: palette.textMuted }]}>Saltar</Text>
+              <Text style={[styles.skipText, { color: palette.textMuted }]}>{t("common.skip")}</Text>
               <X size={15} color={palette.textMuted} />
             </Pressable>
           </View>
@@ -539,8 +569,12 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
                       <Cloud size={11} color="#FFFFFF" strokeWidth={2.6} />
                     </View>
                     <Text style={[styles.syncLegendText, { color: palette.text }]}>
-                      <Text style={styles.syncLegendBold}>En línea: </Text>
-                      Conectado y todo sincronizado.
+                      <Text style={styles.syncLegendBold}>
+                        {isEn ? "Online: " : "En línea: "}
+                      </Text>
+                      {isEn
+                        ? "Connected and fully synced."
+                        : "Conectado y todo sincronizado."}
                     </Text>
                   </View>
                   <View style={styles.syncLegendRow}>
@@ -548,8 +582,12 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
                       <CloudOff size={11} color="#090D16" strokeWidth={2.6} />
                     </View>
                     <Text style={[styles.syncLegendText, { color: palette.text }]}>
-                      <Text style={styles.syncLegendBold}>Sin conexión / pendientes: </Text>
-                      Guarda local y reintenta cada 5 s.
+                      <Text style={styles.syncLegendBold}>
+                        {isEn ? "Offline / pending: " : "Sin conexión / pendientes: "}
+                      </Text>
+                      {isEn
+                        ? "Saves locally and retries every 5s."
+                        : "Guarda local y reintenta cada 5 s."}
                     </Text>
                   </View>
                   <View style={styles.syncLegendRow}>
@@ -557,8 +595,12 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
                       <RefreshCw size={11} color="#FFFFFF" strokeWidth={2.6} />
                     </View>
                     <Text style={[styles.syncLegendText, { color: palette.text }]}>
-                      <Text style={styles.syncLegendBold}>Sincronizando: </Text>
-                      Subiendo tus cambios automáticamente.
+                      <Text style={styles.syncLegendBold}>
+                        {isEn ? "Syncing: " : "Sincronizando: "}
+                      </Text>
+                      {isEn
+                        ? "Uploading your changes automatically."
+                        : "Subiendo tus cambios automáticamente."}
                     </Text>
                   </View>
                 </View>
@@ -637,7 +679,9 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
                   ]}
                 >
                   <ArrowLeft size={15} color={palette.text} />
-                  <Text style={[styles.secondaryBtnText, { color: palette.text }]}>Atrás</Text>
+                  <Text style={[styles.secondaryBtnText, { color: palette.text }]}>
+                    {t("common.back")}
+                  </Text>
                 </Pressable>
               ) : (
                 <View style={styles.spacer} />
@@ -654,7 +698,11 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
                 ]}
               >
                 <Text style={styles.primaryBtnText}>
-                  {isLast ? "Empezar a usar FinTrack" : "Siguiente"}
+                  {isLast
+                    ? isEn
+                      ? "Start using FinTrack"
+                      : "Empezar a usar FinTrack"
+                    : t("common.next")}
                 </Text>
                 {isLast ? (
                   <Check size={16} color="#FFFFFF" strokeWidth={2.6} />

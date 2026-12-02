@@ -34,6 +34,7 @@ import {
   parseCalendarDate,
   TimeFilterPreset,
 } from "@/lib/format";
+import { MONTHS_FULL, type AppLanguage } from "@/lib/i18n";
 import { BalanceHeroCard } from "@/components/fintrack/BalanceHeroCard";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { CashflowChart } from "@/components/fintrack/CashflowChart";
@@ -53,39 +54,25 @@ import {
 } from "@/components/fintrack/TransactionFormModal";
 import type { Category, Expense, Income } from "@/types";
 
-const MONTHS_ES = [
-  "ENERO",
-  "FEBRERO",
-  "MARZO",
-  "ABRIL",
-  "MAYO",
-  "JUNIO",
-  "JULIO",
-  "AGOSTO",
-  "SEPTIEMBRE",
-  "OCTUBRE",
-  "NOVIEMBRE",
-  "DICIEMBRE",
-];
-
-function getHeroPeriodTag(preset: TimeFilterPreset): string {
+function getHeroPeriodTag(preset: TimeFilterPreset, language: AppLanguage): string {
   const now = new Date();
+  const months = MONTHS_FULL[language];
   switch (preset) {
     case "this_month":
-      return MONTHS_ES[now.getMonth()];
+      return months[now.getMonth()].toUpperCase();
     case "last_month":
-      return MONTHS_ES[(now.getMonth() + 11) % 12];
+      return months[(now.getMonth() + 11) % 12].toUpperCase();
     case "last_7_days":
-      return "ÚLTIMOS 7 DÍAS";
+      return language === "en" ? "LAST 7 DAYS" : "ÚLTIMOS 7 DÍAS";
     case "this_year":
       return String(now.getFullYear());
     case "all":
-      return "HISTORIAL";
+      return language === "en" ? "ALL TIME" : "HISTORIAL";
   }
 }
 
 export default function DashboardScreen() {
-  const { palette, isDark, currency, dataVersion, notifyDataChanged } = useApp();
+  const { palette, isDark, currency, dataVersion, notifyDataChanged, language, t } = useApp();
   const { user } = useAuth();
   const { isOffline, isSyncing, pendingCount } = useSync();
   const router = useRouter();
@@ -234,8 +221,8 @@ export default function DashboardScreen() {
     <LinearGradient colors={palette.backgroundGradient} style={styles.flex}>
       <SafeAreaView style={styles.flex} edges={["top"]}>
         <BrandScreenHeader
-          title="Resumen"
-          subtitle={`FINTRACK · ${getHeroPeriodTag(preset)}`}
+          title={t("summary.title")}
+          subtitle={`FINTRACK · ${getHeroPeriodTag(preset, language)}`}
           showSyncBadge={false}
           rightSlot={
             <Pressable
@@ -314,7 +301,9 @@ export default function DashboardScreen() {
                       <View style={[styles.metricIconDot, { backgroundColor: palette.incomeSoft }]}>
                         <ArrowDownLeft size={12} color={palette.income} strokeWidth={2.5} />
                       </View>
-                      <Text style={[styles.metricLabel, { color: palette.textMuted }]}>Ingresos</Text>
+                      <Text style={[styles.metricLabel, { color: palette.textMuted }]}>
+                        {t("summary.incomes")}
+                      </Text>
                     </View>
                     <View style={[styles.metricCountPill, { backgroundColor: palette.inputBg }]}>
                       <Text style={[styles.metricCount, { color: palette.textMuted }]}>
@@ -344,7 +333,9 @@ export default function DashboardScreen() {
                       >
                         <ArrowUpRight size={12} color={palette.expense} strokeWidth={2.5} />
                       </View>
-                      <Text style={[styles.metricLabel, { color: palette.textMuted }]}>Gastos</Text>
+                      <Text style={[styles.metricLabel, { color: palette.textMuted }]}>
+                        {t("summary.expenses")}
+                      </Text>
                     </View>
                     <View style={[styles.metricCountPill, { backgroundColor: palette.inputBg }]}>
                       <Text style={[styles.metricCount, { color: palette.textMuted }]}>
@@ -384,10 +375,10 @@ export default function DashboardScreen() {
                   </View>
                   <View style={styles.flex}>
                     <Text style={[styles.reportTitle, { color: palette.text }]}>
-                      Reportes y Estado de Cuenta
+                      {t("summary.reportsTitle")}
                     </Text>
                     <Text style={[styles.reportSub, { color: palette.textMuted }]}>
-                      Abrir PDF oficial o exportar CSV
+                      {t("summary.reportsSub")}
                     </Text>
                   </View>
                   <ChevronRight size={18} color={palette.textMuted} />

@@ -1,5 +1,6 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
+import { useApp } from "@/contexts/AppContext";
 import { DatePickerField } from "@/components/fintrack/DatePickerField";
 
 interface DateRangeSelectorProps {
@@ -19,11 +20,12 @@ export function DateRangeSelector({
   onChangeFrom,
   onChangeTo,
 }: DateRangeSelectorProps) {
+  const { t } = useApp();
   return (
     <View style={styles.row}>
       <DatePickerField
         compact
-        label="DESDE"
+        label={t("common.from")}
         value={from}
         onChange={(next) => {
           onChangeFrom(next);
@@ -32,7 +34,7 @@ export function DateRangeSelector({
       />
       <DatePickerField
         compact
-        label="HASTA"
+        label={t("common.to")}
         value={to}
         onChange={(next) => {
           onChangeTo(next);

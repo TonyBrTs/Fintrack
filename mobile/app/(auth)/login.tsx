@@ -43,7 +43,8 @@ function GoogleIcon({ size = 18 }: { size?: number }) {
 
 export default function LoginScreen() {
   const { signIn, signUp, signInWithGoogle, resetPassword } = useAuth();
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
+  const isEn = language === "en";
   const [mode, setMode] = useState<"login" | "register">("login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -70,12 +71,18 @@ export default function LoginScreen() {
     setInfoMsg(null);
 
     if (!email.trim() || !password) {
-      setErrorMsg("Ingresa tu correo y contraseña.");
+      setErrorMsg(
+        isEn ? "Enter your email and password." : "Ingresa tu correo y contraseña."
+      );
       return;
     }
 
     if (mode === "register" && password.length < 6) {
-      setErrorMsg("La contraseña debe tener al menos 6 caracteres.");
+      setErrorMsg(
+        isEn
+          ? "Password must be at least 6 characters."
+          : "La contraseña debe tener al menos 6 caracteres."
+      );
       return;
     }
 
@@ -89,7 +96,11 @@ export default function LoginScreen() {
         if (res.error) {
           setErrorMsg(res.error);
         } else {
-          setInfoMsg("Cuenta creada. Revisa tu correo si requiere confirmación o inicia sesión.");
+          setInfoMsg(
+            isEn
+              ? "Account created. Check your email if confirmation is required, or sign in."
+              : "Cuenta creada. Revisa tu correo si requiere confirmación o inicia sesión."
+          );
           setMode("login");
         }
       }
@@ -102,14 +113,23 @@ export default function LoginScreen() {
     setErrorMsg(null);
     setInfoMsg(null);
     if (!email.trim()) {
-      setErrorMsg("Escribe tu correo arriba para enviarte el enlace de recuperación.");
+      setErrorMsg(
+        isEn
+          ? "Enter your email above to receive the recovery link."
+          : "Escribe tu correo arriba para enviarte el enlace de recuperación."
+      );
       return;
     }
     setSubmitting(true);
     try {
       const res = await resetPassword(email);
       if (res.error) setErrorMsg(res.error);
-      else setInfoMsg("Te enviamos un enlace para restablecer tu contraseña.");
+      else
+        setInfoMsg(
+          isEn
+            ? "We sent you a link to reset your password."
+            : "Te enviamos un enlace para restablecer tu contraseña."
+        );
     } finally {
       setSubmitting(false);
     }
@@ -136,7 +156,7 @@ export default function LoginScreen() {
               </View>
             <Text style={[styles.brandTitle, { color: palette.text }]}>FinTrack</Text>
             <Text style={[styles.brandSubtitle, { color: palette.textMuted }]}>
-              Control financiero y patrimonial personal
+              {t("auth.subtitle")}
             </Text>
           </View>
 
@@ -166,7 +186,7 @@ export default function LoginScreen() {
                     { color: mode === "login" ? palette.primaryText : palette.textMuted },
                   ]}
                 >
-                  Iniciar sesión
+                  {t("auth.signIn")}
                 </Text>
               </Pressable>
               <Pressable
@@ -185,14 +205,16 @@ export default function LoginScreen() {
                     { color: mode === "register" ? palette.primaryText : palette.textMuted },
                   ]}
                 >
-                  Crear cuenta
+                  {t("auth.signUp")}
                 </Text>
               </Pressable>
             </View>
 
             {mode === "register" && (
               <View style={styles.fieldGroup}>
-                <Text style={[styles.label, { color: palette.textMuted }]}>NOMBRE COMPLETO</Text>
+                <Text style={[styles.label, { color: palette.textMuted }]}>
+                  {t("auth.fullName").toUpperCase()}
+                </Text>
                 <View
                   style={[
                     styles.inputRow,
@@ -203,7 +225,7 @@ export default function LoginScreen() {
                   <TextInput
                     value={fullName}
                     onChangeText={setFullName}
-                    placeholder="Tu nombre"
+                    placeholder={isEn ? "Your name" : "Tu nombre"}
                     placeholderTextColor={palette.textMuted}
                     style={[styles.input, { color: palette.text }]}
                     autoCapitalize="words"
@@ -213,7 +235,9 @@ export default function LoginScreen() {
             )}
 
             <View style={styles.fieldGroup}>
-              <Text style={[styles.label, { color: palette.textMuted }]}>CORREO ELECTRÓNICO</Text>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                {t("auth.email").toUpperCase()}
+              </Text>
               <View
                 style={[
                   styles.inputRow,
@@ -224,7 +248,7 @@ export default function LoginScreen() {
                 <TextInput
                   value={email}
                   onChangeText={setEmail}
-                  placeholder="nombre@correo.com"
+                  placeholder={isEn ? "name@email.com" : "nombre@correo.com"}
                   placeholderTextColor={palette.textMuted}
                   style={[styles.input, { color: palette.text }]}
                   keyboardType="email-address"
@@ -235,7 +259,9 @@ export default function LoginScreen() {
             </View>
 
             <View style={styles.fieldGroup}>
-              <Text style={[styles.label, { color: palette.textMuted }]}>CONTRASEÑA</Text>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                {t("auth.password").toUpperCase()}
+              </Text>
               <View
                 style={[
                   styles.inputRow,
@@ -271,7 +297,15 @@ export default function LoginScreen() {
             )}
 
             <AppButton
-              label={mode === "login" ? "Entrar a FinTrack" : "Registrar cuenta"}
+              label={
+                mode === "login"
+                  ? isEn
+                    ? "Sign in to FinTrack"
+                    : "Entrar a FinTrack"
+                  : isEn
+                    ? "Create account"
+                    : "Registrar cuenta"
+              }
               variant="primary"
               loading={submitting}
               disabled={googleLoading}
@@ -281,7 +315,9 @@ export default function LoginScreen() {
 
             <View style={styles.dividerRow}>
               <View style={[styles.dividerLine, { backgroundColor: palette.border }]} />
-              <Text style={[styles.dividerText, { color: palette.textMuted }]}>o continúa con</Text>
+              <Text style={[styles.dividerText, { color: palette.textMuted }]}>
+                {isEn ? "or continue with" : "o continúa con"}
+              </Text>
               <View style={[styles.dividerLine, { backgroundColor: palette.border }]} />
             </View>
 
@@ -303,7 +339,7 @@ export default function LoginScreen() {
                 <>
                   <GoogleIcon size={18} />
                   <Text style={[styles.googleText, { color: palette.text }]}>
-                    Continuar con Google
+                    {t("auth.continueGoogle")}
                   </Text>
                 </>
               )}
@@ -316,7 +352,7 @@ export default function LoginScreen() {
                 style={styles.forgotBtn}
               >
                 <Text style={[styles.forgotText, { color: palette.textMuted }]}>
-                  ¿Olvidaste tu contraseña?
+                  {t("auth.forgot")}
                 </Text>
               </Pressable>
             ) : null}

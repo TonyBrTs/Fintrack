@@ -24,7 +24,8 @@ import { TourTarget, subscribeTourStep } from "@/components/fintrack/TourTarget"
 import type { Goal } from "@/types";
 
 export default function GoalsScreen() {
-  const { palette, currency, dataVersion, notifyDataChanged } = useApp();
+  const { palette, currency, dataVersion, notifyDataChanged, language, t } = useApp();
+  const isEn = language === "en";
   const [goals, setGoals] = useState<Goal[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -91,12 +92,12 @@ export default function GoalsScreen() {
     <LinearGradient colors={palette.backgroundGradient} style={styles.safe}>
       <SafeAreaView style={styles.safe} edges={["top"]}>
       <BrandScreenHeader
-        title="Metas"
-        subtitle="OBJETIVOS DE AHORRO"
+        title={t("goals.title")}
+        subtitle={t("goals.subtitle")}
         rightSlot={
           <TourTarget id="goal-add-btn">
             <HeaderActionButton
-              label="Nueva meta"
+              label={t("goals.newGoal")}
               tone="primary"
               onPress={() => {
                 setEditingGoal(null);
@@ -117,7 +118,7 @@ export default function GoalsScreen() {
           <View style={styles.summaryTop}>
             <View>
               <Text style={[styles.summaryLabel, { color: palette.textMuted }]}>
-                TOTAL AHORRADO EN METAS
+                {t("goals.totalSaved")}
               </Text>
               <Text
                 style={[
@@ -145,8 +146,15 @@ export default function GoalsScreen() {
             />
           </View>
           <Text style={[styles.summarySub, { color: palette.textMuted }]}>
-            Objetivo global: {formatCurrency(summary.totalTarget, currency)} · {goals.length}{" "}
-            {goals.length === 1 ? "meta" : "metas"}
+            {t("goals.globalTarget")}: {formatCurrency(summary.totalTarget, currency)} ·{" "}
+            {goals.length}{" "}
+            {goals.length === 1
+              ? isEn
+                ? "goal"
+                : "meta"
+              : isEn
+                ? "goals"
+                : "metas"}
           </Text>
         </View>
       </View>
@@ -170,7 +178,7 @@ export default function GoalsScreen() {
           }
           ListEmptyComponent={
             <Text style={[styles.emptyText, { color: palette.textMuted }]}>
-              Aún no tienes metas de ahorro. Crea tu primera meta arriba.
+              {t("goals.empty")}
             </Text>
           }
           renderItem={({ item }) => {
@@ -178,7 +186,7 @@ export default function GoalsScreen() {
             const target = Math.max(1, Number(item.target_amount || 1));
             const pct = Math.min(100, Math.round((current / target) * 100));
             const completed = current >= item.target_amount;
-            const due = formatDueDateLabel(item.deadline);
+            const due = formatDueDateLabel(item.deadline, language);
 
             return (
               <Pressable
@@ -213,7 +221,7 @@ export default function GoalsScreen() {
                       {item.name}
                     </Text>
                     <Text style={[styles.goalCat, { color: palette.textMuted }]}>
-                      {item.category || "Meta de ahorro"}
+                      {item.category || (isEn ? "Savings goal" : "Meta de ahorro")}
                     </Text>
                   </View>
                   <Text
@@ -253,7 +261,7 @@ export default function GoalsScreen() {
                       { color: palette.textMuted, fontFamily: monoFontFamily },
                     ]}
                   >
-                    de {formatCurrency(item.target_amount, currency)}
+                    {isEn ? "of" : "de"} {formatCurrency(item.target_amount, currency)}
                   </Text>
                 </View>
 
@@ -276,10 +284,14 @@ export default function GoalsScreen() {
                       style={[styles.contribBtn, { backgroundColor: palette.incomeSoft }]}
                     >
                       <Plus size={14} color={palette.income} />
-                      <Text style={[styles.contribText, { color: palette.income }]}>Aportar</Text>
+                      <Text style={[styles.contribText, { color: palette.income }]}>
+                        {t("goals.contribute")}
+                      </Text>
                     </Pressable>
                   ) : (
-                    <Text style={[styles.doneTag, { color: palette.income }]}>Completada</Text>
+                    <Text style={[styles.doneTag, { color: palette.income }]}>
+                      {t("goals.completed")}
+                    </Text>
                   )}
                 </View>
               </Pressable>

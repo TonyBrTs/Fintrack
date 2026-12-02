@@ -36,7 +36,8 @@ import type { VaultCard } from "@/types";
 
 export default function VaultScreen() {
   usePreventScreenCapture();
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
+  const isEn = language === "en";
   const { toast } = useFeedback();
   const {
     canUseVault,
@@ -78,12 +79,14 @@ export default function VaultScreen() {
   const handlePinSubmit = async () => {
     setErrorMsg(null);
     if (pin.length < 4) {
-      setErrorMsg("El PIN debe tener al menos 4 dígitos.");
+      setErrorMsg(
+        isEn ? "PIN must be at least 4 digits." : "El PIN debe tener al menos 4 dígitos."
+      );
       return;
     }
 
     if (!hasPin && pin !== confirmPin) {
-      setErrorMsg("Los PIN no coinciden.");
+      setErrorMsg(isEn ? "PINs do not match." : "Los PIN no coinciden.");
       return;
     }
 
@@ -91,7 +94,7 @@ export default function VaultScreen() {
     try {
       const res = hasPin ? await unlockVault(pin) : await setupPin(pin);
       if (!res.ok) {
-        setErrorMsg(res.error || "PIN incorrecto.");
+        setErrorMsg(res.error || (isEn ? "Incorrect PIN." : "PIN incorrecto."));
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
       } else {
         setPin("");
@@ -134,24 +137,33 @@ export default function VaultScreen() {
   const handleChangePinSubmit = async () => {
     setPinChangeError(null);
     if (newPinInput.length < 4) {
-      setPinChangeError("El nuevo PIN debe tener al menos 4 dígitos.");
+      setPinChangeError(
+        isEn ? "New PIN must be at least 4 digits." : "El nuevo PIN debe tener al menos 4 dígitos."
+      );
       return;
     }
     if (newPinInput !== confirmNewPin) {
-      setPinChangeError("Los nuevos PIN no coinciden.");
+      setPinChangeError(isEn ? "New PINs do not match." : "Los nuevos PIN no coinciden.");
       return;
     }
     setChangingPin(true);
     try {
       const res = await changePin(oldPinInput, newPinInput);
       if (!res.ok) {
-        setPinChangeError(res.error || "No se pudo cambiar el PIN.");
+        setPinChangeError(
+          res.error || (isEn ? "Could not change PIN." : "No se pudo cambiar el PIN.")
+        );
       } else {
         setOldPinInput("");
         setNewPinInput("");
         setConfirmNewPin("");
         setPinModalVisible(false);
-        toast("PIN actualizado y tarjetas re-cifradas", "success");
+        toast(
+          isEn
+            ? "PIN updated and cards re-encrypted"
+            : "PIN actualizado y tarjetas re-cifradas",
+          "success"
+        );
       }
     } finally {
       setChangingPin(false);
@@ -168,7 +180,7 @@ export default function VaultScreen() {
           >
             <ArrowLeft size={20} color={palette.text} />
           </Pressable>
-          <Text style={[styles.title, { color: palette.text }]}>Bóveda</Text>
+          <Text style={[styles.title, { color: palette.text }]}>{t("vault.title")}</Text>
           {isUnlocked ? (
             <View style={styles.headerRight}>
               <Pressable
@@ -190,7 +202,7 @@ export default function VaultScreen() {
                 <Lock size={17} color={palette.text} />
               </Pressable>
               <AppButton
-                label="Nueva"
+                label={t("vault.newCard")}
                 variant="primary"
                 size="sm"
                 icon={<Plus size={16} color="#FFFFFF" strokeWidth={2.4} />}
@@ -208,9 +220,11 @@ export default function VaultScreen() {
         {!canUseVault ? (
           <View style={styles.centerBox}>
             <ShieldCheck size={40} color={palette.textMuted} />
-            <Text style={[styles.lockTitle, { color: palette.text }]}>Acceso restringido</Text>
+            <Text style={[styles.lockTitle, { color: palette.text }]}>
+              {t("vault.restricted")}
+            </Text>
             <Text style={[styles.lockSub, { color: palette.textMuted }]}>
-              La Bóveda financiera solo está disponible para la cuenta propietaria.
+              {t("vault.restrictedSub")}
             </Text>
           </View>
         ) : isLoading ? (
@@ -229,18 +243,16 @@ export default function VaultScreen() {
                 <ShieldCheck size={28} color={palette.income} />
               </View>
               <Text style={[styles.lockTitle, { color: palette.text }]}>
-                {hasPin ? "Desbloquear Bóveda" : "Configurar PIN de Bóveda"}
+                {hasPin ? t("vault.unlockTitle") : t("vault.setupTitle")}
               </Text>
               <Text style={[styles.lockSub, { color: palette.textMuted }]}>
-                {hasPin
-                  ? "Ingresa tu PIN para desbloquear tus tarjetas."
-                  : "Crea un PIN de 4 a 6 dígitos para proteger tus tarjetas."}
+                {hasPin ? t("vault.unlockSub") : t("vault.setupSub")}
               </Text>
 
               <TextInput
                 value={pin}
-                onChangeText={(t) => setPin(t.replace(/\D/g, "").slice(0, 6))}
-                placeholder="PIN (4-6 dígitos)"
+                onChangeText={(txt) => setPin(txt.replace(/\D/g, "").slice(0, 6))}
+                placeholder={isEn ? "PIN (4-6 digits)" : "PIN (4-6 dígitos)"}
                 placeholderTextColor={palette.textMuted}
                 keyboardType="number-pad"
                 secureTextEntry
@@ -258,8 +270,8 @@ export default function VaultScreen() {
               {!hasPin ? (
                 <TextInput
                   value={confirmPin}
-                  onChangeText={(t) => setConfirmPin(t.replace(/\D/g, "").slice(0, 6))}
-                  placeholder="Confirmar PIN"
+                  onChangeText={(txt) => setConfirmPin(txt.replace(/\D/g, "").slice(0, 6))}
+                  placeholder={isEn ? "Confirm PIN" : "Confirmar PIN"}
                   placeholderTextColor={palette.textMuted}
                   keyboardType="number-pad"
                   secureTextEntry
@@ -282,7 +294,7 @@ export default function VaultScreen() {
               ) : null}
 
               <AppButton
-                label={hasPin ? "Desbloquear" : "Guardar PIN"}
+                label={hasPin ? t("vault.unlockBtn") : t("vault.savePinBtn")}
                 variant="primary"
                 loading={submitting}
                 onPress={handlePinSubmit}
@@ -291,7 +303,7 @@ export default function VaultScreen() {
 
               {hasPin && biometricsAvailable && biometricsEnabled ? (
                 <AppButton
-                  label="Desbloquear con huella"
+                  label={t("vault.biometricBtn")}
                   variant="secondary"
                   disabled={submitting}
                   icon={<Fingerprint size={20} color={palette.income} />}
@@ -325,10 +337,12 @@ export default function VaultScreen() {
                     <Fingerprint size={18} color={palette.income} />
                     <View style={styles.flex}>
                       <Text style={[styles.bioTitle, { color: palette.text }]}>
-                        Desbloqueo con huella
+                        {isEn ? "Biometric unlock" : "Desbloqueo con huella"}
                       </Text>
                       <Text style={[styles.bioSub, { color: palette.textMuted }]}>
-                        Usa tu huella para entrar sin escribir el PIN
+                        {isEn
+                          ? "Use biometrics to unlock without entering your PIN"
+                          : "Usa tu huella para entrar sin escribir el PIN"}
                       </Text>
                     </View>
                   </View>
@@ -343,7 +357,9 @@ export default function VaultScreen() {
             }
             ListEmptyComponent={
               <Text style={[styles.emptyText, { color: palette.textMuted }]}>
-                No tienes tarjetas en tu bóveda aún. Toca "Nueva" para agregar una.
+                {isEn
+                  ? 'No cards in your vault yet. Tap "New" to add one.'
+                  : 'No tienes tarjetas en tu bóveda aún. Toca "Nueva" para agregar una.'}
               </Text>
             }
             renderItem={({ item }) => (
@@ -387,15 +403,17 @@ export default function VaultScreen() {
               ]}
             >
               <View style={styles.pinModalHeader}>
-                <Text style={[styles.lockTitle, { color: palette.text }]}>Cambiar PIN</Text>
+                <Text style={[styles.lockTitle, { color: palette.text }]}>
+                  {isEn ? "Change PIN" : "Cambiar PIN"}
+                </Text>
                 <Pressable onPress={() => setPinModalVisible(false)}>
                   <X size={20} color={palette.textMuted} />
                 </Pressable>
               </View>
               <TextInput
                 value={oldPinInput}
-                onChangeText={(t) => setOldPinInput(t.replace(/\D/g, "").slice(0, 6))}
-                placeholder="PIN actual"
+                onChangeText={(txt) => setOldPinInput(txt.replace(/\D/g, "").slice(0, 6))}
+                placeholder={isEn ? "Current PIN" : "PIN actual"}
                 placeholderTextColor={palette.textMuted}
                 keyboardType="number-pad"
                 secureTextEntry
@@ -407,8 +425,8 @@ export default function VaultScreen() {
               />
               <TextInput
                 value={newPinInput}
-                onChangeText={(t) => setNewPinInput(t.replace(/\D/g, "").slice(0, 6))}
-                placeholder="Nuevo PIN (4-6 dígitos)"
+                onChangeText={(txt) => setNewPinInput(txt.replace(/\D/g, "").slice(0, 6))}
+                placeholder={isEn ? "New PIN (4-6 digits)" : "Nuevo PIN (4-6 dígitos)"}
                 placeholderTextColor={palette.textMuted}
                 keyboardType="number-pad"
                 secureTextEntry
@@ -420,8 +438,8 @@ export default function VaultScreen() {
               />
               <TextInput
                 value={confirmNewPin}
-                onChangeText={(t) => setConfirmNewPin(t.replace(/\D/g, "").slice(0, 6))}
-                placeholder="Confirmar nuevo PIN"
+                onChangeText={(txt) => setConfirmNewPin(txt.replace(/\D/g, "").slice(0, 6))}
+                placeholder={isEn ? "Confirm new PIN" : "Confirmar nuevo PIN"}
                 placeholderTextColor={palette.textMuted}
                 keyboardType="number-pad"
                 secureTextEntry
@@ -447,7 +465,7 @@ export default function VaultScreen() {
                   <ActivityIndicator color={palette.primaryText} />
                 ) : (
                   <Text style={[styles.primaryBtnText, { color: palette.primaryText }]}>
-                    Actualizar y re-cifrar
+                    {isEn ? "Update & re-encrypt" : "Actualizar y re-cifrar"}
                   </Text>
                 )}
               </Pressable>

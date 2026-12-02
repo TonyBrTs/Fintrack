@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useColorScheme } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { darkPalette, FinTrackPalette, lightPalette } from "@/constants/theme";
+import { translate, type AppLanguage } from "@/lib/i18n";
 import { supabase } from "@/lib/supabase";
 
 export type ThemePreference = "system" | "light" | "dark";
@@ -11,6 +12,9 @@ interface AppContextValue {
   setCurrency: (code: string) => void;
   themePreference: ThemePreference;
   setThemePreference: (pref: ThemePreference) => void;
+  language: AppLanguage;
+  setLanguage: (lang: AppLanguage) => void;
+  t: (key: string, params?: Record<string, string | number>) => string;
   isDark: boolean;
   palette: FinTrackPalette;
   dataVersion: number;
@@ -22,6 +26,7 @@ interface AppContextValue {
 
 const STORAGE_CURRENCY_KEY = "fintrack_currency";
 const STORAGE_THEME_KEY = "fintrack_theme";
+const STORAGE_LANGUAGE_KEY = "fintrack_language";
 
 const AppContext = createContext<AppContextValue | undefined>(undefined);
 
@@ -29,6 +34,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [currency, setCurrencyState] = useState("CRC");
   const [themePreference, setThemePrefState] = useState<ThemePreference>("dark");
+  const [language, setLanguageState] = useState<AppLanguage>("es");
   const [dataVersion, setDataVersion] = useState(0);
   const [tutorialVisible, setTutorialVisible] = useState(false);
 
@@ -36,10 +42,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     Promise.all([
       AsyncStorage.getItem(STORAGE_CURRENCY_KEY),
       AsyncStorage.getItem(STORAGE_THEME_KEY),
-    ]).then(([savedCurrency, savedTheme]) => {
+      AsyncStorage.getItem(STORAGE_LANGUAGE_KEY),
+    ]).then(([savedCurrency, savedTheme, savedLang]) => {
       if (savedCurrency) setCurrencyState(savedCurrency);
       if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") {
         setThemePrefState(savedTheme);
+      }
+      if (savedLang === "es" || savedLang === "en") {
+        setLanguageState(savedLang);
       }
     });
 
@@ -47,6 +57,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!meta) return;
       const cloudCurrency = meta.preferred_currency;
       const cloudTheme = meta.preferred_theme;
+      const cloudLang = meta.preferred_language;
       if (typeof cloudCurrency === "string" && cloudCurrency.length === 3) {
         setCurrencyState(cloudCurrency.toUpperCase());
         AsyncStorage.setItem(STORAGE_CURRENCY_KEY, cloudCurrency.toUpperCase()).catch(() => {});
@@ -54,6 +65,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (cloudTheme === "light" || cloudTheme === "dark" || cloudTheme === "system") {
         setThemePrefState(cloudTheme);
         AsyncStorage.setItem(STORAGE_THEME_KEY, cloudTheme).catch(() => {});
+      }
+      if (cloudLang === "es" || cloudLang === "en") {
+        setLanguageState(cloudLang);
+        AsyncStorage.setItem(STORAGE_LANGUAGE_KEY, cloudLang).catch(() => {});
       }
     };
 
@@ -85,6 +100,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     supabase.auth.updateUser({ data: { preferred_theme: pref } }).catch(() => {});
   };
 
+  const setLanguage = (lang: AppLanguage) => {
+    setLanguageState(lang);
+    AsyncStorage.setItem(STORAGE_LANGUAGE_KEY, lang).catch(() => {});
+    supabase.auth.updateUser({ data: { preferred_language: lang } }).catch(() => {});
+  };
+
+  const t = useCallback(
+    (key: string, params?: Record<string, string | number>) => translate(language, key, params),
+    [language]
+  );
+
   const notifyDataChanged = () => setDataVersion((v) => v + 1);
   const openTutorial = () => setTutorialVisible(true);
   const closeTutorial = () => setTutorialVisible(false);
@@ -101,6 +127,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setCurrency,
         themePreference,
         setThemePreference,
+        language,
+        setLanguage,
+        t,
         isDark,
         palette,
         dataVersion,

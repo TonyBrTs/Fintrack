@@ -20,7 +20,7 @@ export function BrandScreenHeader({
   showSyncBadge = true,
   syncBadgeTourId,
 }: BrandScreenHeaderProps) {
-  const { palette, isDark } = useApp();
+  const { palette, isDark, t } = useApp();
   const { isOffline, isSyncing, pendingCount, syncNow } = useSync();
 
   const statusColor = isSyncing
@@ -30,11 +30,13 @@ export function BrandScreenHeader({
       : palette.income;
 
   const subtitleText = isSyncing
-    ? "SINCRONIZANDO..."
+    ? t("sync.syncing")
     : pendingCount > 0
-      ? `${pendingCount} ${pendingCount === 1 ? "CAMBIO PENDIENTE" : "CAMBIOS PENDIENTES"}`
+      ? pendingCount === 1
+        ? t("sync.pendingOne")
+        : t("sync.pendingMany", { count: pendingCount })
       : isOffline
-        ? "MODO SIN CONEXIÓN"
+        ? t("sync.offline")
         : subtitle;
 
   const brandButton = (

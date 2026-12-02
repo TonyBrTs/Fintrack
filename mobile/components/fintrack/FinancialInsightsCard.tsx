@@ -2,6 +2,7 @@ import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { ShieldCheck, Target, TrendingDown, TrendingUp } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
+import { translateCategoryLabel } from "@/lib/i18n";
 import type { Expense, Income } from "@/types";
 
 interface FinancialInsightsCardProps {
@@ -17,7 +18,8 @@ interface InsightRow {
 }
 
 export function FinancialInsightsCard({ expenses, incomes }: FinancialInsightsCardProps) {
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
+  const isEn = language === "en";
 
   const insights = useMemo<InsightRow[]>(() => {
     const totalExpenses = expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
@@ -28,14 +30,18 @@ export function FinancialInsightsCard({ expenses, incomes }: FinancialInsightsCa
         {
           id: "rule-50-30-20",
           tone: "neutral",
-          title: "Regla 50 / 30 / 20",
-          desc: "Destina 50% a necesidades, 30% a estilo de vida y al menos 20% a ahorro mensual.",
+          title: isEn ? "50 / 30 / 20 Rule" : "Regla 50 / 30 / 20",
+          desc: isEn
+            ? "Allocate 50% to needs, 30% to lifestyle, and at least 20% to monthly savings."
+            : "Destina 50% a necesidades, 30% a estilo de vida y al menos 20% a ahorro mensual.",
         },
         {
           id: "emergency",
           tone: "warning",
-          title: "Fondo de emergencia",
-          desc: "Construye un respaldo de 3 a 6 meses de gastos fijos para imprevistos.",
+          title: isEn ? "Emergency fund" : "Fondo de emergencia",
+          desc: isEn
+            ? "Build a 3 to 6 month cushion of essential expenses for unexpected events."
+            : "Construye un respaldo de 3 a 6 meses de gastos fijos para imprevistos.",
         },
       ];
     }
@@ -48,22 +54,32 @@ export function FinancialInsightsCard({ expenses, incomes }: FinancialInsightsCa
       list.push({
         id: "savings-high",
         tone: "income",
-        title: `Tasa de ahorro sólida (${savingsRate.toFixed(1)}%)`,
-        desc: "Superas el objetivo recomendado del 20% en este período.",
+        title: isEn
+          ? `Strong savings rate (${savingsRate.toFixed(1)}%)`
+          : `Tasa de ahorro sólida (${savingsRate.toFixed(1)}%)`,
+        desc: isEn
+          ? "You beat the recommended 20% savings target in this period."
+          : "Superas el objetivo recomendado del 20% en este período.",
       });
     } else if (savingsRate > 0) {
       list.push({
         id: "savings-mid",
         tone: "warning",
-        title: `Margen de ahorro: ${savingsRate.toFixed(1)}%`,
-        desc: "Estás en positivo; acercarte al 20% fortalecerá tus metas y liquidez.",
+        title: isEn
+          ? `Savings margin: ${savingsRate.toFixed(1)}%`
+          : `Margen de ahorro: ${savingsRate.toFixed(1)}%`,
+        desc: isEn
+          ? "You are positive; getting closer to 20% will strengthen your goals and liquidity."
+          : "Estás en positivo; acercarte al 20% fortalecerá tus metas y liquidez.",
       });
     } else {
       list.push({
         id: "savings-neg",
         tone: "expense",
-        title: "Gastos por encima de ingresos",
-        desc: "Revisa los rubros prescindibles de este período para recuperar balance positivo.",
+        title: isEn ? "Expenses exceed income" : "Gastos por encima de ingresos",
+        desc: isEn
+          ? "Review non-essential categories in this period to restore a positive balance."
+          : "Revisa los rubros prescindibles de este período para recuperar balance positivo.",
       });
     }
 
@@ -75,16 +91,21 @@ export function FinancialInsightsCard({ expenses, incomes }: FinancialInsightsCa
     const top = Array.from(byCategory.entries()).sort((a, b) => b[1] - a[1])[0];
     if (top && totalExpenses > 0) {
       const share = Math.round((top[1] / totalExpenses) * 100);
+      const topLabel = translateCategoryLabel(top[0], language);
       list.push({
         id: "top-cat",
         tone: share >= 45 ? "expense" : "neutral",
-        title: `Mayor impacto: ${top[0]} (${share}%)`,
-        desc: "Concentrar atención en tu categoría principal genera el mayor ahorro real.",
+        title: isEn
+          ? `Highest impact: ${topLabel} (${share}%)`
+          : `Mayor impacto: ${topLabel} (${share}%)`,
+        desc: isEn
+          ? "Focusing on your top spending category unlocks the biggest real savings."
+          : "Concentrar atención en tu categoría principal genera el mayor ahorro real.",
       });
     }
 
     return list;
-  }, [expenses, incomes]);
+  }, [expenses, incomes, isEn, language]);
 
   const getToneColors = (tone: InsightRow["tone"]) => {
     switch (tone) {
@@ -114,7 +135,9 @@ export function FinancialInsightsCard({ expenses, incomes }: FinancialInsightsCa
 
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: palette.text }]}>Análisis financiero</Text>
+      <Text style={[styles.sectionTitle, { color: palette.text }]}>
+        {t("summary.insightsTitle")}
+      </Text>
       <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
         {insights.map((item, idx) => {
           const { fg, bg } = getToneColors(item.tone);

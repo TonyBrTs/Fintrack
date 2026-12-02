@@ -25,7 +25,8 @@ interface ProfileModalProps {
 }
 
 export function ProfileModal({ visible, onClose }: ProfileModalProps) {
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
+  const isEn = language === "en";
   const { user, updateProfileName, updatePassword, signOutAllDevices } = useAuth();
   const { confirm, toast } = useFeedback();
   const insets = useSafeAreaInsets();
@@ -57,7 +58,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
   const handleSaveName = async () => {
     const trimmed = fullName.trim();
     if (!trimmed) {
-      toast("Escribe tu nombre para guardarlo.", "error");
+      toast(isEn ? "Enter your name to save." : "Escribe tu nombre para guardarlo.", "error");
       return;
     }
     setSavingName(true);
@@ -70,7 +71,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
       if (Platform.OS !== "web") {
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       }
-      toast("Nombre actualizado", "success");
+      toast(isEn ? "Name updated" : "Nombre actualizado", "success");
     } finally {
       setSavingName(false);
     }
@@ -78,11 +79,16 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
 
   const handleSavePassword = async () => {
     if (newPassword.length < 8) {
-      toast("La contraseña debe tener al menos 8 caracteres.", "error");
+      toast(
+        isEn
+          ? "Password must be at least 8 characters."
+          : "La contraseña debe tener al menos 8 caracteres.",
+        "error"
+      );
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast("Las contraseñas no coinciden.", "error");
+      toast(isEn ? "Passwords do not match." : "Las contraseñas no coinciden.", "error");
       return;
     }
     setSavingPassword(true);
@@ -98,7 +104,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
       setNewPassword("");
       setConfirmPassword("");
       setShowPasswordForm(false);
-      toast("Contraseña actualizada", "success");
+      toast(isEn ? "Password updated" : "Contraseña actualizada", "success");
     } finally {
       setSavingPassword(false);
     }
@@ -106,10 +112,11 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
 
   const handleGlobalSignOut = () => {
     confirm({
-      title: "Cerrar sesión global",
-      message:
-        "Se cerrará tu sesión en este teléfono y en cualquier otro dispositivo o navegador donde esté abierta.",
-      confirmLabel: "Cerrar en todos",
+      title: isEn ? "Global sign out" : "Cerrar sesión global",
+      message: isEn
+        ? "You will be signed out on this phone and any other device or browser where you are signed in."
+        : "Se cerrará tu sesión en este teléfono y en cualquier otro dispositivo o navegador donde esté abierta.",
+      confirmLabel: isEn ? "Sign out all" : "Cerrar en todos",
       destructive: true,
       onConfirm: async () => {
         const res = await signOutAllDevices();
@@ -139,7 +146,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
         </View>
 
         <View style={[styles.header, { borderBottomColor: palette.hairline }]}>
-          <Text style={[styles.title, { color: palette.text }]}>Perfil y Seguridad</Text>
+          <Text style={[styles.title, { color: palette.text }]}>{t("profile.title")}</Text>
           <Pressable
             onPress={onClose}
             style={[styles.closeBtn, { backgroundColor: palette.inputBg, borderColor: palette.border }]}
@@ -159,7 +166,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
             <UserAvatar user={user} size={56} />
             <View style={styles.identityMeta}>
               <Text style={[styles.identityName, { color: palette.text }]} numberOfLines={1}>
-                {currentName || user?.email || "Usuario"}
+                {currentName || user?.email || (isEn ? "User" : "Usuario")}
               </Text>
               <Text style={[styles.identityEmail, { color: palette.textMuted }]} numberOfLines={1}>
                 {user?.email}
@@ -168,12 +175,12 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
                 <View style={[styles.badge, { backgroundColor: palette.primarySoft }]}>
                   <Shield size={11} color={palette.accentBar} />
                   <Text style={[styles.badgeText, { color: palette.accentBar }]}>
-                    {isGoogleOnly ? "Conectado con Google" : "Correo y contraseña"}
+                    {isGoogleOnly ? t("profile.googleBadge") : t("profile.emailBadge")}
                   </Text>
                 </View>
                 {user?.created_at ? (
                   <Text style={[styles.sinceText, { color: palette.textMuted }]}>
-                    Desde {formatDateDDMMYYYY(user.created_at)}
+                    {t("profile.since")} {formatDateDDMMYYYY(user.created_at)}
                   </Text>
                 ) : null}
               </View>
@@ -182,9 +189,9 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
 
           {/* Edit Display Name */}
           <View style={styles.section}>
-            <Text style={[styles.label, { color: palette.textMuted }]}>NOMBRE VISIBLE</Text>
+            <Text style={[styles.label, { color: palette.textMuted }]}>{t("profile.nameLabel")}</Text>
             <Text style={[styles.hint, { color: palette.textMuted }]}>
-              Aparece en tu perfil y en el encabezado de tus Reportes PDF.
+              {t("profile.nameHint")}
             </Text>
             <View style={styles.inputRow}>
               <View style={[styles.inputIconWrap, { backgroundColor: palette.inputBg, borderColor: palette.border }]}>
@@ -192,7 +199,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
                 <TextInput
                   value={fullName}
                   onChangeText={setFullName}
-                  placeholder="Tu nombre completo"
+                  placeholder={t("profile.namePlaceholder")}
                   placeholderTextColor={palette.textMuted}
                   style={[styles.input, { color: palette.text }]}
                 />
@@ -219,11 +226,13 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
 
           {/* Password Section */}
           <View style={styles.section}>
-            <Text style={[styles.label, { color: palette.textMuted }]}>CONTRASEÑA</Text>
+            <Text style={[styles.label, { color: palette.textMuted }]}>
+              {t("profile.passwordLabel")}
+            </Text>
             {isGoogleOnly ? (
               <View style={[styles.infoBox, { backgroundColor: palette.inputBg, borderColor: palette.border }]}>
                 <Text style={[styles.infoText, { color: palette.textMuted }]}>
-                  Tu cuenta inicia sesión mediante Google. La contraseña y verificación en dos pasos se administran desde tu cuenta de Google.
+                  {t("profile.googlePasswordInfo")}
                 </Text>
               </View>
             ) : !showPasswordForm ? (
@@ -236,7 +245,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
               >
                 <KeyRound size={17} color={palette.accentBar} />
                 <Text style={[styles.actionRowText, { color: palette.text }]}>
-                  Cambiar contraseña
+                  {t("profile.changePassword")}
                 </Text>
               </Pressable>
             ) : (
@@ -244,7 +253,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
                 <TextInput
                   value={newPassword}
                   onChangeText={setNewPassword}
-                  placeholder="Nueva contraseña (mín. 8 caracteres)"
+                  placeholder={t("profile.newPassword")}
                   placeholderTextColor={palette.textMuted}
                   secureTextEntry
                   autoCapitalize="none"
@@ -257,7 +266,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
                 <TextInput
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
-                  placeholder="Confirmar nueva contraseña"
+                  placeholder={t("profile.confirmPassword")}
                   placeholderTextColor={palette.textMuted}
                   secureTextEntry
                   autoCapitalize="none"
@@ -276,7 +285,9 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
                     }}
                     style={[styles.cancelBtn, { borderColor: palette.border, backgroundColor: palette.inputBg }]}
                   >
-                    <Text style={[styles.cancelBtnText, { color: palette.text }]}>Cancelar</Text>
+                    <Text style={[styles.cancelBtnText, { color: palette.text }]}>
+                      {t("common.cancel")}
+                    </Text>
                   </Pressable>
                   <Pressable
                     onPress={handleSavePassword}
@@ -287,7 +298,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
                       <ActivityIndicator size="small" color={palette.primaryText} />
                     ) : (
                       <Text style={[styles.confirmPwdText, { color: palette.primaryText }]}>
-                        Actualizar contraseña
+                        {t("profile.updatePassword")}
                       </Text>
                     )}
                   </Pressable>
@@ -298,7 +309,9 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
 
           {/* Global Sign Out */}
           <View style={styles.section}>
-            <Text style={[styles.label, { color: palette.textMuted }]}>SESIONES ACTIVAS</Text>
+            <Text style={[styles.label, { color: palette.textMuted }]}>
+              {t("profile.sessionsLabel")}
+            </Text>
             <Pressable
               onPress={handleGlobalSignOut}
               style={[
@@ -308,7 +321,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
             >
               <LogOut size={16} color={palette.expense} />
               <Text style={[styles.globalLogoutText, { color: palette.expense }]}>
-                Cerrar sesión en todos los dispositivos
+                {t("profile.signOutAll")}
               </Text>
             </Pressable>
           </View>

@@ -31,6 +31,7 @@ import {
   parseCalendarDate,
   parseLiveNumber,
 } from "@/lib/format";
+import { translateCategoryLabel, translatePaymentLabel } from "@/lib/i18n";
 import { getCategoryHex, monoFontFamily } from "@/constants/theme";
 import {
   DEFAULT_EXPENSE_CATEGORIES,
@@ -79,7 +80,8 @@ export function TransactionFormModal({
   onSave,
   onDelete,
 }: TransactionFormModalProps) {
-  const { palette, isDark, currency } = useApp();
+  const { palette, isDark, currency, language, t } = useApp();
+  const isEn = language === "en";
   const insets = useSafeAreaInsets();
   const { confirm } = useFeedback();
   const isExpense = kind === "expense";
@@ -133,11 +135,15 @@ export function TransactionFormModal({
     setErrorMsg(null);
     const parsedAmount = parseLiveNumber(amountText);
     if (isNaN(parsedAmount) || parsedAmount <= 0) {
-      setErrorMsg("Ingresa un monto válido mayor a 0.");
+      setErrorMsg(
+        isEn ? "Enter a valid amount greater than 0." : "Ingresa un monto válido mayor a 0."
+      );
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr.trim())) {
-      setErrorMsg("Usa el formato de fecha AAAA-MM-DD.");
+      setErrorMsg(
+        isEn ? "Use the YYYY-MM-DD date format." : "Usa el formato de fecha AAAA-MM-DD."
+      );
       return;
     }
 
@@ -169,9 +175,15 @@ export function TransactionFormModal({
   const handleDeletePress = () => {
     if (!editingItem || !onDelete) return;
     confirm({
-      title: isExpense ? "Eliminar gasto" : "Eliminar ingreso",
-      message: "Esta acción no se puede deshacer.",
-      confirmLabel: "Eliminar",
+      title: isEn
+        ? isExpense
+          ? "Delete expense"
+          : "Delete income"
+        : isExpense
+          ? "Eliminar gasto"
+          : "Eliminar ingreso",
+      message: isEn ? "This action cannot be undone." : "Esta acción no se puede deshacer.",
+      confirmLabel: t("common.delete"),
       destructive: true,
       onConfirm: async () => {
         setSaving(true);
@@ -191,12 +203,20 @@ export function TransactionFormModal({
   };
 
   const title = editingItem
-    ? isExpense
-      ? "Editar gasto"
-      : "Editar ingreso"
-    : isExpense
-      ? "Registrar gasto"
-      : "Registrar ingreso";
+    ? isEn
+      ? isExpense
+        ? "Edit expense"
+        : "Edit income"
+      : isExpense
+        ? "Editar gasto"
+        : "Editar ingreso"
+    : isEn
+      ? isExpense
+        ? "Add expense"
+        : "Add income"
+      : isExpense
+        ? "Registrar gasto"
+        : "Registrar ingreso";
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
@@ -231,7 +251,13 @@ export function TransactionFormModal({
               <View>
                 <Text style={[styles.title, { color: palette.text }]}>{title}</Text>
                 <Text style={[styles.subtitle, { color: palette.textMuted }]}>
-                  {isExpense ? "Registra una salida en tu balance" : "Suma una entrada a tu balance"}
+                  {isEn
+                    ? isExpense
+                      ? "Record an outflow in your balance"
+                      : "Add an inflow to your balance"
+                    : isExpense
+                      ? "Registra una salida en tu balance"
+                      : "Suma una entrada a tu balance"}
                 </Text>
               </View>
             </View>
@@ -253,15 +279,24 @@ export function TransactionFormModal({
           <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
             {tourActive ? (
               <TourGuideBanner
-                badge="GUÍA · FORMULARIO DE GASTO"
-                title="Qué poner en cada campo"
+                badge={isEn ? "GUIDE · EXPENSE FORM" : "GUÍA · FORMULARIO DE GASTO"}
+                title={isEn ? "What to enter in each field" : "Qué poner en cada campo"}
                 accent="#F43F5E"
-                fields={[
-                  { label: "Monto", detail: "Escribe cuánto gastaste en tu moneda." },
-                  { label: "Descripción", detail: "Un nombre corto para identificarlo (ej. Supermercado, Café)." },
-                  { label: "Categoría", detail: "Agrupa el gasto para los gráficos; tus categorías propias salen primero." },
-                  { label: "Método de pago y Fecha", detail: "Elige efectivo/tarjeta y la fecha (incluye accesos rápidos Hoy y Ayer)." },
-                ]}
+                fields={
+                  isEn
+                    ? [
+                        { label: "Amount", detail: "Enter how much you spent in your currency." },
+                        { label: "Description", detail: "A short label to recognize it (e.g. Groceries, Coffee)." },
+                        { label: "Category", detail: "Groups spending for charts; custom categories appear first." },
+                        { label: "Payment & Date", detail: "Pick cash/card and the date (includes Today & Yesterday shortcuts)." },
+                      ]
+                    : [
+                        { label: "Monto", detail: "Escribe cuánto gastaste en tu moneda." },
+                        { label: "Descripción", detail: "Un nombre corto para identificarlo (ej. Supermercado, Café)." },
+                        { label: "Categoría", detail: "Agrupa el gasto para los gráficos; tus categorías propias salen primero." },
+                        { label: "Método de pago y Fecha", detail: "Elige efectivo/tarjeta y la fecha (incluye accesos rápidos Hoy y Ayer)." },
+                      ]
+                }
                 onPrev={triggerTourPrev}
                 onNext={triggerTourNext}
                 onClose={triggerTourFinish}
@@ -293,7 +328,7 @@ export function TransactionFormModal({
               ]}
             >
               <Text style={[styles.amountHeroLabel, { color: accent }]}>
-                MONTO · {editingItem?.currency || currency}
+                {isEn ? "AMOUNT" : "MONTO"} · {editingItem?.currency || currency}
               </Text>
               <View style={styles.amountHeroRow}>
                 <Text style={[styles.currencyPrefix, { color: accent, fontFamily: monoFontFamily }]}>
@@ -314,7 +349,9 @@ export function TransactionFormModal({
             </LinearGradient>
 
             <View style={styles.group}>
-              <Text style={[styles.label, { color: palette.textMuted }]}>DESCRIPCIÓN</Text>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                {isEn ? "DESCRIPTION" : "DESCRIPCIÓN"}
+              </Text>
               <View
                 style={[
                   styles.inputRow,
@@ -325,7 +362,15 @@ export function TransactionFormModal({
                 <TextInput
                   value={description}
                   onChangeText={setDescription}
-                  placeholder={isExpense ? "Ej. Supermercado, café..." : "Ej. Pago quincenal..."}
+                  placeholder={
+                    isEn
+                      ? isExpense
+                        ? "e.g. Groceries, coffee..."
+                        : "e.g. Biweekly paycheck..."
+                      : isExpense
+                        ? "Ej. Supermercado, café..."
+                        : "Ej. Pago quincenal..."
+                  }
                   placeholderTextColor={palette.textMuted}
                   style={[styles.textInput, { color: palette.text }]}
                 />
@@ -333,24 +378,35 @@ export function TransactionFormModal({
             </View>
 
             <SelectField
-              label={isExpense ? "CATEGORÍA" : "FUENTE DE INGRESO"}
+              label={
+                isEn
+                  ? isExpense
+                    ? "CATEGORY"
+                    : "INCOME SOURCE"
+                  : isExpense
+                    ? "CATEGORÍA"
+                    : "FUENTE DE INGRESO"
+              }
               value={categoryOrSource}
               onChange={setCategoryOrSource}
               options={optionNames.map((name) => ({
                 value: name,
-                label: name,
+                label: translateCategoryLabel(name, language),
                 color: getCategoryHex(name, categories),
               }))}
             />
 
             <SelectField
-              label="MÉTODO DE PAGO"
+              label={isEn ? "PAYMENT METHOD" : "MÉTODO DE PAGO"}
               value={paymentMethod}
               onChange={setPaymentMethod}
-              options={PAYMENT_METHODS.map((pm) => ({ value: pm, label: pm }))}
+              options={PAYMENT_METHODS.map((pm) => ({
+                value: pm,
+                label: translatePaymentLabel(pm, language),
+              }))}
             />
 
-            <DatePickerField label="FECHA" value={dateStr} onChange={setDateStr} />
+            <DatePickerField label={isEn ? "DATE" : "FECHA"} value={dateStr} onChange={setDateStr} />
 
             {errorMsg ? (
               <View style={[styles.errorBox, { backgroundColor: palette.expenseSoft }]}>
@@ -370,7 +426,19 @@ export function TransactionFormModal({
               ) : null}
 
               <AppButton
-                label={editingItem ? "Guardar cambios" : isExpense ? "Guardar gasto" : "Guardar ingreso"}
+                label={
+                  editingItem
+                    ? isEn
+                      ? "Save changes"
+                      : "Guardar cambios"
+                    : isEn
+                      ? isExpense
+                        ? "Save expense"
+                        : "Save income"
+                      : isExpense
+                        ? "Guardar gasto"
+                        : "Guardar ingreso"
+                }
                 variant={isExpense ? "danger" : "income"}
                 loading={saving}
                 onPress={handleSubmit}

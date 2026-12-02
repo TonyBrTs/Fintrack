@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { useApp } from "@/contexts/AppContext";
 import { monoFontFamily } from "@/constants/theme";
 import { CategoryAvatar } from "@/components/fintrack/CategoryAvatar";
+import { translateCategoryLabel } from "@/lib/i18n";
 import type { Category, Expense } from "@/types";
 
 interface CategoryBreakdownProps {
@@ -12,7 +13,7 @@ interface CategoryBreakdownProps {
 }
 
 export function CategoryBreakdown({ expenses, categories }: CategoryBreakdownProps) {
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
 
   const total = expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
@@ -30,7 +31,9 @@ export function CategoryBreakdown({ expenses, categories }: CategoryBreakdownPro
 
   return (
     <View style={styles.section}>
-      <Text style={[styles.sectionTitle, { color: palette.text }]}>Distribución</Text>
+      <Text style={[styles.sectionTitle, { color: palette.text }]}>
+        {t("summary.breakdownTitle")}
+      </Text>
       <View
         style={[
           styles.card,
@@ -39,7 +42,7 @@ export function CategoryBreakdown({ expenses, categories }: CategoryBreakdownPro
       >
         {rows.length === 0 ? (
           <Text style={[styles.empty, { color: palette.textMuted }]}>
-            Sin gastos registrados en este período.
+            {t("summary.breakdownEmpty")}
           </Text>
         ) : (
           rows.map(([cat, amount], index) => {
@@ -60,7 +63,7 @@ export function CategoryBreakdown({ expenses, categories }: CategoryBreakdownPro
                   <View style={styles.catLeft}>
                     <CategoryAvatar category={cat} categories={categories} size="sm" />
                     <Text style={[styles.catName, { color: palette.text }]} numberOfLines={1}>
-                      {cat}
+                      {translateCategoryLabel(cat, language)}
                     </Text>
                   </View>
                   <Text

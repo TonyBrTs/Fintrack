@@ -18,7 +18,7 @@ import {
 } from "@/components/fintrack/OnboardingModal";
 
 export default function TabsLayout() {
-  const { palette, tutorialVisible, openTutorial, closeTutorial } = useApp();
+  const { palette, t, tutorialVisible, openTutorial, closeTutorial } = useApp();
   const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const bottomPad = insets.bottom + 12;
@@ -70,35 +70,35 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: "Resumen",
+          title: t("tab.summary"),
           tabBarIcon: ({ color, size }) => <Wallet size={size - 2} color={color} strokeWidth={1.8} />,
         }}
       />
       <Tabs.Screen
         name="expenses"
         options={{
-          title: "Gastos",
+          title: t("tab.expenses"),
           tabBarIcon: ({ color, size }) => <ArrowUpRight size={size - 2} color={color} strokeWidth={1.8} />,
         }}
       />
       <Tabs.Screen
         name="incomes"
         options={{
-          title: "Ingresos",
+          title: t("tab.incomes"),
           tabBarIcon: ({ color, size }) => <ArrowDownLeft size={size - 2} color={color} strokeWidth={1.8} />,
         }}
       />
       <Tabs.Screen
         name="goals"
         options={{
-          title: "Metas",
+          title: t("tab.goals"),
           tabBarIcon: ({ color, size }) => <Target size={size - 2} color={color} strokeWidth={1.8} />,
         }}
       />
       <Tabs.Screen
         name="account"
         options={{
-          title: "Más",
+          title: t("tab.more"),
           tabBarIcon: ({ color, size }) => <LayoutGrid size={size - 2} color={color} strokeWidth={1.8} />,
         }}
       />

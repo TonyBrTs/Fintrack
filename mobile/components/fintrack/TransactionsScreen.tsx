@@ -28,6 +28,7 @@ import {
   parseCalendarDate,
   TimeFilterPreset,
 } from "@/lib/format";
+import { translateCategoryLabel, translatePaymentLabel } from "@/lib/i18n";
 import { monoFontFamily } from "@/constants/theme";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { CategoryAvatar } from "@/components/fintrack/CategoryAvatar";
@@ -65,7 +66,8 @@ interface TransactionsScreenProps {
  */
 export function TransactionsScreen({ kind }: TransactionsScreenProps) {
   const isExpense = kind === "expense";
-  const { palette, currency, dataVersion, notifyDataChanged } = useApp();
+  const { palette, currency, dataVersion, notifyDataChanged, language, t } = useApp();
+  const isEn = language === "en";
   const { confirm, toast } = useFeedback();
   const listRef = useRef<FlatList<TxItem>>(null);
   const recListRef = useRef<FlatList<RecItem>>(null);
@@ -92,9 +94,27 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
 
   const accentColor = isExpense ? palette.expense : palette.income;
   const signPrefix = isExpense ? "-" : "+";
-  const nounSingular = isExpense ? "gasto" : "ingreso";
-  const nounCap = isExpense ? "Gasto" : "Ingreso";
-  const nounPlural = isExpense ? "gastos" : "ingresos";
+  const nounSingular = isEn
+    ? isExpense
+      ? "expense"
+      : "income"
+    : isExpense
+      ? "gasto"
+      : "ingreso";
+  const nounCap = isEn
+    ? isExpense
+      ? "Expense"
+      : "Income"
+    : isExpense
+      ? "Gasto"
+      : "Ingreso";
+  const nounPlural = isEn
+    ? isExpense
+      ? "expenses"
+      : "income"
+    : isExpense
+      ? "gastos"
+      : "ingresos";
 
   const loadData = useCallback(
     async (isRefresh = false, runSync = false) => {
@@ -108,7 +128,9 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
             : await incomeService.syncRecurringIncomes(getTodayLocal());
           if (syncRes.ok && syncRes.data && syncRes.data.processed_count > 0) {
             setSyncNotice(
-              `Se registraron ${syncRes.data.processed_count} ${nounSingular}(s) recurrente(s) vencido(s).`
+              isEn
+                ? `Recorded ${syncRes.data.processed_count} due recurring ${nounSingular}(s).`
+                : `Se registraron ${syncRes.data.processed_count} ${nounSingular}(s) recurrente(s) vencido(s).`
             );
           }
         }
@@ -238,17 +260,34 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
             payment_method: values.payment_method,
           });
 
-    if (!res.ok) return { error: res.error || `No se pudo guardar el ${nounSingular}.` };
+    if (!res.ok) {
+      return {
+        error:
+          res.error ||
+          (isEn ? `Could not save ${nounSingular}.` : `No se pudo guardar el ${nounSingular}.`),
+      };
+    }
     notifyDataChanged();
     if (!isWithinDateRange(values.date, dateRange)) {
       setUseCustomRange(false);
       setPreset("all");
       toast(
-        `${nounCap} guardado (${formatDateDDMMYYYY(values.date)}) · Mostrando "Todo" para que lo veas`,
+        isEn
+          ? `${nounCap} saved (${formatDateDDMMYYYY(values.date)}) · Showing "All" so you can see it`
+          : `${nounCap} guardado (${formatDateDDMMYYYY(values.date)}) · Mostrando "Todo" para que lo veas`,
         "info"
       );
     } else {
-      toast(editingId ? `${nounCap} actualizado` : `${nounCap} guardado`, "success");
+      toast(
+        editingId
+          ? isEn
+            ? `${nounCap} updated`
+            : `${nounCap} actualizado`
+          : isEn
+            ? `${nounCap} saved`
+            : `${nounCap} guardado`,
+        "success"
+      );
     }
     return {};
   };
@@ -257,7 +296,13 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
     const res = isExpense
       ? await expenseService.deleteExpense(id)
       : await incomeService.deleteIncome(id);
-    if (!res.ok) return { error: res.error || `No se pudo eliminar el ${nounSingular}.` };
+    if (!res.ok) {
+      return {
+        error:
+          res.error ||
+          (isEn ? `Could not delete ${nounSingular}.` : `No se pudo eliminar el ${nounSingular}.`),
+      };
+    }
     notifyDataChanged();
     return {};
   };
@@ -312,18 +357,26 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
 
   const handleExecuteRecurring = (item: RecItem) => {
     confirm({
-      title: "Registrar ahora",
-      message: `¿Registrar "${item.description}" por ${formatCurrency(item.amount, item.currency)} hoy?`,
-      confirmLabel: "Registrar",
+      title: isEn ? "Record now" : "Registrar ahora",
+      message: isEn
+        ? `Record "${item.description}" for ${formatCurrency(item.amount, item.currency)} today?`
+        : `¿Registrar "${item.description}" por ${formatCurrency(item.amount, item.currency)} hoy?`,
+      confirmLabel: isEn ? "Record" : "Registrar",
       onConfirm: async () => {
         const res = isExpense
           ? await recurringService.executeRecurringExpenseNow(item.id)
           : await recurringService.executeRecurringIncomeNow(item.id);
         if (res.ok) {
-          toast(`${nounCap} registrado`, "success");
+          toast(isEn ? `${nounCap} recorded` : `${nounCap} registrado`, "success");
           notifyDataChanged();
         } else {
-          toast(res.error || `No se pudo ejecutar el ${nounSingular} recurrente.`, "error");
+          toast(
+            res.error ||
+              (isEn
+                ? `Could not run recurring ${nounSingular}.`
+                : `No se pudo ejecutar el ${nounSingular} recurrente.`),
+            "error"
+          );
         }
       },
     });
@@ -333,12 +386,18 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
     <LinearGradient colors={palette.backgroundGradient} style={styles.safe}>
       <SafeAreaView style={styles.safe} edges={["top"]}>
         <BrandScreenHeader
-          title={isExpense ? "Gastos" : "Ingresos"}
-          subtitle={isExpense ? "CONTROL DE SALIDAS" : "CONTROL DE ENTRADAS"}
+          title={isExpense ? t("tx.expensesTitle") : t("tx.incomesTitle")}
+          subtitle={isExpense ? t("tx.expensesSubtitle") : t("tx.incomesSubtitle")}
           rightSlot={
             <TourTarget id={`${kind}-add-btn`}>
               <HeaderActionButton
-                label={tab === "recurring" ? "Nuevo fijo" : `Nuevo ${nounSingular}`}
+                label={
+                  tab === "recurring"
+                    ? t("tx.newRecurring")
+                    : isExpense
+                      ? t("tx.newExpense")
+                      : t("tx.newIncome")
+                }
                 tone={kind}
                 onPress={() => {
                   if (tab === "recurring") {
@@ -372,7 +431,7 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
                   { color: tab === "history" ? palette.primaryText : palette.textMuted },
                 ]}
               >
-                Movimientos
+                {t("tx.tabMovements")}
               </Text>
             </Pressable>
             <Pressable
@@ -389,7 +448,7 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
                   { color: tab === "recurring" ? palette.primaryText : palette.textMuted },
                 ]}
               >
-                Fijos ({recurring.length})
+                {t("tx.tabFixed")} ({recurring.length})
               </Text>
             </Pressable>
           </View>
@@ -432,9 +491,7 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
                   value={search}
                   onChangeText={setSearch}
                   placeholder={
-                    isExpense
-                      ? "Buscar descripción, categoría..."
-                      : "Buscar descripción, fuente..."
+                    isExpense ? t("tx.searchExpense") : t("tx.searchIncome")
                   }
                   placeholderTextColor={palette.textMuted}
                   style={[styles.searchInput, { color: palette.text }]}
@@ -443,7 +500,13 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
               <View style={styles.totalBar}>
                 <Text style={[styles.totalLabel, { color: palette.textMuted }]}>
                   {filteredItems.length}{" "}
-                  {filteredItems.length === 1 ? "registro" : "registros"}
+                  {filteredItems.length === 1
+                    ? isEn
+                      ? "record"
+                      : "registro"
+                    : isEn
+                      ? "records"
+                      : "registros"}
                 </Text>
                 <Text
                   style={[
@@ -478,7 +541,7 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
             }
             ListEmptyComponent={
               <Text style={[styles.emptyText, { color: palette.textMuted }]}>
-                No hay {nounPlural} para mostrar en este período.
+                {isExpense ? t("tx.emptyExpenses") : t("tx.emptyIncomes")}
               </Text>
             }
             renderItem={({ item }) => {
@@ -498,10 +561,12 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
                   <CategoryAvatar category={cat} categories={categories} size="md" />
                   <View style={styles.itemBody}>
                     <Text style={[styles.itemDesc, { color: palette.text }]} numberOfLines={1}>
-                      {item.description || cat}
+                      {item.description || translateCategoryLabel(cat, language)}
                     </Text>
                     <Text style={[styles.itemMeta, { color: palette.textMuted }]} numberOfLines={1}>
-                      {cat} · {item.payment_method} · {formatDateDDMMYYYY(item.date)}
+                      {translateCategoryLabel(cat, language)} ·{" "}
+                      {translatePaymentLabel(item.payment_method, language)} ·{" "}
+                      {formatDateDDMMYYYY(item.date)}
                     </Text>
                   </View>
                   <Text
@@ -532,11 +597,11 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
             }
             ListEmptyComponent={
               <Text style={[styles.emptyText, { color: palette.textMuted }]}>
-                No tienes {nounPlural} fijos programados aún.
+                {t("tx.emptyFixed")}
               </Text>
             }
             renderItem={({ item }) => {
-              const due = formatDueDateLabel(item.next_due_date);
+              const due = formatDueDateLabel(item.next_due_date, language);
               const cat = getCategoryOrSource(item, kind);
               return (
                 <Pressable
@@ -557,11 +622,17 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
                     <CategoryAvatar category={cat} categories={categories} size="md" />
                     <View style={styles.itemBody}>
                       <Text style={[styles.itemDesc, { color: palette.text }]} numberOfLines={1}>
-                        {item.description} {!item.is_active ? "(Pausado)" : ""}
+                        {item.description}{" "}
+                        {!item.is_active ? (isEn ? "(Paused)" : "(Pausado)") : ""}
                       </Text>
                       <Text style={[styles.itemMeta, { color: palette.textMuted }]}>
-                        {cat} ·{" "}
-                        {formatFrequencyLabel(item.frequency, item.biweekly_type, item.billing_day)}
+                        {translateCategoryLabel(cat, language)} ·{" "}
+                        {formatFrequencyLabel(
+                          item.frequency,
+                          item.biweekly_type,
+                          item.billing_day,
+                          language
+                        )}
                       </Text>
                     </View>
                     <Text
@@ -587,7 +658,7 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
                           { color: due.urgent ? palette.warning : palette.textMuted },
                         ]}
                       >
-                        Próximo: {due.label}
+                        {isEn ? "Next:" : "Próximo:"} {due.label}
                       </Text>
                     </View>
                     <Pressable
@@ -595,7 +666,9 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
                       style={[styles.execBtn, { backgroundColor: palette.primarySoft }]}
                     >
                       <Play size={14} color={palette.primary} />
-                      <Text style={[styles.execText, { color: palette.primary }]}>Ejecutar</Text>
+                      <Text style={[styles.execText, { color: palette.primary }]}>
+                        {isEn ? "Run" : "Ejecutar"}
+                      </Text>
                     </Pressable>
                   </View>
                 </Pressable>

@@ -37,7 +37,8 @@ export function ContributeGoalModal({
   onClose,
   onSuccess,
 }: ContributeGoalModalProps) {
-  const { palette, currency } = useApp();
+  const { palette, currency, language } = useApp();
+  const isEn = language === "en";
   const insets = useSafeAreaInsets();
   const [amountText, setAmountText] = useState("");
   const [recordAsExpense, setRecordAsExpense] = useState(true);
@@ -59,7 +60,9 @@ export function ContributeGoalModal({
     setErrorMsg(null);
     const amount = parseLiveNumber(amountText);
     if (isNaN(amount) || amount <= 0) {
-      setErrorMsg("Ingresa un monto de aporte válido.");
+      setErrorMsg(
+        isEn ? "Enter a valid contribution amount." : "Ingresa un monto de aporte válido."
+      );
       return;
     }
 
@@ -71,7 +74,10 @@ export function ContributeGoalModal({
       });
 
       if (!updatedRes.ok) {
-        setErrorMsg(updatedRes.error || "No se pudo registrar el aporte.");
+        setErrorMsg(
+          updatedRes.error ||
+            (isEn ? "Could not record contribution." : "No se pudo registrar el aporte.")
+        );
         return;
       }
 
@@ -79,7 +85,7 @@ export function ContributeGoalModal({
         await expenseService.createExpense({
           amount,
           currency,
-          description: `Aporte a meta: ${goal.name}`,
+          description: isEn ? `Goal contribution: ${goal.name}` : `Aporte a meta: ${goal.name}`,
           category: "Metas",
           date: getTodayLocal(),
           payment_method: "Transferencia",
@@ -106,9 +112,12 @@ export function ContributeGoalModal({
                 <Target size={18} color={palette.income} />
               </View>
               <View style={styles.flex}>
-                <Text style={[styles.title, { color: palette.text }]}>Aportar a meta</Text>
+                <Text style={[styles.title, { color: palette.text }]}>
+                  {isEn ? "Contribute to goal" : "Aportar a meta"}
+                </Text>
                 <Text style={[styles.subtitle, { color: palette.textMuted }]} numberOfLines={1}>
-                  {goal.name} · Faltan {formatCurrency(remaining, currency)}
+                  {goal.name} · {isEn ? "Remaining" : "Faltan"}{" "}
+                  {formatCurrency(remaining, currency)}
                 </Text>
               </View>
             </View>
@@ -118,7 +127,9 @@ export function ContributeGoalModal({
           </View>
 
           <View style={styles.body}>
-            <Text style={[styles.label, { color: palette.textMuted }]}>MONTO DEL APORTE</Text>
+            <Text style={[styles.label, { color: palette.textMuted }]}>
+              {isEn ? "CONTRIBUTION AMOUNT" : "MONTO DEL APORTE"}
+            </Text>
             <View
               style={[
                 styles.amountBox,
@@ -155,10 +166,12 @@ export function ContributeGoalModal({
             >
               <View style={styles.flex}>
                 <Text style={[styles.switchTitle, { color: palette.text }]}>
-                  Registrar en gastos (Metas)
+                  {isEn ? "Record in expenses (Goals)" : "Registrar en gastos (Metas)"}
                 </Text>
                 <Text style={[styles.switchSub, { color: palette.textMuted }]}>
-                  Descuenta el aporte de tu balance disponible
+                  {isEn
+                    ? "Deducts the contribution from your available balance"
+                    : "Descuenta el aporte de tu balance disponible"}
                 </Text>
               </View>
               <Switch
@@ -176,7 +189,7 @@ export function ContributeGoalModal({
             ) : null}
 
             <AppButton
-              label="Confirmar aporte"
+              label={isEn ? "Confirm contribution" : "Confirmar aporte"}
               variant="income"
               loading={saving}
               onPress={handleSubmit}

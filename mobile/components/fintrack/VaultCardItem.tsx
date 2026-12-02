@@ -4,6 +4,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
 import { Copy, Eye, EyeOff, Pencil, Star, Trash2 } from "lucide-react-native";
+import { useApp } from "@/contexts/AppContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { getBankTheme } from "@/lib/bankThemes";
 import { formatCardNumber, maskCardNumber } from "@/lib/vaultCrypto";
@@ -17,23 +18,23 @@ interface VaultCardItemProps {
   onDelete: (id: string) => void;
 }
 
-const TYPE_LABELS: Record<string, string> = {
-  credit: "CRÉDITO",
-  debit: "DÉBITO",
-  account: "CUENTA",
-};
-
 export function VaultCardItem({ card, onToggleFavorite, onEdit, onDelete }: VaultCardItemProps) {
+  const { language, t } = useApp();
+  const isEn = language === "en";
   const { confirm } = useFeedback();
   const [revealed, setRevealed] = useState(false);
   const [copiedLabel, setCopiedLabel] = useState<string | null>(null);
   const theme = getBankTheme(card.bank);
 
+  const typeLabels: Record<string, string> = isEn
+    ? { credit: "CREDIT", debit: "DEBIT", account: "ACCOUNT" }
+    : { credit: "CRÉDITO", debit: "DÉBITO", account: "CUENTA" };
+
   const copyValue = async (label: string, val?: string) => {
     if (!val) return;
     await Clipboard.setStringAsync(val);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setCopiedLabel(`${label} (se limpia en 30s)`);
+    setCopiedLabel(`${label} (${isEn ? "clears in 30s" : "se limpia en 30s"})`);
     setTimeout(() => setCopiedLabel(null), 2000);
     // Auto-clear sensitive value from clipboard after 30 seconds if unchanged
     setTimeout(async () => {
@@ -48,9 +49,11 @@ export function VaultCardItem({ card, onToggleFavorite, onEdit, onDelete }: Vaul
 
   const confirmDelete = () => {
     confirm({
-      title: "Eliminar tarjeta",
-      message: `¿Eliminar "${card.alias}" de tu bóveda?`,
-      confirmLabel: "Eliminar",
+      title: isEn ? "Delete card" : "Eliminar tarjeta",
+      message: isEn
+        ? `Delete "${card.alias}" from your vault?`
+        : `¿Eliminar "${card.alias}" de tu bóveda?`,
+      confirmLabel: t("common.delete"),
       destructive: true,
       onConfirm: () => onDelete(card.id),
     });
@@ -77,7 +80,7 @@ export function VaultCardItem({ card, onToggleFavorite, onEdit, onDelete }: Vaul
         <View style={styles.topActions}>
           <View style={styles.typePill}>
             <Text style={styles.typeText}>
-              {TYPE_LABELS[card.card_type] ?? "TARJETA"} · {card.currency}
+              {typeLabels[card.card_type] ?? (isEn ? "CARD" : "TARJETA")} · {card.currency}
             </Text>
           </View>
           <Pressable onPress={() => onToggleFavorite(card.id)} style={styles.iconBtn}>
@@ -91,7 +94,9 @@ export function VaultCardItem({ card, onToggleFavorite, onEdit, onDelete }: Vaul
       </View>
 
       <Pressable
-        onPress={() => copyValue("Número copiado", card.card_number)}
+        onPress={() =>
+          copyValue(isEn ? "Number copied" : "Número copiado", card.card_number)
+        }
         style={styles.numberRow}
       >
         <Text style={styles.cardNumber}>{displayNumber}</Text>
@@ -100,13 +105,13 @@ export function VaultCardItem({ card, onToggleFavorite, onEdit, onDelete }: Vaul
 
       <View style={styles.metaRow}>
         <View style={styles.metaItem}>
-          <Text style={styles.metaLabel}>TITULAR</Text>
+          <Text style={styles.metaLabel}>{isEn ? "CARDHOLDER" : "TITULAR"}</Text>
           <Text style={styles.metaVal} numberOfLines={1}>
             {card.cardholder_name || "-"}
           </Text>
         </View>
         <View style={styles.metaItemSmall}>
-          <Text style={styles.metaLabel}>VENCE</Text>
+          <Text style={styles.metaLabel}>{isEn ? "EXPIRES" : "VENCE"}</Text>
           <Text style={styles.metaVal}>{revealed ? card.expiration_date || "-" : "••/••"}</Text>
         </View>
         <View style={styles.metaItemSmall}>
@@ -125,20 +130,28 @@ export function VaultCardItem({ card, onToggleFavorite, onEdit, onDelete }: Vaul
         <View style={styles.extraBlock}>
           {card.cut_off_day || card.payment_due_day || card.credit_limit ? (
             <View style={styles.extraRow}>
-              <Text style={styles.extraLabel}>CRÉDITO</Text>
+              <Text style={styles.extraLabel}>{isEn ? "CREDIT" : "CRÉDITO"}</Text>
               <Text style={styles.extraVal} numberOfLines={1}>
-                {card.cut_off_day ? `Corte día ${card.cut_off_day}` : ""}
+                {card.cut_off_day
+                  ? isEn
+                    ? `Cutoff day ${card.cut_off_day}`
+                    : `Corte día ${card.cut_off_day}`
+                  : ""}
                 {card.cut_off_day && card.payment_due_day ? " · " : ""}
-                {card.payment_due_day ? `Pago día ${card.payment_due_day}` : ""}
+                {card.payment_due_day
+                  ? isEn
+                    ? `Due day ${card.payment_due_day}`
+                    : `Pago día ${card.payment_due_day}`
+                  : ""}
                 {card.credit_limit
-                  ? ` · Lím. ${formatCurrency(card.credit_limit, card.currency)}`
+                  ? ` · ${isEn ? "Limit" : "Lím."} ${formatCurrency(card.credit_limit, card.currency)}`
                   : ""}
               </Text>
             </View>
           ) : null}
           {card.iban ? (
             <Pressable
-              onPress={() => copyValue("IBAN copiado", card.iban)}
+              onPress={() => copyValue(isEn ? "IBAN copied" : "IBAN copiado", card.iban)}
               style={styles.extraRow}
             >
               <Text style={styles.extraLabel}>IBAN</Text>
@@ -150,10 +163,15 @@ export function VaultCardItem({ card, onToggleFavorite, onEdit, onDelete }: Vaul
           ) : null}
           {card.account_number ? (
             <Pressable
-              onPress={() => copyValue("Cuenta/SINPE copiado", card.account_number)}
+              onPress={() =>
+                copyValue(
+                  isEn ? "Account/SINPE copied" : "Cuenta/SINPE copiado",
+                  card.account_number
+                )
+              }
               style={styles.extraRow}
             >
-              <Text style={styles.extraLabel}>SINPE / CTA</Text>
+              <Text style={styles.extraLabel}>{isEn ? "SINPE / ACCT" : "SINPE / CTA"}</Text>
               <Text style={styles.extraVal} numberOfLines={1}>
                 {card.account_number}
               </Text>
@@ -171,7 +189,15 @@ export function VaultCardItem({ card, onToggleFavorite, onEdit, onDelete }: Vaul
           ) : (
             <Eye size={15} color="#FFFFFF" />
           )}
-          <Text style={styles.revealText}>{revealed ? "Ocultar datos" : "Ver datos"}</Text>
+          <Text style={styles.revealText}>
+            {revealed
+              ? isEn
+                ? "Hide details"
+                : "Ocultar datos"
+              : isEn
+                ? "Show details"
+                : "Ver datos"}
+          </Text>
         </Pressable>
 
         {copiedLabel ? <Text style={styles.copiedText}>{copiedLabel}</Text> : null}

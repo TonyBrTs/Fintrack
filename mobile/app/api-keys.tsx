@@ -24,7 +24,8 @@ import type { APIKey } from "@/types";
 
 export default function ApiKeysScreen() {
   usePreventScreenCapture();
-  const { palette } = useApp();
+  const { palette, language, t } = useApp();
+  const isEn = language === "en";
   const { permissions } = useAuth();
   const { confirm, toast } = useFeedback();
   const router = useRouter();
@@ -58,19 +59,25 @@ export default function ApiKeysScreen() {
 
   const handleCreate = async () => {
     if (!newName.trim()) {
-      toast("Escribe un nombre para identificar esta clave.", "error");
+      toast(
+        isEn ? "Enter a name to identify this key." : "Escribe un nombre para identificar esta clave.",
+        "error"
+      );
       return;
     }
     setCreating(true);
     try {
       const res = await apiKeyService.createKey(newName.trim());
       if (!res.ok || !res.data) {
-        toast(res.error || "No se pudo generar la clave.", "error");
+        toast(
+          res.error || (isEn ? "Could not generate key." : "No se pudo generar la clave."),
+          "error"
+        );
         return;
       }
       setCreatedKey(res.data.plain_key);
       setNewName("");
-      toast("Clave generada", "success");
+      toast(isEn ? "Key generated" : "Clave generada", "success");
       loadKeys(true);
     } finally {
       setCreating(false);
@@ -81,7 +88,10 @@ export default function ApiKeysScreen() {
     if (!createdKey) return;
     const secret = createdKey;
     await Clipboard.setStringAsync(secret);
-    toast("Clave copiada (se limpiará en 30s)", "success");
+    toast(
+      isEn ? "Key copied (clears in 30s)" : "Clave copiada (se limpiará en 30s)",
+      "success"
+    );
     setTimeout(async () => {
       try {
         const current = await Clipboard.getStringAsync();
@@ -94,17 +104,22 @@ export default function ApiKeysScreen() {
 
   const handleDelete = (item: APIKey) => {
     confirm({
-      title: "Revocar clave",
-      message: `¿Eliminar permanentemente "${item.name}"?`,
-      confirmLabel: "Revocar",
+      title: isEn ? "Revoke key" : "Revocar clave",
+      message: isEn
+        ? `Permanently delete "${item.name}"?`
+        : `¿Eliminar permanentemente "${item.name}"?`,
+      confirmLabel: isEn ? "Revoke" : "Revocar",
       destructive: true,
       onConfirm: async () => {
         const res = await apiKeyService.deleteKey(item.id);
         if (!res.ok) {
-          toast(res.error || "No se pudo revocar la clave.", "error");
+          toast(
+            res.error || (isEn ? "Could not revoke key." : "No se pudo revocar la clave."),
+            "error"
+          );
           return;
         }
-        toast("Clave revocada", "success");
+        toast(isEn ? "Key revoked" : "Clave revocada", "success");
         loadKeys(true);
       },
     });
@@ -120,14 +135,14 @@ export default function ApiKeysScreen() {
           >
             <ArrowLeft size={20} color={palette.text} />
           </Pressable>
-          <Text style={[styles.title, { color: palette.text }]}>Claves de acceso</Text>
+          <Text style={[styles.title, { color: palette.text }]}>{t("apikeys.title")}</Text>
         </View>
 
         {!permissions.canAccessApiKeys ? (
           <View style={styles.loader}>
             <Key size={36} color={palette.textMuted} />
             <Text style={[styles.empty, { color: palette.textMuted, marginTop: 12 }]}>
-              No tienes permiso para administrar claves de acceso.
+              {t("apikeys.restricted")}
             </Text>
           </View>
         ) : (
@@ -140,13 +155,17 @@ export default function ApiKeysScreen() {
             ]}
           >
             <Text style={[styles.label, { color: palette.textMuted }]}>
-              NUEVA CLAVE DE INTEGRACIÓN
+              {t("apikeys.newLabel")}
             </Text>
             <View style={styles.inputRow}>
               <TextInput
                 value={newName}
                 onChangeText={setNewName}
-                placeholder="Ej. Integración personal, Respaldo..."
+                placeholder={
+                  isEn
+                    ? "e.g. Personal integration, Backup..."
+                    : "Ej. Integración personal, Respaldo..."
+                }
                 placeholderTextColor={palette.textMuted}
                 style={[
                   styles.input,
@@ -175,7 +194,9 @@ export default function ApiKeysScreen() {
               ]}
             >
               <Text style={[styles.label, { color: palette.income }]}>
-                CLAVE GENERADA (GUÁRDALA AHORA, NO SE VOLVERÁ A MOSTRAR)
+                {isEn
+                  ? "KEY GENERATED (SAVE IT NOW, IT WON'T BE SHOWN AGAIN)"
+                  : "CLAVE GENERADA (GUÁRDALA AHORA, NO SE VOLVERÁ A MOSTRAR)"}
               </Text>
               <Pressable onPress={handleCopyCreated} style={styles.secretRow}>
                 <Text style={[styles.secretVal, { color: palette.text }]} selectable>
@@ -205,7 +226,7 @@ export default function ApiKeysScreen() {
             }
             ListEmptyComponent={
               <Text style={[styles.empty, { color: palette.textMuted }]}>
-                No tienes API Keys activas.
+                {isEn ? "You have no active API keys." : "No tienes API Keys activas."}
               </Text>
             }
             renderItem={({ item }) => (

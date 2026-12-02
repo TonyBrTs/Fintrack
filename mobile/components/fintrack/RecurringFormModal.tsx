@@ -31,6 +31,7 @@ import {
   parseCalendarDate,
   parseLiveNumber,
 } from "@/lib/format";
+import { translateCategoryLabel, translatePaymentLabel } from "@/lib/i18n";
 import { getCategoryHex } from "@/constants/theme";
 import {
   DEFAULT_EXPENSE_CATEGORIES,
@@ -67,13 +68,6 @@ interface RecurringFormModalProps {
   onDelete?: (id: string) => Promise<{ error?: string }>;
 }
 
-const FREQUENCIES: Array<{ key: RecurringFrequency; label: string }> = [
-  { key: "monthly", label: "Mensual" },
-  { key: "biweekly", label: "Quincenal" },
-  { key: "weekly", label: "Semanal" },
-  { key: "yearly", label: "Anual" },
-];
-
 function toISODate(input?: string | Date): string {
   if (!input) return getTodayLocal();
   const d = parseCalendarDate(input);
@@ -90,7 +84,14 @@ export function RecurringFormModal({
   onSave,
   onDelete,
 }: RecurringFormModalProps) {
-  const { palette, currency } = useApp();
+  const { palette, currency, language, t } = useApp();
+  const isEn = language === "en";
+  const frequencies: Array<{ key: RecurringFrequency; label: string }> = [
+    { key: "monthly", label: isEn ? "Monthly" : "Mensual" },
+    { key: "biweekly", label: isEn ? "Biweekly" : "Quincenal" },
+    { key: "weekly", label: isEn ? "Weekly" : "Semanal" },
+    { key: "yearly", label: isEn ? "Yearly" : "Anual" },
+  ];
   const insets = useSafeAreaInsets();
   const { confirm } = useFeedback();
   const isExpense = kind === "expense";
@@ -157,15 +158,23 @@ export function RecurringFormModal({
     setErrorMsg(null);
     const amount = parseLiveNumber(amountText);
     if (!description.trim()) {
-      setErrorMsg("Ingresa una descripción (ej. Alquiler, Netflix, Salario).");
+      setErrorMsg(
+        isEn
+          ? "Enter a description (e.g. Rent, Netflix, Salary)."
+          : "Ingresa una descripción (ej. Alquiler, Netflix, Salario)."
+      );
       return;
     }
     if (isNaN(amount) || amount <= 0) {
-      setErrorMsg("Ingresa un monto válido mayor a 0.");
+      setErrorMsg(
+        isEn ? "Enter a valid amount greater than 0." : "Ingresa un monto válido mayor a 0."
+      );
       return;
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(startDate.trim())) {
-      setErrorMsg("Usa el formato de fecha AAAA-MM-DD.");
+      setErrorMsg(
+        isEn ? "Use the YYYY-MM-DD date format." : "Usa el formato de fecha AAAA-MM-DD."
+      );
       return;
     }
 
@@ -204,9 +213,17 @@ export function RecurringFormModal({
   const handleDeletePress = () => {
     if (!editingItem || !onDelete) return;
     confirm({
-      title: isExpense ? "Eliminar gasto fijo" : "Eliminar ingreso fijo",
-      message: `¿Eliminar "${editingItem.description}" de tus recurrentes?`,
-      confirmLabel: "Eliminar",
+      title: isEn
+        ? isExpense
+          ? "Delete recurring expense"
+          : "Delete recurring income"
+        : isExpense
+          ? "Eliminar gasto fijo"
+          : "Eliminar ingreso fijo",
+      message: isEn
+        ? `Delete "${editingItem.description}" from your recurring items?`
+        : `¿Eliminar "${editingItem.description}" de tus recurrentes?`,
+      confirmLabel: t("common.delete"),
       destructive: true,
       onConfirm: async () => {
         setSaving(true);
@@ -222,12 +239,20 @@ export function RecurringFormModal({
   };
 
   const title = editingItem
-    ? isExpense
-      ? "Editar gasto fijo"
-      : "Editar ingreso fijo"
-    : isExpense
-      ? "Nuevo gasto fijo"
-      : "Nuevo ingreso fijo";
+    ? isEn
+      ? isExpense
+        ? "Edit fixed expense"
+        : "Edit fixed income"
+      : isExpense
+        ? "Editar gasto fijo"
+        : "Editar ingreso fijo"
+    : isEn
+      ? isExpense
+        ? "New fixed expense"
+        : "New fixed income"
+      : isExpense
+        ? "Nuevo gasto fijo"
+        : "Nuevo ingreso fijo";
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
@@ -245,26 +270,45 @@ export function RecurringFormModal({
           <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
             {tourActive ? (
               <TourGuideBanner
-                badge="GUÍA · GASTO FIJO AUTOMÁTICO"
-                title="Cómo programar un pago fijo"
+                badge={isEn ? "GUIDE · AUTOMATIC FIXED EXPENSE" : "GUÍA · GASTO FIJO AUTOMÁTICO"}
+                title={isEn ? "How to schedule a fixed payment" : "Cómo programar un pago fijo"}
                 accent="#8B5CF6"
-                fields={[
-                  { label: "Descripción y Monto", detail: "Ej. Alquiler, Internet o Netflix con su monto habitual." },
-                  { label: "Frecuencia", detail: "Semanal, quincenal (días 15 y fin de mes o cada 15 días), mensual o anual." },
-                  { label: "Día y Fecha de inicio", detail: "Indica qué día se cobra y desde cuándo empieza a correr." },
-                  { label: "Auto-registrar", detail: "Si está activo, FinTrack genera el gasto automáticamente sin que lo anotes." },
-                ]}
+                fields={
+                  isEn
+                    ? [
+                        { label: "Description & Amount", detail: "e.g. Rent, Internet or Netflix with its regular amount." },
+                        { label: "Frequency", detail: "Weekly, biweekly (15th & month-end or every 15 days), monthly or yearly." },
+                        { label: "Day & Start date", detail: "Choose which day it bills and when it starts running." },
+                        { label: "Auto-register", detail: "When enabled, FinTrack records the expense automatically on its due date." },
+                      ]
+                    : [
+                        { label: "Descripción y Monto", detail: "Ej. Alquiler, Internet o Netflix con su monto habitual." },
+                        { label: "Frecuencia", detail: "Semanal, quincenal (días 15 y fin de mes o cada 15 días), mensual o anual." },
+                        { label: "Día y Fecha de inicio", detail: "Indica qué día se cobra y desde cuándo empieza a correr." },
+                        { label: "Auto-registrar", detail: "Si está activo, FinTrack genera el gasto automáticamente sin que lo anotes." },
+                      ]
+                }
                 onPrev={triggerTourPrev}
                 onNext={triggerTourNext}
                 onClose={triggerTourFinish}
               />
             ) : null}
             <View style={styles.group}>
-              <Text style={[styles.label, { color: palette.textMuted }]}>DESCRIPCIÓN</Text>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                {isEn ? "DESCRIPTION" : "DESCRIPCIÓN"}
+              </Text>
               <TextInput
                 value={description}
                 onChangeText={setDescription}
-                placeholder={isExpense ? "Ej. Alquiler, Internet, Gimnasio..." : "Ej. Salario quincenal..."}
+                placeholder={
+                  isEn
+                    ? isExpense
+                      ? "e.g. Rent, Internet, Gym..."
+                      : "e.g. Biweekly salary..."
+                    : isExpense
+                      ? "Ej. Alquiler, Internet, Gimnasio..."
+                      : "Ej. Salario quincenal..."
+                }
                 placeholderTextColor={palette.textMuted}
                 style={[
                   styles.input,
@@ -275,7 +319,7 @@ export function RecurringFormModal({
 
             <View style={styles.group}>
               <Text style={[styles.label, { color: palette.textMuted }]}>
-                MONTO ({editingItem?.currency || currency})
+                {isEn ? "AMOUNT" : "MONTO"} ({editingItem?.currency || currency})
               </Text>
               <View
                 style={[
@@ -288,7 +332,7 @@ export function RecurringFormModal({
                 </Text>
                 <TextInput
                   value={amountText}
-                  onChangeText={(t) => setAmountText(formatLiveNumber(t))}
+                  onChangeText={(txt) => setAmountText(formatLiveNumber(txt))}
                   placeholder="0.00"
                   placeholderTextColor={palette.textMuted}
                   keyboardType="decimal-pad"
@@ -298,18 +342,20 @@ export function RecurringFormModal({
             </View>
 
             <SelectField
-              label="FRECUENCIA"
+              label={isEn ? "FREQUENCY" : "FRECUENCIA"}
               value={frequency}
               onChange={(v) => setFrequency(v as RecurringFrequency)}
-              options={FREQUENCIES.map((f) => ({ value: f.key, label: f.label }))}
+              options={frequencies.map((f) => ({ value: f.key, label: f.label }))}
             />
 
             {frequency === "monthly" ? (
               <View style={styles.group}>
-                <Text style={[styles.label, { color: palette.textMuted }]}>DÍA DEL MES (1–31)</Text>
+                <Text style={[styles.label, { color: palette.textMuted }]}>
+                  {isEn ? "DAY OF MONTH (1–31)" : "DÍA DEL MES (1–31)"}
+                </Text>
                 <TextInput
                   value={billingDay}
-                  onChangeText={(t) => setBillingDay(t.replace(/\D/g, "").slice(0, 2))}
+                  onChangeText={(txt) => setBillingDay(txt.replace(/\D/g, "").slice(0, 2))}
                   placeholder="15"
                   placeholderTextColor={palette.textMuted}
                   keyboardType="number-pad"
@@ -323,35 +369,56 @@ export function RecurringFormModal({
 
             {frequency === "biweekly" ? (
               <SelectField
-                label="TIPO DE QUINCENA"
+                label={isEn ? "BIWEEKLY SCHEDULE" : "TIPO DE QUINCENA"}
                 value={biweeklyType}
                 onChange={(v) => setBiweeklyType(v as BiweeklyType)}
                 options={[
-                  { value: "15_and_last_day", label: "15 y fin de mes" },
-                  { value: "every_15_days", label: "Cada 15 días" },
+                  {
+                    value: "15_and_last_day",
+                    label: isEn ? "15th & month-end" : "15 y fin de mes",
+                  },
+                  {
+                    value: "every_15_days",
+                    label: isEn ? "Every 15 days" : "Cada 15 días",
+                  },
                 ]}
               />
             ) : null}
 
             <SelectField
-              label={isExpense ? "CATEGORÍA" : "FUENTE"}
+              label={
+                isEn
+                  ? isExpense
+                    ? "CATEGORY"
+                    : "SOURCE"
+                  : isExpense
+                    ? "CATEGORÍA"
+                    : "FUENTE"
+              }
               value={categoryOrSource}
               onChange={setCategoryOrSource}
               options={optionNames.map((name) => ({
                 value: name,
-                label: name,
+                label: translateCategoryLabel(name, language),
                 color: getCategoryHex(name, categories),
               }))}
             />
 
             <SelectField
-              label="MÉTODO DE PAGO"
+              label={isEn ? "PAYMENT METHOD" : "MÉTODO DE PAGO"}
               value={paymentMethod}
               onChange={setPaymentMethod}
-              options={PAYMENT_METHODS.map((pm) => ({ value: pm, label: pm }))}
+              options={PAYMENT_METHODS.map((pm) => ({
+                value: pm,
+                label: translatePaymentLabel(pm, language),
+              }))}
             />
 
-            <DatePickerField label="FECHA DE INICIO" value={startDate} onChange={setStartDate} />
+            <DatePickerField
+              label={isEn ? "START DATE" : "FECHA DE INICIO"}
+              value={startDate}
+              onChange={setStartDate}
+            />
 
             <View
               style={[
@@ -360,9 +427,13 @@ export function RecurringFormModal({
               ]}
             >
               <View style={styles.flex}>
-                <Text style={[styles.switchTitle, { color: palette.text }]}>Activo</Text>
+                <Text style={[styles.switchTitle, { color: palette.text }]}>
+                  {isEn ? "Active" : "Activo"}
+                </Text>
                 <Text style={[styles.switchSub, { color: palette.textMuted }]}>
-                  Desactívalo para pausar temporalmente este cobro/ingreso
+                  {isEn
+                    ? "Turn off to temporarily pause this recurring item"
+                    : "Desactívalo para pausar temporalmente este cobro/ingreso"}
                 </Text>
               </View>
               <Switch
@@ -380,9 +451,13 @@ export function RecurringFormModal({
               ]}
             >
               <View style={styles.flex}>
-                <Text style={[styles.switchTitle, { color: palette.text }]}>Registro automático</Text>
+                <Text style={[styles.switchTitle, { color: palette.text }]}>
+                  {isEn ? "Auto-register" : "Registro automático"}
+                </Text>
                 <Text style={[styles.switchSub, { color: palette.textMuted }]}>
-                  Se registra automáticamente al llegar la fecha de vencimiento
+                  {isEn
+                    ? "Automatically records when the due date arrives"
+                    : "Se registra automáticamente al llegar la fecha de vencimiento"}
                 </Text>
               </View>
               <Switch
@@ -410,7 +485,15 @@ export function RecurringFormModal({
                 </Pressable>
               ) : null}
               <AppButton
-                label={editingItem ? "Guardar cambios" : "Crear recurrente"}
+                label={
+                  editingItem
+                    ? isEn
+                      ? "Save changes"
+                      : "Guardar cambios"
+                    : isEn
+                      ? "Create recurring"
+                      : "Crear recurrente"
+                }
                 variant={isExpense ? "primary" : "income"}
                 loading={saving}
                 onPress={handleSubmit}

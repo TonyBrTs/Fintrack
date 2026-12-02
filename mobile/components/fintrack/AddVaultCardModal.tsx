@@ -34,7 +34,8 @@ export function AddVaultCardModal({
   onClose,
   onSave,
 }: AddVaultCardModalProps) {
-  const { palette } = useApp();
+  const { palette, language } = useApp();
+  const isEn = language === "en";
   const insets = useSafeAreaInsets();
   const [bank, setBank] = useState<BankId>("bac");
   const [cardType, setCardType] = useState<CardType>("debit");
@@ -92,7 +93,11 @@ export function AddVaultCardModal({
   const handleSubmit = async () => {
     setErrorMsg(null);
     if (!alias.trim()) {
-      setErrorMsg("Ingresa un alias para identificar la tarjeta.");
+      setErrorMsg(
+        isEn
+          ? "Enter an alias to identify the card."
+          : "Ingresa un alias para identificar la tarjeta."
+      );
       return;
     }
 
@@ -143,7 +148,13 @@ export function AddVaultCardModal({
           </View>
           <View style={styles.header}>
             <Text style={[styles.title, { color: palette.text }]}>
-              {editingCard ? "Editar tarjeta" : "Nueva tarjeta en Bóveda"}
+              {editingCard
+                ? isEn
+                  ? "Edit card"
+                  : "Editar tarjeta"
+                : isEn
+                  ? "New Vault card"
+                  : "Nueva tarjeta en Bóveda"}
             </Text>
             <Pressable onPress={onClose} style={styles.closeBtn}>
               <X size={20} color={palette.textMuted} />
@@ -152,7 +163,7 @@ export function AddVaultCardModal({
 
           <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
             <SelectField
-              label="BANCO"
+              label={isEn ? "BANK" : "BANCO"}
               value={bank}
               onChange={(v) => setBank(v as BankId)}
               options={BANK_LIST.map((b) => ({
@@ -165,19 +176,19 @@ export function AddVaultCardModal({
             <View style={styles.rowTwo}>
               <View style={styles.flex}>
                 <SelectField
-                  label="TIPO"
+                  label={isEn ? "TYPE" : "TIPO"}
                   value={cardType}
                   onChange={(v) => setCardType(v as CardType)}
                   options={[
-                    { value: "debit", label: "Débito" },
-                    { value: "credit", label: "Crédito" },
-                    { value: "account", label: "Cuenta" },
+                    { value: "debit", label: isEn ? "Debit" : "Débito" },
+                    { value: "credit", label: isEn ? "Credit" : "Crédito" },
+                    { value: "account", label: isEn ? "Account" : "Cuenta" },
                   ]}
                 />
               </View>
               <View style={styles.flex}>
                 <SelectField
-                  label="MONEDA"
+                  label={isEn ? "CURRENCY" : "MONEDA"}
                   value={currency}
                   onChange={(v) => setCurrency(v as "CRC" | "USD")}
                   options={[
@@ -193,7 +204,9 @@ export function AddVaultCardModal({
               <TextInput
                 value={alias}
                 onChangeText={setAlias}
-                placeholder="Ej. BAC Nómina, Visa Cashback..."
+                placeholder={
+                  isEn ? "e.g. Payroll Card, Cashback Visa..." : "Ej. BAC Nómina, Visa Cashback..."
+                }
                 placeholderTextColor={palette.textMuted}
                 style={[
                   styles.input,
@@ -203,11 +216,13 @@ export function AddVaultCardModal({
             </View>
 
             <View style={styles.group}>
-              <Text style={[styles.label, { color: palette.textMuted }]}>TITULAR</Text>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                {isEn ? "CARDHOLDER" : "TITULAR"}
+              </Text>
               <TextInput
                 value={cardholder}
                 onChangeText={setCardholder}
-                placeholder="Nombre en la tarjeta"
+                placeholder={isEn ? "Name on card" : "Nombre en la tarjeta"}
                 placeholderTextColor={palette.textMuted}
                 style={[
                   styles.input,
@@ -217,10 +232,12 @@ export function AddVaultCardModal({
             </View>
 
             <View style={styles.group}>
-              <Text style={[styles.label, { color: palette.textMuted }]}>NÚMERO DE TARJETA</Text>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                {isEn ? "CARD NUMBER" : "NÚMERO DE TARJETA"}
+              </Text>
               <TextInput
                 value={cardNumber}
-                onChangeText={(t) => setCardNumber(formatCardNumber(t))}
+                onChangeText={(txt) => setCardNumber(formatCardNumber(txt))}
                 placeholder="0000 0000 0000 0000"
                 placeholderTextColor={palette.textMuted}
                 keyboardType="number-pad"
@@ -235,11 +252,13 @@ export function AddVaultCardModal({
 
             <View style={styles.rowTwo}>
               <View style={[styles.group, styles.flex]}>
-                <Text style={[styles.label, { color: palette.textMuted }]}>VENCIMIENTO</Text>
+                <Text style={[styles.label, { color: palette.textMuted }]}>
+                  {isEn ? "EXPIRATION" : "VENCIMIENTO"}
+                </Text>
                 <TextInput
                   value={expiration}
                   onChangeText={setExpiration}
-                  placeholder="MM/AA"
+                  placeholder={isEn ? "MM/YY" : "MM/AA"}
                   placeholderTextColor={palette.textMuted}
                   maxLength={5}
                   style={[
@@ -267,7 +286,9 @@ export function AddVaultCardModal({
             </View>
 
             <View style={styles.group}>
-              <Text style={[styles.label, { color: palette.textMuted }]}>CUENTA IBAN (OPCIONAL)</Text>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                {isEn ? "IBAN ACCOUNT (OPTIONAL)" : "CUENTA IBAN (OPCIONAL)"}
+              </Text>
               <TextInput
                 value={iban}
                 onChangeText={setIban}
@@ -282,7 +303,9 @@ export function AddVaultCardModal({
             </View>
 
             <View style={styles.group}>
-              <Text style={[styles.label, { color: palette.textMuted }]}>SINPE MÓVIL / CUENTA (OPCIONAL)</Text>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                {isEn ? "SINPE MÓVIL / ACCOUNT (OPTIONAL)" : "SINPE MÓVIL / CUENTA (OPCIONAL)"}
+              </Text>
               <TextInput
                 value={sinpe}
                 onChangeText={setSinpe}
@@ -299,10 +322,12 @@ export function AddVaultCardModal({
               <>
                 <View style={styles.rowTwo}>
                   <View style={[styles.group, styles.flex]}>
-                    <Text style={[styles.label, { color: palette.textMuted }]}>DÍA CORTE</Text>
+                    <Text style={[styles.label, { color: palette.textMuted }]}>
+                      {isEn ? "CUTOFF DAY" : "DÍA CORTE"}
+                    </Text>
                     <TextInput
                       value={cutOffDay}
-                      onChangeText={(t) => setCutOffDay(t.replace(/\D/g, "").slice(0, 2))}
+                      onChangeText={(txt) => setCutOffDay(txt.replace(/\D/g, "").slice(0, 2))}
                       placeholder="15"
                       placeholderTextColor={palette.textMuted}
                       keyboardType="number-pad"
@@ -313,10 +338,12 @@ export function AddVaultCardModal({
                     />
                   </View>
                   <View style={[styles.group, styles.flex]}>
-                    <Text style={[styles.label, { color: palette.textMuted }]}>DÍA PAGO</Text>
+                    <Text style={[styles.label, { color: palette.textMuted }]}>
+                      {isEn ? "DUE DAY" : "DÍA PAGO"}
+                    </Text>
                     <TextInput
                       value={paymentDueDay}
-                      onChangeText={(t) => setPaymentDueDay(t.replace(/\D/g, "").slice(0, 2))}
+                      onChangeText={(txt) => setPaymentDueDay(txt.replace(/\D/g, "").slice(0, 2))}
                       placeholder="28"
                       placeholderTextColor={palette.textMuted}
                       keyboardType="number-pad"
@@ -328,11 +355,13 @@ export function AddVaultCardModal({
                   </View>
                 </View>
                 <View style={styles.group}>
-                  <Text style={[styles.label, { color: palette.textMuted }]}>LÍMITE DE CRÉDITO</Text>
+                  <Text style={[styles.label, { color: palette.textMuted }]}>
+                    {isEn ? "CREDIT LIMIT" : "LÍMITE DE CRÉDITO"}
+                  </Text>
                   <TextInput
                     value={creditLimit}
                     onChangeText={setCreditLimit}
-                    placeholder="Ej. 1500000"
+                    placeholder={isEn ? "e.g. 1500000" : "Ej. 1500000"}
                     placeholderTextColor={palette.textMuted}
                     keyboardType="decimal-pad"
                     style={[
@@ -345,11 +374,15 @@ export function AddVaultCardModal({
             ) : null}
 
             <View style={styles.group}>
-              <Text style={[styles.label, { color: palette.textMuted }]}>NOTAS CIFRADAS (OPCIONAL)</Text>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                {isEn ? "ENCRYPTED NOTES (OPTIONAL)" : "NOTAS CIFRADAS (OPCIONAL)"}
+              </Text>
               <TextInput
                 value={notes}
                 onChangeText={setNotes}
-                placeholder="Ej. PIN de cajero, beneficios..."
+                placeholder={
+                  isEn ? "e.g. ATM PIN, perks..." : "Ej. PIN de cajero, beneficios..."
+                }
                 placeholderTextColor={palette.textMuted}
                 autoCorrect={false}
                 autoComplete="off"
@@ -367,7 +400,15 @@ export function AddVaultCardModal({
             ) : null}
 
             <AppButton
-              label={editingCard ? "Guardar cambios" : "Guardar tarjeta"}
+              label={
+                editingCard
+                  ? isEn
+                    ? "Save changes"
+                    : "Guardar cambios"
+                  : isEn
+                    ? "Save card"
+                    : "Guardar tarjeta"
+              }
               variant="primary"
               loading={saving}
               onPress={handleSubmit}
