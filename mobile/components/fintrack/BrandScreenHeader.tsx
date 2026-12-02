@@ -40,23 +40,13 @@ export function BrandScreenHeader({
   const brandButton = (
     <Pressable
       onPress={() => syncNow(false)}
-      style={({ pressed }) => [styles.brandWrap, { opacity: pressed ? 0.8 : 1 }]}
+      style={({ pressed }) => [styles.brandWrap, { opacity: pressed ? 0.78 : 1 }]}
     >
-      <View
-        style={[
-          styles.brandMarkBox,
-          {
-            backgroundColor: isDark ? "#0D1526" : "#090D16",
-            borderColor: isDark ? "rgba(96, 165, 250, 0.25)" : "rgba(15, 23, 42, 0.12)",
-          },
-        ]}
-      >
-        <Image
-          source={require("../../assets/images/logo.png")}
-          style={styles.brandMarkImg}
-          resizeMode="contain"
-        />
-      </View>
+      <Image
+        source={require("../../assets/images/logo.png")}
+        style={styles.brandMarkImg}
+        resizeMode="contain"
+      />
       {showSyncBadge ? (
         <View
           style={[
@@ -131,27 +121,20 @@ const styles = StyleSheet.create({
   },
   brandWrap: {
     position: "relative",
-    width: 38,
-    height: 38,
-    flexShrink: 0,
-  },
-  brandMarkBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 6,
+    width: 36,
+    height: 36,
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   brandMarkImg: {
-    width: "100%",
-    height: "100%",
+    width: 34,
+    height: 34,
   },
   cloudBadge: {
     position: "absolute",
-    right: -4,
-    bottom: -4,
+    right: -3,
+    bottom: -2,
     width: 17,
     height: 17,
     borderRadius: 9,

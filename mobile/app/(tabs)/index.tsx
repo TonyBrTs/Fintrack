@@ -396,7 +396,7 @@ export default function DashboardScreen() {
 
               <TimeFilterBar value={preset} onChange={setPreset} />
 
-              <CashflowChart expenses={expenses} incomes={incomes} />
+              <CashflowChart expenses={expenses} incomes={incomes} preset={preset} />
 
               <CategoryBreakdown
                 expenses={filteredExpenses}

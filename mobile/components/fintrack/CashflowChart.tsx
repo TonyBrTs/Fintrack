@@ -1,14 +1,30 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
 import Svg, { Line, Rect, Text as SvgText } from "react-native-svg";
 import { useApp } from "@/contexts/AppContext";
-import { formatCurrency, getCurrencySymbol, parseCalendarDate } from "@/lib/format";
+import {
+  formatCurrency,
+  getCurrencySymbol,
+  parseCalendarDate,
+  type TimeFilterPreset,
+} from "@/lib/format";
 import type { Expense, Income } from "@/types";
 
 interface CashflowChartProps {
   expenses: Expense[];
   incomes: Income[];
+  preset?: TimeFilterPreset;
+}
+
+interface ChartBucket {
+  key: string;
+  label: string;
+  fullLabel: string;
+  income: number;
+  expense: number;
+  net: number;
+  txCount: number;
 }
 
 const SHORT_MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -26,6 +42,7 @@ const FULL_MONTHS = [
   "Noviembre",
   "Diciembre",
 ];
+const SHORT_DAYS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
 function formatCompactAxis(value: number, symbol: string): string {
   if (value <= 0) return `${symbol}0`;
@@ -34,21 +51,151 @@ function formatCompactAxis(value: number, symbol: string): string {
   return `${symbol}${Math.round(value)}`;
 }
 
-export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
-  const { palette, currency } = useApp();
-  const [selectedIdx, setSelectedIdx] = useState<number>(5);
+function getDateKey(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
 
-  const buckets = useMemo(() => {
+export function CashflowChart({ expenses, incomes, preset = "this_month" }: CashflowChartProps) {
+  const { palette, currency } = useApp();
+
+  const { title, buckets } = useMemo<{ title: string; buckets: ChartBucket[] }>(() => {
     const now = new Date();
-    const list: Array<{
-      key: string;
-      label: string;
-      fullLabel: string;
-      income: number;
-      expense: number;
-      net: number;
-      txCount: number;
-    }> = [];
+
+    const makeWeeklyBucketsForMonth = (year: number, month: number, chartTitle: string) => {
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const ranges: Array<[number, number]> = [
+        [1, 7],
+        [8, 14],
+        [15, 21],
+        [22, Math.min(28, daysInMonth)],
+      ];
+      if (daysInMonth > 28) {
+        ranges.push([29, daysInMonth]);
+      }
+
+      const list: ChartBucket[] = ranges.map(([start, end], i) => ({
+        key: `${year}-${month}-w${i}`,
+        label: `S${i + 1}`,
+        fullLabel: `Semana ${i + 1} (${start}–${end} ${SHORT_MONTHS[month]})`,
+        income: 0,
+        expense: 0,
+        net: 0,
+        txCount: 0,
+      }));
+
+      const addToWeek = (date: Date, amount: number, kind: "income" | "expense") => {
+        if (date.getFullYear() !== year || date.getMonth() !== month) return;
+        const day = date.getDate();
+        const idx = Math.min(list.length - 1, Math.floor((day - 1) / 7));
+        const b = list[idx];
+        if (!b) return;
+        if (kind === "income") b.income += amount;
+        else b.expense += amount;
+        b.txCount += 1;
+      };
+
+      for (const e of expenses) addToWeek(parseCalendarDate(e.date), Number(e.amount || 0), "expense");
+      for (const i of incomes) addToWeek(parseCalendarDate(i.date), Number(i.amount || 0), "income");
+      for (const b of list) b.net = b.income - b.expense;
+
+      return { title: chartTitle, buckets: list };
+    };
+
+    if (preset === "last_7_days") {
+      const list: ChartBucket[] = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        list.push({
+          key: getDateKey(d),
+          label: SHORT_DAYS[d.getDay()],
+          fullLabel: `${SHORT_DAYS[d.getDay()]} ${d.getDate()} ${SHORT_MONTHS[d.getMonth()]} ${d.getFullYear()}`,
+          income: 0,
+          expense: 0,
+          net: 0,
+          txCount: 0,
+        });
+      }
+      const map = new Map(list.map((b) => [b.key, b]));
+      for (const e of expenses) {
+        const b = map.get(getDateKey(parseCalendarDate(e.date)));
+        if (b) {
+          b.expense += Number(e.amount || 0);
+          b.txCount += 1;
+        }
+      }
+      for (const i of incomes) {
+        const b = map.get(getDateKey(parseCalendarDate(i.date)));
+        if (b) {
+          b.income += Number(i.amount || 0);
+          b.txCount += 1;
+        }
+      }
+      for (const b of list) b.net = b.income - b.expense;
+      return { title: "Flujo diario (7 días)", buckets: list };
+    }
+
+    if (preset === "this_month") {
+      return makeWeeklyBucketsForMonth(
+        now.getFullYear(),
+        now.getMonth(),
+        `Flujo semanal (${FULL_MONTHS[now.getMonth()]})`
+      );
+    }
+
+    if (preset === "last_month") {
+      const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      return makeWeeklyBucketsForMonth(
+        prev.getFullYear(),
+        prev.getMonth(),
+        `Flujo semanal (${FULL_MONTHS[prev.getMonth()]})`
+      );
+    }
+
+    if (preset === "this_year") {
+      const year = now.getFullYear();
+      const bimesters: Array<[number, number]> = [
+        [0, 1],
+        [2, 3],
+        [4, 5],
+        [6, 7],
+        [8, 9],
+        [10, 11],
+      ];
+      const list: ChartBucket[] = bimesters.map(([m1, m2], idx) => ({
+        key: `${year}-b${idx}`,
+        label: `${SHORT_MONTHS[m1]}-${SHORT_MONTHS[m2]}`,
+        fullLabel: `${FULL_MONTHS[m1]} – ${FULL_MONTHS[m2]} ${year}`,
+        income: 0,
+        expense: 0,
+        net: 0,
+        txCount: 0,
+      }));
+      for (const e of expenses) {
+        const d = parseCalendarDate(e.date);
+        if (d.getFullYear() === year) {
+          const b = list[Math.floor(d.getMonth() / 2)];
+          if (b) {
+            b.expense += Number(e.amount || 0);
+            b.txCount += 1;
+          }
+        }
+      }
+      for (const i of incomes) {
+        const d = parseCalendarDate(i.date);
+        if (d.getFullYear() === year) {
+          const b = list[Math.floor(d.getMonth() / 2)];
+          if (b) {
+            b.income += Number(i.amount || 0);
+            b.txCount += 1;
+          }
+        }
+      }
+      for (const b of list) b.net = b.income - b.expense;
+      return { title: `Flujo anual (${year})`, buckets: list };
+    }
+
+    // "all": last 6 calendar months
+    const list: ChartBucket[] = [];
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -62,32 +209,42 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
         txCount: 0,
       });
     }
-
     const map = new Map(list.map((b) => [b.key, b]));
     for (const e of expenses) {
       const d = parseCalendarDate(e.date);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const bucket = map.get(key);
-      if (bucket) {
-        bucket.expense += Number(e.amount || 0);
-        bucket.txCount += 1;
+      const b = map.get(key);
+      if (b) {
+        b.expense += Number(e.amount || 0);
+        b.txCount += 1;
       }
     }
     for (const i of incomes) {
       const d = parseCalendarDate(i.date);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      const bucket = map.get(key);
-      if (bucket) {
-        bucket.income += Number(i.amount || 0);
-        bucket.txCount += 1;
+      const b = map.get(key);
+      if (b) {
+        b.income += Number(i.amount || 0);
+        b.txCount += 1;
       }
     }
-    for (const b of list) {
-      b.net = b.income - b.expense;
-    }
+    for (const b of list) b.net = b.income - b.expense;
+    return { title: "Flujo mensual (6 meses)", buckets: list };
+  }, [expenses, incomes, preset]);
 
-    return list;
-  }, [expenses, incomes]);
+  const [selectedIdx, setSelectedIdx] = useState<number>(buckets.length - 1);
+
+  // Auto-focus latest bucket with activity whenever the selected period changes
+  useEffect(() => {
+    let latestWithData = buckets.length - 1;
+    for (let i = buckets.length - 1; i >= 0; i--) {
+      if (buckets[i].txCount > 0) {
+        latestWithData = i;
+        break;
+      }
+    }
+    setSelectedIdx(latestWithData);
+  }, [preset, buckets.length]);
 
   const safeIdx = Math.min(Math.max(selectedIdx, 0), buckets.length - 1);
   const selected = buckets[safeIdx];
@@ -104,9 +261,9 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
   const plotWidth = chartWidth - leftPad - rightPad;
   const usableHeight = chartHeight - topPad - bottomPad;
   const groupWidth = plotWidth / buckets.length;
-  const barWidth = 12;
+  const barWidth = buckets.length >= 7 ? 10 : 12;
 
-  const handleSelectMonth = (idx: number) => {
+  const handleSelectBucket = (idx: number) => {
     if (Platform.OS !== "web") {
       Haptics.selectionAsync().catch(() => {});
     }
@@ -116,8 +273,8 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
   return (
     <View style={styles.section}>
       <View style={styles.headerRow}>
-        <Text style={[styles.sectionTitle, { color: palette.text }]}>
-          Flujo mensual (6 meses)
+        <Text style={[styles.sectionTitle, { color: palette.text }]} numberOfLines={1}>
+          {title}
         </Text>
         <View style={styles.legend}>
           <View style={styles.legendItem}>
@@ -137,10 +294,16 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
           { backgroundColor: palette.card, borderColor: palette.border },
         ]}
       >
-        {/* Selected Month Descriptive Summary Strip */}
-        <View style={[styles.summaryStrip, { backgroundColor: palette.inputBg, borderColor: palette.border }]}>
+        <View
+          style={[
+            styles.summaryStrip,
+            { backgroundColor: palette.inputBg, borderColor: palette.border },
+          ]}
+        >
           <View style={styles.summaryTopRow}>
-            <Text style={[styles.monthTitle, { color: palette.text }]}>{selected.fullLabel}</Text>
+            <Text style={[styles.monthTitle, { color: palette.text }]} numberOfLines={1}>
+              {selected.fullLabel}
+            </Text>
             <Text style={[styles.txCountText, { color: palette.textMuted }]}>
               {selected.txCount} {selected.txCount === 1 ? "movimiento" : "movimientos"}
             </Text>
@@ -184,7 +347,6 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
           </View>
         </View>
 
-        {/* Bar Chart SVG with Y-axis reference scale */}
         <Svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
           {[0, 0.5, 1].map((step) => {
             const y = topPad + usableHeight * (1 - step);
@@ -255,7 +417,7 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
                 <SvgText
                   x={centerX}
                   y={chartHeight - 5}
-                  fontSize={10}
+                  fontSize={preset === "this_year" ? 8.5 : 10}
                   fontFamily={isSelected ? "Manrope_800ExtraBold" : "Manrope_600SemiBold"}
                   fill={isSelected ? palette.text : palette.textMuted}
                   textAnchor="middle"
@@ -267,14 +429,13 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
           })}
         </Svg>
 
-        {/* Interactive Month Selector Pills */}
         <View style={styles.monthPillsRow}>
           {buckets.map((b, idx) => {
             const active = idx === safeIdx;
             return (
               <Pressable
                 key={b.key}
-                onPress={() => handleSelectMonth(idx)}
+                onPress={() => handleSelectBucket(idx)}
                 style={[
                   styles.monthPill,
                   {
@@ -284,6 +445,8 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
                 ]}
               >
                 <Text
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
                   style={[
                     styles.monthPillText,
                     { color: active ? palette.accentBar : palette.textMuted },
@@ -306,9 +469,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
   },
-  sectionTitle: { fontSize: 16, fontFamily: "Manrope_600SemiBold", letterSpacing: -0.2 },
-  legend: { flexDirection: "row", gap: 12 },
+  sectionTitle: { flex: 1, fontSize: 16, fontFamily: "Manrope_600SemiBold", letterSpacing: -0.2 },
+  legend: { flexDirection: "row", gap: 10 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendText: { fontSize: 11, fontFamily: "Manrope_600SemiBold" },
@@ -329,8 +493,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 8,
   },
   monthTitle: {
+    flex: 1,
     fontSize: 13,
     fontFamily: "Manrope_800ExtraBold",
   },
@@ -358,18 +524,19 @@ const styles = StyleSheet.create({
   },
   monthPillsRow: {
     flexDirection: "row",
-    gap: 6,
+    gap: 5,
   },
   monthPill: {
     flex: 1,
     minHeight: 30,
+    paddingHorizontal: 3,
     borderRadius: 9,
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
   monthPillText: {
-    fontSize: 11,
+    fontSize: 10.5,
     fontFamily: "Manrope_700Bold",
   },
 });
