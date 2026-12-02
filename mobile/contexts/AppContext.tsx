@@ -14,6 +14,9 @@ interface AppContextValue {
   palette: FinTrackPalette;
   dataVersion: number;
   notifyDataChanged: () => void;
+  tutorialVisible: boolean;
+  openTutorial: () => void;
+  closeTutorial: () => void;
 }
 
 const STORAGE_CURRENCY_KEY = "fintrack_currency";
@@ -26,6 +29,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [currency, setCurrencyState] = useState("CRC");
   const [themePreference, setThemePrefState] = useState<ThemePreference>("dark");
   const [dataVersion, setDataVersion] = useState(0);
+  const [tutorialVisible, setTutorialVisible] = useState(false);
 
   useEffect(() => {
     Promise.all([
@@ -50,6 +54,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   const notifyDataChanged = () => setDataVersion((v) => v + 1);
+  const openTutorial = () => setTutorialVisible(true);
+  const closeTutorial = () => setTutorialVisible(false);
 
   const isDark =
     themePreference === "dark" || (themePreference === "system" && systemScheme === "dark");
@@ -67,6 +73,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         palette,
         dataVersion,
         notifyDataChanged,
+        tutorialVisible,
+        openTutorial,
+        closeTutorial,
       }}
     >
       {children}

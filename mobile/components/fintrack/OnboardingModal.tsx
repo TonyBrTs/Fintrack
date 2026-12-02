@@ -1,17 +1,20 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRouter, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import {
+  ArrowDownLeft,
   ArrowLeft,
   ArrowRight,
-  ArrowUpDown,
+  ArrowUpRight,
   Check,
   Cloud,
   FileText,
   LayoutDashboard,
   Repeat,
   ShieldCheck,
+  Tag,
   Target,
   X,
 } from "lucide-react-native";
@@ -23,128 +26,151 @@ interface OnboardingModalProps {
   onClose: () => void;
 }
 
-interface OnboardingStep {
+interface TourStep {
   key: string;
-  badge: string;
+  route: Href;
+  sectionLabel: string;
   title: string;
   description: string;
-  highlights: string[];
+  whyTitle: string;
+  whyBody: string;
   accent: string;
   accentSoft: string;
   Icon: React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 }
 
 export function getOnboardingStorageKey(userId: string): string {
-  return `fintrack_onboarding_v1_${userId}`;
+  return `fintrack_onboarding_v2_${userId}`;
 }
 
 export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
   const { palette, isDark } = useApp();
   const { permissions } = useAuth();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
 
-  useEffect(() => {
-    if (visible) setStepIndex(0);
-  }, [visible]);
-
-  const steps = useMemo<OnboardingStep[]>(() => {
-    const base: OnboardingStep[] = [
+  const steps = useMemo<TourStep[]>(
+    () => [
       {
         key: "summary",
-        badge: "RESUMEN",
-        title: "Tu salud financiera de un vistazo",
+        route: "/(tabs)" as Href,
+        sectionLabel: "RESUMEN",
+        title: "Tu centro de control financiero",
         description:
-          "Visualiza tu balance neto, tasa de ahorro, ingresos y gastos del período con gráficos de barras y tendencia mensual.",
-        highlights: [
-          "Cambia entre este mes, últimos 7 días, año o todo el historial.",
-          "Revisa en qué categorías se concentra tu gasto.",
-        ],
+          "Aquí ves tu balance neto (ingresos menos gastos), tasa de ahorro, gráficos de barras y tendencia mensual, y tus últimos movimientos.",
+        whyTitle: "¿Cómo sacarle provecho?",
+        whyBody:
+          "Usa los filtros de período (Este mes, 7 días, Año o Todo) para detectar rápido si estás gastando más de lo que ganas.",
         accent: "#3B82F6",
         accentSoft: "rgba(59, 130, 246, 0.14)",
         Icon: LayoutDashboard,
       },
       {
-        key: "transactions",
-        badge: "GASTOS E INGRESOS",
-        title: "Registra movimientos en segundos",
+        key: "expenses",
+        route: "/(tabs)/expenses" as Href,
+        sectionLabel: "GASTOS",
+        title: "Gastos diarios y Gastos Fijos",
         description:
-          "Anota gastos e ingresos con categoría, método de pago y fecha. Busca o filtra cualquier rango cuando lo necesites.",
-        highlights: [
-          "Toca el botón + para registrar o toca una fila para editar o eliminar.",
-          "Filtra por rango de fechas personalizado (Desde / Hasta).",
-        ],
+          "Toca el botón + arriba para registrar cualquier gasto con categoría, método de pago y fecha. También puedes filtrar por rango Desde / Hasta.",
+        whyTitle: "¿Por qué existe la pestaña Fijos?",
+        whyBody:
+          "Alquiler, internet, gimnasio o suscripciones se repiten siempre. Los configuras una sola vez en Fijos y FinTrack genera el gasto automáticamente al llegar la fecha.",
         accent: "#F43F5E",
         accentSoft: "rgba(244, 63, 94, 0.14)",
-        Icon: ArrowUpDown,
+        Icon: ArrowUpRight,
       },
       {
-        key: "recurring",
-        badge: "MOVIMIENTOS FIJOS",
-        title: "Automatiza pagos y cobros recurrentes",
+        key: "incomes",
+        route: "/(tabs)/incomes" as Href,
+        sectionLabel: "INGRESOS",
+        title: "Entradas de dinero e Ingresos Fijos",
         description:
-          "Configura alquiler, suscripciones, servicios o salario dentro de la pestaña Fijos en Gastos e Ingresos.",
-        highlights: [
-          "Soporta frecuencias semanal, quincenal, mensual y anual.",
-          "Se registran automáticamente al llegar la fecha sin repetirlos a mano.",
-        ],
-        accent: "#8B5CF6",
-        accentSoft: "rgba(139, 92, 246, 0.14)",
-        Icon: Repeat,
+          "Registra salarios, trabajos freelance, ventas o rendimientos y consulta exactamente cuánto entró en cualquier período.",
+        whyTitle: "Automatiza tu salario",
+        whyBody:
+          "En la pestaña Fijos de Ingresos puedes programar cobros semanales, quincenales (15 y fin de mes o cada 15 días) o mensuales para que se sumen solos.",
+        accent: "#10B981",
+        accentSoft: "rgba(16, 185, 129, 0.14)",
+        Icon: ArrowDownLeft,
       },
       {
         key: "goals",
-        badge: "METAS Y CATEGORÍAS",
-        title: "Ahorra con objetivos y categorías propias",
+        route: "/(tabs)/goals" as Href,
+        sectionLabel: "METAS",
+        title: "Metas de ahorro con aportes reales",
         description:
-          "Crea metas con monto objetivo y fecha límite, y personaliza tus propias categorías con color e ícono en Cuenta.",
-        highlights: [
-          "Registra aportes parciales y sigue tu progreso en tiempo real.",
-          "Tus categorías personalizadas aparecen siempre primero.",
-        ],
+          "Crea objetivos concretos (fondo de emergencia, viaje, equipo) con monto meta y fecha límite para seguir tu avance en porcentaje.",
+        whyTitle: "¿Cómo funcionan los aportes?",
+        whyBody:
+          "Cuando registras un aporte parcial a una meta, FinTrack actualiza tu barra de progreso y deja constancia automática en tus movimientos.",
         accent: "#F59E0B",
         accentSoft: "rgba(245, 158, 11, 0.15)",
         Icon: Target,
       },
       {
+        key: "categories",
+        route: "/(tabs)/account" as Href,
+        sectionLabel: "CUENTA · CATEGORÍAS",
+        title: "Crea tus propias categorías",
+        description:
+          "En Cuenta → Categorías personalizadas puedes crear las categorías que necesites para gastos o ingresos eligiendo su color e ícono.",
+        whyTitle: "Siempre a la mano",
+        whyBody:
+          "Tus categorías personalizadas aparecen primero en las listas y selectores, y si borras alguna, sus movimientos anteriores se reasignan a Otros sin perder historial.",
+        accent: "#8B5CF6",
+        accentSoft: "rgba(139, 92, 246, 0.14)",
+        Icon: Tag,
+      },
+      {
         key: "reports",
-        badge: "REPORTES",
+        route: "/(tabs)" as Href,
+        sectionLabel: "REPORTES",
         title: "Estados de cuenta en PDF y Excel",
         description:
-          "Genera reportes ejecutivos listos para abrir en tu visor PDF favorito o exportar a CSV para hojas de cálculo.",
-        highlights: [
-          "Incluye resumen financiero, movimientos detallados y metas.",
-          "Filtra por período y tipo antes de generar el documento.",
-        ],
+          "Desde Resumen o Cuenta entra a Reportes para generar un Estado de Cuenta formal con resumen, detalle de movimientos y metas.",
+        whyTitle: "Elige cómo usarlo",
+        whyBody:
+          "El PDF se abre directo con tu visor favorito del teléfono (Adobe, Drive, etc.) y el CSV se exporta con formato listo para abrir en Excel.",
         accent: "#06B6D4",
         accentSoft: "rgba(6, 182, 212, 0.14)",
         Icon: FileText,
       },
       {
-        key: "sync",
-        badge: permissions.canAccessVault ? "OFFLINE Y BÓVEDA" : "MODO OFFLINE",
+        key: "offline",
+        route: "/(tabs)/account" as Href,
+        sectionLabel: permissions.canAccessVault ? "CUENTA · OFFLINE Y BÓVEDA" : "CUENTA · OFFLINE",
         title: permissions.canAccessVault
-          ? "Sin conexión y Bóveda cifrada"
-          : "Funciona incluso sin internet",
+          ? "Moneda, modo sin conexión y Bóveda"
+          : "Moneda y modo sin conexión",
         description: permissions.canAccessVault
-          ? "Tus cambios se guardan localmente y se sincronizan solos al volver la señal. Tu Bóveda protege tarjetas con PIN y huella."
-          : "Registra o edita movimientos aunque pierdas señal: la app guarda todo en tu teléfono y sincroniza automáticamente al reconectar.",
-        highlights: permissions.canAccessVault
-          ? [
-              "El ícono de nube en la esquina indica el estado de sincronización.",
-              "Las tarjetas de la Bóveda se cifran en tu dispositivo antes de guardarse.",
-            ]
-          : [
-              "El ícono de nube en la esquina muestra si estás conectado o con pendientes.",
-              "Puedes ver esta guía cuando quieras desde Cuenta.",
-            ],
+          ? "Aquí cambias tu moneda principal y tema. Además trabajas sin internet y cuentas con tu Bóveda de tarjetas cifrada con PIN y huella."
+          : "En Cuenta puedes cambiar tu moneda principal y el tema visual. La app guarda tus cambios localmente si pierdes señal.",
+        whyTitle: "Sincronización automática",
+        whyBody:
+          "Cuando vuelve el internet, el ícono de nube reintenta cada 5 segundos y sube tus cambios solos. Puedes repetir este recorrido desde Cuenta → Ver tutorial.",
         accent: "#10B981",
         accentSoft: "rgba(16, 185, 129, 0.14)",
         Icon: permissions.canAccessVault ? ShieldCheck : Cloud,
       },
-    ];
-    return base;
-  }, [permissions.canAccessVault]);
+    ],
+    [permissions.canAccessVault]
+  );
+
+  useEffect(() => {
+    if (!visible) return;
+    setStepIndex(0);
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const step = steps[stepIndex];
+    if (step) {
+      router.navigate(step.route);
+    }
+  }, [visible, stepIndex, steps, router]);
+
+  if (!visible) return null;
 
   const current = steps[stepIndex] ?? steps[0];
   const isFirst = stepIndex === 0;
@@ -157,13 +183,19 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
     }
   };
 
-  const handleNext = () => {
+  const handleFinish = () => {
     triggerHaptic();
+    router.navigate("/(tabs)" as Href);
+    onClose();
+  };
+
+  const handleNext = () => {
     if (isLast) {
-      onClose();
-    } else {
-      setStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
+      handleFinish();
+      return;
     }
+    triggerHaptic();
+    setStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
   };
 
   const handlePrev = () => {
@@ -173,22 +205,21 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
   };
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="fade"
-      statusBarTranslucent
-      navigationBarTranslucent
-      onRequestClose={onClose}
-    >
+    <View style={styles.overlayRoot} pointerEvents="box-none">
+      {/* Subtle scrim so the real underlying screen stays clearly visible */}
+      <Pressable
+        style={[
+          styles.topScrim,
+          { backgroundColor: isDark ? "rgba(3, 6, 14, 0.42)" : "rgba(15, 23, 42, 0.24)" },
+        ]}
+        onPress={() => {}}
+      />
+
+      {/* Floating Guided Tour Sheet */}
       <View
         style={[
-          styles.backdrop,
-          {
-            backgroundColor: isDark ? "rgba(3, 6, 14, 0.82)" : "rgba(15, 23, 42, 0.56)",
-            paddingTop: Math.max(insets.top, 20),
-            paddingBottom: Math.max(insets.bottom, 20),
-          },
+          styles.sheetWrap,
+          { paddingBottom: Math.max(insets.bottom, 14) + 8 },
         ]}
       >
         <View
@@ -196,45 +227,29 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
             styles.card,
             {
               backgroundColor: palette.card,
-              borderColor: palette.border,
+              borderColor: `${current.accent}55`,
             },
           ]}
         >
-          {/* Top bar: step counter + skip */}
+          {/* Top bar */}
           <View style={styles.topRow}>
             <View style={[styles.stepPill, { backgroundColor: current.accentSoft }]}>
+              <StepIcon size={13} color={current.accent} strokeWidth={2.4} />
               <Text style={[styles.stepPillText, { color: current.accent }]}>
-                {stepIndex + 1} / {steps.length} · {current.badge}
+                {stepIndex + 1}/{steps.length} · {current.sectionLabel}
               </Text>
             </View>
             <Pressable
-              onPress={onClose}
+              onPress={handleFinish}
               hitSlop={10}
-              style={({ pressed }) => [
-                styles.skipBtn,
-                { opacity: pressed ? 0.65 : 1 },
-              ]}
+              style={({ pressed }) => [styles.skipBtn, { opacity: pressed ? 0.65 : 1 }]}
             >
               <Text style={[styles.skipText, { color: palette.textMuted }]}>Saltar</Text>
               <X size={15} color={palette.textMuted} />
             </Pressable>
           </View>
 
-          {/* Hero Icon */}
-          <View style={styles.heroWrap}>
-            <View
-              style={[
-                styles.iconOuterRing,
-                { backgroundColor: current.accentSoft, borderColor: `${current.accent}35` },
-              ]}
-            >
-              <View style={[styles.iconInner, { backgroundColor: current.accent }]}>
-                <StepIcon size={28} color="#FFFFFF" strokeWidth={2.2} />
-              </View>
-            </View>
-          </View>
-
-          {/* Title & Description */}
+          {/* Title & main explanation */}
           <View style={styles.copyWrap}>
             <Text style={[styles.title, { color: palette.text }]}>{current.title}</Text>
             <Text style={[styles.description, { color: palette.textMuted }]}>
@@ -242,19 +257,26 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
             </Text>
           </View>
 
-          {/* Highlights Box */}
+          {/* Practical "Why / How" callout */}
           <View
             style={[
-              styles.highlightsBox,
-              { backgroundColor: palette.inputBg, borderColor: palette.border },
+              styles.whyBox,
+              {
+                backgroundColor: palette.inputBg,
+                borderColor: palette.border,
+                borderLeftColor: current.accent,
+              },
             ]}
           >
-            {current.highlights.map((item, idx) => (
-              <View key={idx} style={styles.highlightRow}>
-                <View style={[styles.highlightDot, { backgroundColor: current.accent }]} />
-                <Text style={[styles.highlightText, { color: palette.text }]}>{item}</Text>
-              </View>
-            ))}
+            <View style={styles.whyHeader}>
+              {current.key === "expenses" || current.key === "incomes" ? (
+                <Repeat size={13} color={current.accent} strokeWidth={2.4} />
+              ) : null}
+              <Text style={[styles.whyTitle, { color: current.accent }]}>
+                {current.whyTitle}
+              </Text>
+            </View>
+            <Text style={[styles.whyBody, { color: palette.text }]}>{current.whyBody}</Text>
           </View>
 
           {/* Progress Dots */}
@@ -281,7 +303,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
             })}
           </View>
 
-          {/* Footer Buttons */}
+          {/* Navigation Controls */}
           <View style={styles.footerRow}>
             {!isFirst ? (
               <Pressable
@@ -312,7 +334,9 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
                 },
               ]}
             >
-              <Text style={styles.primaryBtnText}>{isLast ? "Empezar" : "Siguiente"}</Text>
+              <Text style={styles.primaryBtnText}>
+                {isLast ? "Empezar a usar FinTrack" : "Siguiente sección"}
+              </Text>
               {isLast ? (
                 <Check size={16} color="#FFFFFF" strokeWidth={2.6} />
               ) : (
@@ -322,21 +346,40 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
           </View>
         </View>
       </View>
-    </Modal>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: "center",
-    paddingHorizontal: 18,
+  overlayRoot: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    justifyContent: "flex-end",
+    zIndex: 50,
+  },
+  topScrim: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  sheetWrap: {
+    paddingHorizontal: 14,
   },
   card: {
     borderRadius: 24,
-    borderWidth: 1,
-    padding: 20,
-    gap: 16,
+    borderWidth: 1.2,
+    padding: 18,
+    gap: 12,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -6 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 14,
   },
   topRow: {
     flexDirection: "row",
@@ -345,14 +388,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   stepPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
   },
   stepPillText: {
-    fontSize: 10,
+    fontSize: 10.5,
     fontFamily: "Manrope_800ExtraBold",
-    letterSpacing: 0.6,
+    letterSpacing: 0.5,
   },
   skipBtn: {
     flexDirection: "row",
@@ -365,61 +411,38 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Manrope_600SemiBold",
   },
-  heroWrap: {
-    alignItems: "center",
-    paddingTop: 4,
-  },
-  iconOuterRing: {
-    width: 78,
-    height: 78,
-    borderRadius: 26,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  iconInner: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   copyWrap: {
-    alignItems: "center",
-    gap: 8,
-    paddingHorizontal: 4,
+    gap: 5,
   },
   title: {
-    fontSize: 20,
+    fontSize: 18,
     fontFamily: "Manrope_800ExtraBold",
-    textAlign: "center",
     letterSpacing: -0.3,
   },
   description: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontFamily: "Manrope_500Medium",
-    textAlign: "center",
-    lineHeight: 20,
+    lineHeight: 19,
   },
-  highlightsBox: {
-    borderRadius: 16,
+  whyBox: {
+    borderRadius: 14,
     borderWidth: 1,
-    padding: 14,
-    gap: 10,
+    borderLeftWidth: 3.5,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    gap: 4,
   },
-  highlightRow: {
+  whyHeader: {
     flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 10,
+    alignItems: "center",
+    gap: 5,
   },
-  highlightDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 3.5,
-    marginTop: 6,
+  whyTitle: {
+    fontSize: 11.5,
+    fontFamily: "Manrope_800ExtraBold",
+    letterSpacing: 0.2,
   },
-  highlightText: {
-    flex: 1,
+  whyBody: {
     fontSize: 12.5,
     fontFamily: "Manrope_500Medium",
     lineHeight: 18,
@@ -432,7 +455,7 @@ const styles = StyleSheet.create({
     paddingTop: 2,
   },
   dot: {
-    height: 7,
+    height: 6,
     borderRadius: 999,
   },
   footerRow: {
@@ -440,7 +463,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     gap: 10,
-    marginTop: 2,
   },
   spacer: {
     flex: 1,
@@ -452,11 +474,11 @@ const styles = StyleSheet.create({
     gap: 6,
     borderWidth: 1,
     borderRadius: 14,
-    paddingHorizontal: 16,
-    minHeight: 46,
+    paddingHorizontal: 14,
+    minHeight: 44,
   },
   secondaryBtnText: {
-    fontSize: 13.5,
+    fontSize: 13,
     fontFamily: "Manrope_700Bold",
   },
   primaryBtn: {
@@ -466,12 +488,12 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 7,
     borderRadius: 14,
-    paddingHorizontal: 18,
-    minHeight: 46,
+    paddingHorizontal: 16,
+    minHeight: 44,
   },
   primaryBtnText: {
     color: "#FFFFFF",
-    fontSize: 14,
+    fontSize: 13.5,
     fontFamily: "Manrope_700Bold",
   },
 });

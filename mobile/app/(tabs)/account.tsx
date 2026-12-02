@@ -28,7 +28,6 @@ import { useSync } from "@/contexts/SyncContext";
 import { useVault } from "@/contexts/VaultContext";
 import { useResetScrollOnFocus } from "@/hooks/useResetScrollOnFocus";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
-import { OnboardingModal } from "@/components/fintrack/OnboardingModal";
 import { SelectField } from "@/components/fintrack/SelectField";
 import { UserAvatar } from "@/components/fintrack/UserAvatar";
 import { CURRENCY_OPTIONS } from "@/lib/format";
@@ -41,7 +40,15 @@ const THEMES: Array<{ key: ThemePreference; label: string }> = [
 ];
 
 export default function AccountScreen() {
-  const { palette, currency, setCurrency, themePreference, setThemePreference, dataVersion } = useApp();
+  const {
+    palette,
+    currency,
+    setCurrency,
+    themePreference,
+    setThemePreference,
+    dataVersion,
+    openTutorial,
+  } = useApp();
   const { user, signOut, permissions } = useAuth();
   const { confirm, toast } = useFeedback();
   const { isOffline, isSyncing, pendingCount, syncNow } = useSync();
@@ -51,7 +58,6 @@ export default function AccountScreen() {
   useResetScrollOnFocus(scrollRef);
   const [cacheBytes, setCacheBytes] = useState(0);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
-  const [tutorialVisible, setTutorialVisible] = useState(false);
 
   const currentPatchTag = Updates.updateId ? Updates.updateId.slice(0, 8) : "base";
 
@@ -263,7 +269,7 @@ export default function AccountScreen() {
           </Pressable>
 
           <Pressable
-            onPress={() => setTutorialVisible(true)}
+            onPress={openTutorial}
             style={({ pressed }) => [
               styles.navRow,
               { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
@@ -416,7 +422,6 @@ export default function AccountScreen() {
           <Text style={[styles.logoutText, { color: palette.expense }]}>Cerrar sesión</Text>
         </Pressable>
       </ScrollView>
-      <OnboardingModal visible={tutorialVisible} onClose={() => setTutorialVisible(false)} />
       </SafeAreaView>
     </LinearGradient>
   );

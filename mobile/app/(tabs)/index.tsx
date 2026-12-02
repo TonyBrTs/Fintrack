@@ -9,7 +9,6 @@ import {
   Text,
   View,
 } from "react-native";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
 import { LinearGradient } from "expo-linear-gradient";
@@ -45,10 +44,6 @@ import {
   type RecentUnifiedTx,
 } from "@/components/fintrack/RecentTransactionsCard";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
-import {
-  OnboardingModal,
-  getOnboardingStorageKey,
-} from "@/components/fintrack/OnboardingModal";
 import { UserAvatar } from "@/components/fintrack/UserAvatar";
 import { TransactionDetailModal } from "@/components/fintrack/TransactionDetailModal";
 import {
@@ -112,29 +107,6 @@ export default function DashboardScreen() {
     kind: "expense" | "income";
     item: Expense | Income;
   } | null>(null);
-  const [showOnboarding, setShowOnboarding] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    if (!user?.id) return;
-    AsyncStorage.getItem(getOnboardingStorageKey(user.id))
-      .then((seen) => {
-        if (active && seen !== "true") {
-          setShowOnboarding(true);
-        }
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, [user?.id]);
-
-  const handleCloseOnboarding = useCallback(() => {
-    setShowOnboarding(false);
-    if (user?.id) {
-      AsyncStorage.setItem(getOnboardingStorageKey(user.id), "true").catch(() => {});
-    }
-  }, [user?.id]);
 
   const loadData = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
@@ -464,8 +436,6 @@ export default function DashboardScreen() {
             editingTx ? (id) => handleDeleteTx(editingTx.kind, id) : undefined
           }
         />
-
-        <OnboardingModal visible={showOnboarding} onClose={handleCloseOnboarding} />
       </SafeAreaView>
     </LinearGradient>
   );

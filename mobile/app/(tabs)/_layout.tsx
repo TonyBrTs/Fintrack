@@ -1,4 +1,6 @@
-import React from "react";
+import React, { useCallback, useEffect } from "react";
+import { View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Tabs } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -9,13 +11,42 @@ import {
   Wallet,
 } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  OnboardingModal,
+  getOnboardingStorageKey,
+} from "@/components/fintrack/OnboardingModal";
 
 export default function TabsLayout() {
-  const { palette } = useApp();
+  const { palette, tutorialVisible, openTutorial, closeTutorial } = useApp();
+  const { user } = useAuth();
   const insets = useSafeAreaInsets();
   const bottomPad = insets.bottom + 12;
 
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) return;
+    AsyncStorage.getItem(getOnboardingStorageKey(user.id))
+      .then((seen) => {
+        if (active && seen !== "true") {
+          openTutorial();
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  const handleCloseTutorial = useCallback(() => {
+    closeTutorial();
+    if (user?.id) {
+      AsyncStorage.setItem(getOnboardingStorageKey(user.id), "true").catch(() => {});
+    }
+  }, [closeTutorial, user?.id]);
+
   return (
+    <View style={{ flex: 1 }}>
     <Tabs
       screenOptions={{
         headerShown: false,
@@ -72,5 +103,7 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    <OnboardingModal visible={tutorialVisible} onClose={handleCloseTutorial} />
+    </View>
   );
 }
