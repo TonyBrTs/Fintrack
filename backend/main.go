@@ -155,8 +155,8 @@ func main() {
 		api.POST("/categories", categoryHandler.CreateCategory)
 		api.DELETE("/categories/:id", categoryHandler.DeleteCategory)
 
-		// API Keys API (requires active user JWT session, never an API Key)
-		apiKeys := api.Group("/api-keys", middleware.RequireJWTOnly())
+		// API Keys API (requires active user JWT session + DB user_permissions.can_access_api_keys)
+		apiKeys := api.Group("/api-keys", middleware.RequireJWTOnly(), middleware.RequireAPIKeysPermission(db))
 		{
 			apiKeys.GET("", apiKeyHandler.GetKeys)
 			apiKeys.POST("", apiKeyHandler.CreateKey)
