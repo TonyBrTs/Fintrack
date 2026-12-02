@@ -9,6 +9,14 @@ import {
   Text,
   View,
 } from "react-native";
+import Reanimated, {
+  Easing as ReanimatedEasing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -78,8 +86,13 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
   const contentOpacity = useRef(new Animated.Value(1)).current;
   const contentTranslateX = useRef(new Animated.Value(0)).current;
 
-  const ringOpacity = useRef(new Animated.Value(0)).current;
-  const ringScale = useRef(new Animated.Value(0.95)).current;
+  // UI-thread Reanimated shared values for 100% seamless mirror pulse (zero loop reset glitch)
+  const ringOpacity = useSharedValue(0);
+  const ringScale = useSharedValue(1);
+  const ringAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: ringOpacity.value,
+    transform: [{ scale: ringScale.value }],
+  }));
 
   const steps = useMemo<TourStep[]>(
     () => [
@@ -228,10 +241,10 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         route: "/(tabs)/account" as Href,
         targetId: "account-categories",
         targetRadius: 16,
-        sectionLabel: "CUENTA · CATEGORÍAS",
+        sectionLabel: "MÁS · CATEGORÍAS",
         title: "Crea tus propias categorías",
         description:
-          "Toca esta fila para crear categorías personalizadas de gastos o ingresos eligiendo su color e ícono desde el desplegable.",
+          "En la pestaña Más encuentras todas tus herramientas. Toca esta fila para crear categorías personalizadas de gastos o ingresos eligiendo su color e ícono.",
         whyTitle: "Siempre primero en tus listas",
         whyBody:
           "Tus categorías propias salen primero al registrar movimientos. Si borras una, sus registros anteriores pasan a Otros sin perder historial.",
@@ -242,16 +255,16 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
       {
         key: "account-offline",
         route: "/(tabs)/account" as Href,
-        sectionLabel: permissions.canAccessVault ? "CUENTA · OFFLINE Y BÓVEDA" : "CUENTA · OFFLINE",
+        sectionLabel: permissions.canAccessVault ? "MÁS · OFFLINE Y BÓVEDA" : "MÁS · OFFLINE",
         title: permissions.canAccessVault
           ? "Moneda, modo sin conexión y Bóveda"
           : "Moneda y modo sin conexión",
         description: permissions.canAccessVault
-          ? "En Cuenta cambias tu moneda principal (23 divisas) y tema. Además trabajas sin internet y cuentas con tu Bóveda cifrada con PIN y huella."
-          : "En Cuenta cambias tu moneda principal (23 divisas) y tema. Si pierdes internet, tus cambios se guardan localmente y suben solos cada 5 s.",
+          ? "En Más cambias tu moneda principal (23 divisas) y tema. Además trabajas sin internet y cuentas con tu Bóveda cifrada con PIN y huella."
+          : "En Más cambias tu moneda principal (23 divisas) y tema. Si pierdes internet, tus cambios se guardan localmente y suben solos cada 5 s.",
         whyTitle: "Repite el tour cuando quieras",
         whyBody:
-          "Siempre puedes volver a abrir este recorrido desde Cuenta → Ver tutorial de la app.",
+          "Siempre puedes volver a abrir este recorrido desde Más → Ver tutorial de la app.",
         accent: "#10B981",
         accentSoft: "rgba(16, 185, 129, 0.16)",
         Icon: permissions.canAccessVault ? ShieldCheck : Cloud,
@@ -345,56 +358,35 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
     ]).start();
   }, [visible, stepIndex, direction, contentOpacity, contentTranslateX]);
 
-  // Seamless sine-wave breathing pulse (starts strictly after entrance settles -> zero loop jump)
+  // Seamless UI-thread mirror pulse via Reanimated (reverse=true -> zero restart jump)
   useEffect(() => {
+    cancelAnimation(ringOpacity);
+    cancelAnimation(ringScale);
+
     if (!visible || !targetRect) {
-      ringOpacity.setValue(0);
+      ringOpacity.value = 0;
+      ringScale.value = 1;
       return;
     }
 
-    let cancelled = false;
-    let pulseLoop: Animated.CompositeAnimation | null = null;
-
-    ringOpacity.setValue(0);
-    ringScale.setValue(0.96);
-
-    Animated.parallel([
-      Animated.timing(ringOpacity, {
-        toValue: 1,
-        duration: 240,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.timing(ringScale, {
-        toValue: 1,
-        duration: 240,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-    ]).start(({ finished }) => {
-      if (!finished || cancelled) return;
-      pulseLoop = Animated.loop(
-        Animated.sequence([
-          Animated.timing(ringScale, {
-            toValue: 1.024,
-            duration: 1100,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-          Animated.timing(ringScale, {
-            toValue: 1,
-            duration: 1100,
-            easing: Easing.inOut(Easing.sin),
-            useNativeDriver: true,
-          }),
-        ])
-      );
-      pulseLoop.start();
+    ringOpacity.value = 0;
+    ringScale.value = 1;
+    ringOpacity.value = withTiming(1, {
+      duration: 240,
+      easing: ReanimatedEasing.out(ReanimatedEasing.cubic),
     });
+    ringScale.value = withRepeat(
+      withTiming(1.025, {
+        duration: 1050,
+        easing: ReanimatedEasing.inOut(ReanimatedEasing.sin),
+      }),
+      -1,
+      true
+    );
 
     return () => {
-      cancelled = true;
-      pulseLoop?.stop();
+      cancelAnimation(ringOpacity);
+      cancelAnimation(ringScale);
     };
   }, [visible, targetRect, ringOpacity, ringScale]);
 
@@ -458,7 +450,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
       <View style={[styles.uniformScrim, { backgroundColor: scrimColor }]} />
 
       {contour ? (
-        <Animated.View
+        <Reanimated.View
           pointerEvents="none"
           style={[
             styles.contourOutline,
@@ -469,9 +461,8 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
               height: contour.height,
               borderRadius: current.targetRadius ?? 16,
               borderColor: current.accent,
-              opacity: ringOpacity,
-              transform: [{ scale: ringScale }],
             },
+            ringAnimatedStyle,
           ]}
         />
       ) : null}

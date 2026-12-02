@@ -6,8 +6,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  LayoutGrid,
   Target,
-  User,
   Wallet,
 } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
@@ -98,8 +98,8 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="account"
         options={{
-          title: "Cuenta",
-          tabBarIcon: ({ color, size }) => <User size={size - 2} color={color} strokeWidth={1.8} />,
+          title: "Más",
+          tabBarIcon: ({ color, size }) => <LayoutGrid size={size - 2} color={color} strokeWidth={1.8} />,
         }}
       />
     </Tabs>
