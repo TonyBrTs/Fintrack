@@ -337,40 +337,35 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           aria-modal="true"
           aria-label="Recorrido guiado de FinTrack"
         >
-          {/* 4-Panel Spotlight Cutout */}
-          {hole ? (
-            <>
-              <div
-                className="fixed bg-slate-950/65 transition-all duration-200"
-                style={{ top: 0, left: 0, right: 0, height: hole.y }}
-              />
-              <div
-                className="fixed bg-slate-950/65 transition-all duration-200"
-                style={{ top: hole.y + hole.height, left: 0, right: 0, bottom: 0 }}
-              />
-              <div
-                className="fixed bg-slate-950/65 transition-all duration-200"
-                style={{ top: hole.y, left: 0, width: hole.x, height: hole.height }}
-              />
-              <div
-                className="fixed bg-slate-950/65 transition-all duration-200"
-                style={{ top: hole.y, left: hole.x + hole.width, right: 0, height: hole.height }}
-              />
-              {/* Glowing Highlight Ring */}
-              <div
-                className="fixed rounded-2xl pointer-events-none transition-all duration-200"
-                style={{
-                  top: hole.y,
-                  left: hole.x,
-                  width: hole.width,
-                  height: hole.height,
-                  border: `2.5px solid ${current.accentHex}`,
-                  boxShadow: `0 0 0 4px ${current.accentHex}30, 0 0 24px ${current.accentHex}66`,
-                }}
-              />
-            </>
-          ) : (
-            <div className="fixed inset-0 bg-slate-950/60" />
+          {/* Subtle uniform backdrop (no harsh rectangular cutout) */}
+          <div className="fixed inset-0 bg-slate-950/35 transition-opacity duration-200" />
+
+          {/* Smooth animated contour outline ONLY around the highlighted button */}
+          {hole && (
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, scale: 0.95 }}
+              animate={{
+                opacity: 1,
+                top: hole.y,
+                left: hole.x,
+                width: hole.width,
+                height: hole.height,
+                scale: prefersReduced ? 1 : [1, 1.02, 1],
+              }}
+              transition={{
+                top: { type: "spring", stiffness: 320, damping: 30 },
+                left: { type: "spring", stiffness: 320, damping: 30 },
+                width: { type: "spring", stiffness: 320, damping: 30 },
+                height: { type: "spring", stiffness: 320, damping: 30 },
+                opacity: { duration: 0.2 },
+                scale: { duration: 1.8, repeat: Infinity, ease: "easeInOut" },
+              }}
+              className="fixed rounded-2xl pointer-events-none bg-transparent"
+              style={{
+                border: `2.5px solid ${current.accentHex}`,
+                boxShadow: `0 0 0 4px ${current.accentHex}26`,
+              }}
+            />
           )}
 
           {/* Floating Explanation Card */}

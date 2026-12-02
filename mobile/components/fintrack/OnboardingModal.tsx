@@ -1,5 +1,14 @@
-import React, { useEffect, useMemo, useState } from "react";
-import { Dimensions, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Animated,
+  Dimensions,
+  Easing,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -7,7 +16,6 @@ import {
   ArrowDownLeft,
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
   Check,
   Cloud,
   FileText,
@@ -32,6 +40,7 @@ interface TourStep {
   key: string;
   route: Href;
   targetId?: string;
+  targetRadius?: number;
   sectionLabel: string;
   title: string;
   description: string;
@@ -52,7 +61,16 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [stepIndex, setStepIndex] = useState(0);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [targetRect, setTargetRect] = useState<TourRect | null>(null);
+
+  // Smooth step transition animations (content fade + slide)
+  const contentOpacity = useRef(new Animated.Value(1)).current;
+  const contentTranslateX = useRef(new Animated.Value(0)).current;
+
+  // Smooth contour ring entrance + subtle breathing pulse
+  const ringOpacity = useRef(new Animated.Value(0)).current;
+  const ringScale = useRef(new Animated.Value(0.95)).current;
 
   const steps = useMemo<TourStep[]>(
     () => [
@@ -60,6 +78,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         key: "summary-balance",
         route: "/(tabs)" as Href,
         targetId: "summary-balance",
+        targetRadius: 22,
         sectionLabel: "RESUMEN · BALANCE",
         title: "Tu balance y accesos rápidos",
         description:
@@ -75,6 +94,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         key: "summary-reports",
         route: "/(tabs)" as Href,
         targetId: "summary-reports",
+        targetRadius: 18,
         sectionLabel: "RESUMEN · REPORTES",
         title: "Estados de cuenta en PDF y Excel",
         description:
@@ -90,6 +110,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         key: "expense-add",
         route: "/(tabs)/expenses" as Href,
         targetId: "expense-add-btn",
+        targetRadius: 999,
         sectionLabel: "GASTOS · REGISTRAR",
         title: "Botón para anotar gastos diarios",
         description:
@@ -105,6 +126,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         key: "expense-fixed",
         route: "/(tabs)/expenses" as Href,
         targetId: "expense-tabs",
+        targetRadius: 15,
         sectionLabel: "GASTOS · FIJOS",
         title: "¿Por qué existe la pestaña Fijos?",
         description:
@@ -120,6 +142,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         key: "income-add",
         route: "/(tabs)/incomes" as Href,
         targetId: "income-add-btn",
+        targetRadius: 999,
         sectionLabel: "INGRESOS · REGISTRAR",
         title: "Controla tus entradas y salario fijo",
         description:
@@ -135,6 +158,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         key: "goal-add",
         route: "/(tabs)/goals" as Href,
         targetId: "goal-add-btn",
+        targetRadius: 999,
         sectionLabel: "METAS DE AHORRO",
         title: "Crea objetivos y haz aportes parciales",
         description:
@@ -150,6 +174,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         key: "account-categories",
         route: "/(tabs)/account" as Href,
         targetId: "account-categories",
+        targetRadius: 16,
         sectionLabel: "CUENTA · CATEGORÍAS",
         title: "Crea tus propias categorías",
         description:
@@ -188,7 +213,77 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
       return;
     }
     setStepIndex(0);
+    setDirection(1);
   }, [visible]);
+
+  // Animate card content smoothly on every step change
+  useEffect(() => {
+    if (!visible) return;
+    contentOpacity.setValue(0);
+    contentTranslateX.setValue(direction * 22);
+    Animated.parallel([
+      Animated.timing(contentOpacity, {
+        toValue: 1,
+        duration: 230,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(contentTranslateX, {
+        toValue: 0,
+        duration: 250,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start();
+  }, [visible, stepIndex, direction, contentOpacity, contentTranslateX]);
+
+  // Animate contour ring entrance + subtle continuous pulse whenever targetRect updates
+  useEffect(() => {
+    if (!visible || !targetRect) {
+      ringOpacity.setValue(0);
+      return;
+    }
+
+    ringOpacity.setValue(0);
+    ringScale.setValue(0.94);
+
+    Animated.parallel([
+      Animated.timing(ringOpacity, {
+        toValue: 1,
+        duration: 220,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.spring(ringScale, {
+        toValue: 1,
+        tension: 120,
+        friction: 12,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    const pulse = Animated.loop(
+      Animated.sequence([
+        Animated.timing(ringScale, {
+          toValue: 1.03,
+          duration: 850,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(ringScale, {
+          toValue: 1,
+          duration: 850,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    const delayTimer = setTimeout(() => pulse.start(), 260);
+    return () => {
+      clearTimeout(delayTimer);
+      pulse.stop();
+    };
+  }, [visible, targetRect, ringOpacity, ringScale]);
 
   useEffect(() => {
     if (!visible) return;
@@ -213,7 +308,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
       }
     };
 
-    const t = setTimeout(() => tryMeasure(0), 220);
+    const t = setTimeout(() => tryMeasure(0), 210);
     return () => {
       cancelled = true;
       clearTimeout(t);
@@ -228,8 +323,8 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
   const isLast = stepIndex === steps.length - 1;
   const StepIcon = current.Icon;
 
-  const pad = 6;
-  const hole = targetRect
+  const pad = 5;
+  const contour = targetRect
     ? {
         x: Math.max(4, targetRect.x - pad),
         y: Math.max(4, targetRect.y - pad),
@@ -238,9 +333,8 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
       }
     : null;
 
-  // Place card at top if highlighted button is in the lower half; otherwise at bottom
-  const placeCardAtTop = hole ? hole.y + hole.height / 2 > screenH * 0.52 : false;
-  const scrimColor = isDark ? "rgba(3, 6, 14, 0.72)" : "rgba(15, 23, 42, 0.52)";
+  const placeCardAtTop = contour ? contour.y + contour.height / 2 > screenH * 0.52 : false;
+  const scrimColor = isDark ? "rgba(3, 6, 14, 0.36)" : "rgba(15, 23, 42, 0.2)";
 
   const triggerHaptic = () => {
     if (Platform.OS !== "web") {
@@ -260,86 +354,46 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
       return;
     }
     triggerHaptic();
+    setDirection(1);
     setStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
   };
 
   const handlePrev = () => {
     if (isFirst) return;
     triggerHaptic();
+    setDirection(-1);
     setStepIndex((prev) => Math.max(0, prev - 1));
   };
 
   return (
     <View style={styles.overlayRoot} pointerEvents="box-none">
-      {/* 4-Panel Spotlight Cutout Scrim */}
-      {hole ? (
-        <>
-          <View
-            style={[
-              styles.scrimBlock,
-              { backgroundColor: scrimColor, top: 0, left: 0, right: 0, height: hole.y },
-            ]}
-          />
-          <View
-            style={[
-              styles.scrimBlock,
-              {
-                backgroundColor: scrimColor,
-                top: hole.y + hole.height,
-                left: 0,
-                right: 0,
-                bottom: 0,
-              },
-            ]}
-          />
-          <View
-            style={[
-              styles.scrimBlock,
-              {
-                backgroundColor: scrimColor,
-                top: hole.y,
-                left: 0,
-                width: hole.x,
-                height: hole.height,
-              },
-            ]}
-          />
-          <View
-            style={[
-              styles.scrimBlock,
-              {
-                backgroundColor: scrimColor,
-                top: hole.y,
-                left: hole.x + hole.width,
-                right: 0,
-                height: hole.height,
-              },
-            ]}
-          />
-          {/* Glowing Highlight Ring around the real button */}
-          <View
-            pointerEvents="none"
-            style={[
-              styles.highlightRing,
-              {
-                top: hole.y,
-                left: hole.x,
-                width: hole.width,
-                height: hole.height,
-                borderColor: current.accent,
-                shadowColor: current.accent,
-              },
-            ]}
-          />
-        </>
-      ) : (
-        <View
+      {/* Subtle uniform backdrop (no harsh square cutout) */}
+      <View
+        style={[
+          styles.uniformScrim,
+          { backgroundColor: scrimColor },
+        ]}
+      />
+
+      {/* Crisp Contour Outline ONLY around the highlighted button */}
+      {contour ? (
+        <Animated.View
+          pointerEvents="none"
           style={[
-            styles.scrimBlock,
-            { backgroundColor: scrimColor, top: 0, left: 0, right: 0, bottom: 0 },
+            styles.contourOutline,
+            {
+              top: contour.y,
+              left: contour.x,
+              width: contour.width,
+              height: contour.height,
+              borderRadius: current.targetRadius ?? 16,
+              borderColor: current.accent,
+              opacity: ringOpacity,
+              transform: [{ scale: ringScale }],
+            },
           ]}
         />
-      )}
+      ) : null}
 
       {/* Floating Explanation Card */}
       <View
@@ -377,26 +431,37 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
             </Pressable>
           </View>
 
-          <View style={styles.copyWrap}>
-            <Text style={[styles.title, { color: palette.text }]}>{current.title}</Text>
-            <Text style={[styles.description, { color: palette.textMuted }]}>
-              {current.description}
-            </Text>
-          </View>
-
-          <View
+          {/* Animated step copy */}
+          <Animated.View
             style={[
-              styles.whyBox,
+              styles.animatedContent,
               {
-                backgroundColor: palette.inputBg,
-                borderColor: palette.border,
-                borderLeftColor: current.accent,
+                opacity: contentOpacity,
+                transform: [{ translateX: contentTranslateX }],
               },
             ]}
           >
-            <Text style={[styles.whyTitle, { color: current.accent }]}>{current.whyTitle}</Text>
-            <Text style={[styles.whyBody, { color: palette.text }]}>{current.whyBody}</Text>
-          </View>
+            <View style={styles.copyWrap}>
+              <Text style={[styles.title, { color: palette.text }]}>{current.title}</Text>
+              <Text style={[styles.description, { color: palette.textMuted }]}>
+                {current.description}
+              </Text>
+            </View>
+
+            <View
+              style={[
+                styles.whyBox,
+                {
+                  backgroundColor: palette.inputBg,
+                  borderColor: palette.border,
+                  borderLeftColor: current.accent,
+                },
+              ]}
+            >
+              <Text style={[styles.whyTitle, { color: current.accent }]}>{current.whyTitle}</Text>
+              <Text style={[styles.whyBody, { color: palette.text }]}>{current.whyBody}</Text>
+            </View>
+          </Animated.View>
 
           {/* Progress Dots */}
           <View style={styles.dotsRow}>
@@ -407,6 +472,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
                   key={s.key}
                   onPress={() => {
                     triggerHaptic();
+                    setDirection(idx >= stepIndex ? 1 : -1);
                     setStepIndex(idx);
                   }}
                   hitSlop={8}
@@ -478,17 +544,17 @@ const styles = StyleSheet.create({
     left: 0,
     zIndex: 60,
   },
-  scrimBlock: {
+  uniformScrim: {
     position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
   },
-  highlightRing: {
+  contourOutline: {
     position: "absolute",
-    borderRadius: 16,
     borderWidth: 2.5,
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.75,
-    shadowRadius: 12,
-    elevation: 10,
+    backgroundColor: "transparent",
   },
   sheetWrap: {
     position: "absolute",
@@ -535,6 +601,9 @@ const styles = StyleSheet.create({
   skipText: {
     fontSize: 12,
     fontFamily: "Manrope_600SemiBold",
+  },
+  animatedContent: {
+    gap: 10,
   },
   copyWrap: {
     gap: 4,
