@@ -5,7 +5,6 @@ import * as LocalAuthentication from "expo-local-authentication";
 import * as SecureStore from "expo-secure-store";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/AuthContext";
-import { canAccessVault } from "@/lib/vaultAccess";
 import {
   decryptText,
   detectCardNetwork,
@@ -62,8 +61,8 @@ interface VaultContextValue {
 const VaultContext = createContext<VaultContextValue | undefined>(undefined);
 
 export function VaultProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
-  const canUseVault = Boolean(user && canAccessVault(user.email));
+  const { user, permissions } = useAuth();
+  const canUseVault = Boolean(user && permissions.canAccessVault);
 
   const [isUnlocked, setIsUnlocked] = useState(false);
   const [hasPin, setHasPin] = useState(false);

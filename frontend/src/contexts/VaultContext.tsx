@@ -18,7 +18,6 @@ import {
 } from "@/lib/vaultCrypto";
 import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "@/contexts/AuthContext";
-import { canAccessVault } from "@/lib/vaultAccess";
 import { toast } from "sonner";
 
 interface VaultContextType {
@@ -43,9 +42,11 @@ const LOCAL_VAULT_CARDS_KEY = "fintrack_vault_cards_v1";
 const VaultContext = createContext<VaultContextType | undefined>(undefined);
 
 export function VaultProvider({ children }: { children: React.ReactNode }) {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, permissions } = useAuth();
 
-  if (isLoading || !user || !canAccessVault(user.email)) return <>{children}</>;
+  if (isLoading || permissions.loading || !user || !permissions.canAccessVault) {
+    return <>{children}</>;
+  }
 
   return <AuthorizedVaultProvider key={user.id}>{children}</AuthorizedVaultProvider>;
 }

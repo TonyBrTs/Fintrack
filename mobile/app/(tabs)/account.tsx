@@ -40,7 +40,7 @@ const THEMES: Array<{ key: ThemePreference; label: string }> = [
 
 export default function AccountScreen() {
   const { palette, currency, setCurrency, themePreference, setThemePreference, dataVersion } = useApp();
-  const { user, signOut } = useAuth();
+  const { user, signOut, permissions } = useAuth();
   const { confirm, toast } = useFeedback();
   const { isOffline, isSyncing, pendingCount, syncNow } = useSync();
   const { canUseVault } = useVault();
@@ -210,26 +210,28 @@ export default function AccountScreen() {
             </Pressable>
           ) : null}
 
-          <Pressable
-            onPress={() => router.push("/api-keys" as Href)}
-            style={({ pressed }) => [
-              styles.navRow,
-              { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
-            ]}
-          >
-            <View style={[styles.navIcon, { backgroundColor: palette.primarySoft }]}>
-              <Key size={18} color={palette.text} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={[styles.navTitle, { color: palette.text }]}>
-                Claves de acceso
-              </Text>
-              <Text style={[styles.navSub, { color: palette.textMuted }]}>
-                Administra claves para integraciones externas
-              </Text>
-            </View>
-            <ChevronRight size={18} color={palette.textMuted} />
-          </Pressable>
+          {permissions.canAccessApiKeys ? (
+            <Pressable
+              onPress={() => router.push("/api-keys" as Href)}
+              style={({ pressed }) => [
+                styles.navRow,
+                { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <View style={[styles.navIcon, { backgroundColor: palette.primarySoft }]}>
+                <Key size={18} color={palette.text} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={[styles.navTitle, { color: palette.text }]}>
+                  Claves de acceso
+                </Text>
+                <Text style={[styles.navSub, { color: palette.textMuted }]}>
+                  Administra claves para integraciones externas
+                </Text>
+              </View>
+              <ChevronRight size={18} color={palette.textMuted} />
+            </Pressable>
+          ) : null}
 
           <Pressable
             onPress={handleCheckUpdate}

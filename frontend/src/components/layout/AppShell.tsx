@@ -5,7 +5,6 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { Header } from "@/components/layout/Header";
 import { MainNavigation } from "@/components/layout/MainNavigation";
-import { canAccessVault } from "@/lib/vaultAccess";
 import { PageLoadingState } from "@/components/ui/PageLoadingState";
 import { useSettings } from "@/contexts/SettingsContext";
 
@@ -16,9 +15,9 @@ interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, permissions } = useAuth();
   const { language, translate } = useSettings();
-  const showVault = canAccessVault(user?.email);
+  const showVault = permissions.canAccessVault;
   const isVaultRoute = pathname === "/vault" || pathname.startsWith("/vault/");
 
   const isAuthRoute = pathname === "/login";
@@ -29,11 +28,23 @@ export function AppShell({ children }: AppShellProps) {
     if (!isLoading) {
       if (!user && !isAuthRoute && !isPublicUtilityRoute) {
         router.replace("/login");
-      } else if (user && (isAuthRoute || (isVaultRoute && !showVault))) {
+      } else if (
+        user &&
+        (isAuthRoute || (isVaultRoute && !permissions.loading && !showVault))
+      ) {
         router.replace("/");
       }
     }
-  }, [user, isLoading, isAuthRoute, isPublicUtilityRoute, isVaultRoute, showVault, router]);
+  }, [
+    user,
+    isLoading,
+    isAuthRoute,
+    isPublicUtilityRoute,
+    isVaultRoute,
+    permissions.loading,
+    showVault,
+    router,
+  ]);
 
   // Render standalone public utility pages (/version, /commit, /health) immediately without splash or navbars
   if (isPublicUtilityRoute) {

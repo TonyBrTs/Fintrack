@@ -16,6 +16,7 @@ import * as Clipboard from "expo-clipboard";
 import { usePreventScreenCapture } from "expo-screen-capture";
 import { ArrowLeft, Copy, Key, Plus, Trash2 } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { apiKeyService } from "@/services";
 import { formatDateDDMMYYYY } from "@/lib/format";
@@ -24,6 +25,7 @@ import type { APIKey } from "@/types";
 export default function ApiKeysScreen() {
   usePreventScreenCapture();
   const { palette } = useApp();
+  const { permissions } = useAuth();
   const { confirm, toast } = useFeedback();
   const router = useRouter();
 
@@ -47,8 +49,12 @@ export default function ApiKeysScreen() {
   }, []);
 
   useEffect(() => {
-    loadKeys(false);
-  }, [loadKeys]);
+    if (permissions.canAccessApiKeys) {
+      loadKeys(false);
+    } else {
+      setLoading(false);
+    }
+  }, [loadKeys, permissions.canAccessApiKeys]);
 
   const handleCreate = async () => {
     if (!newName.trim()) {
@@ -117,6 +123,15 @@ export default function ApiKeysScreen() {
           <Text style={[styles.title, { color: palette.text }]}>Claves de acceso</Text>
         </View>
 
+        {!permissions.canAccessApiKeys ? (
+          <View style={styles.loader}>
+            <Key size={36} color={palette.textMuted} />
+            <Text style={[styles.empty, { color: palette.textMuted, marginTop: 12 }]}>
+              No tienes permiso para administrar claves de acceso.
+            </Text>
+          </View>
+        ) : (
+        <>
         <View style={styles.controls}>
           <View
             style={[
@@ -218,6 +233,8 @@ export default function ApiKeysScreen() {
               </View>
             )}
           />
+        )}
+        </>
         )}
       </SafeAreaView>
     </LinearGradient>

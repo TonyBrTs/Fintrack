@@ -7,11 +7,24 @@ import { toast } from "sonner";
 
 export type AuthModalMode = "login" | "register" | "forgot_password" | "update_password";
 
+export interface UserPermissions {
+  canAccessVault: boolean;
+  canAccessApiKeys: boolean;
+  loading: boolean;
+}
+
+const DEFAULT_PERMISSIONS: UserPermissions = {
+  canAccessVault: false,
+  canAccessApiKeys: false,
+  loading: false,
+};
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   token: string | null;
   isLoading: boolean;
+  permissions: UserPermissions;
   signInWithEmail: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   signUpWithEmail: (
     email: string,
@@ -36,6 +49,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [permissions, setPermissions] = useState<UserPermissions>({
+    canAccessVault: false,
+    canAccessApiKeys: false,
+    loading: true,
+  });
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [authModalMode, setAuthModalMode] = useState<AuthModalMode>("login");
 
@@ -96,6 +114,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (!user?.id) {
+      setPermissions(DEFAULT_PERMISSIONS);
+      return;
+    }
+
+    setPermissions((prev) => ({ ...prev, loading: true }));
+    supabase
+      .from("user_permissions")
+      .select("can_access_vault, can_access_api_keys")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error || !data) {
+          setPermissions(DEFAULT_PERMISSIONS);
+          return;
+        }
+        setPermissions({
+          canAccessVault: Boolean(data.can_access_vault),
+          canAccessApiKeys: Boolean(data.can_access_api_keys),
+          loading: false,
+        });
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     let lastToastTime = 0;
@@ -221,6 +270,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
     setSession(null);
     setToken(null);
+    setPermissions(DEFAULT_PERMISSIONS);
   };
 
   const openAuthModal = (mode: AuthModalMode = "login") => {
@@ -238,6 +288,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       session,
       token,
       isLoading,
+      permissions,
       signInWithEmail,
       signUpWithEmail,
       signInWithGoogle,
@@ -250,7 +301,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       closeAuthModal,
       setAuthModalMode,
     }),
-    [user, session, token, isLoading, isAuthModalOpen, authModalMode]
+    [user, session, token, isLoading, permissions, isAuthModalOpen, authModalMode]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

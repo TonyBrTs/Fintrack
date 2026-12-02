@@ -55,7 +55,7 @@ export function SettingsView({ onCloseDrawer }: SettingsViewProps) {
     setLargeFont,
   } = useSettings();
 
-  const { user, signOut, openAuthModal } = useAuth();
+  const { user, signOut, openAuthModal, permissions } = useAuth();
   const choices = useMemo(() => localizedCurrencyChoices(language), [language]);
   const mounted = useHydrated();
   const isEs = language === "es";
@@ -247,7 +247,7 @@ export function SettingsView({ onCloseDrawer }: SettingsViewProps) {
             )}
 
             {/* API Keys & Automations */}
-            {user && (
+            {user && permissions.canAccessApiKeys && (
               <div className="pt-1">
                 <APIKeysManager />
               </div>

@@ -28,10 +28,27 @@ function extractAuthParams(url: string): Record<string, string> {
   return params;
 }
 
+export interface UserPermissions {
+  canAccessVault: boolean;
+  canAccessApiKeys: boolean;
+  loading: boolean;
+}
+
+const DEFAULT_PERMISSIONS: UserPermissions = {
+  canAccessVault: false,
+  canAccessApiKeys: false,
+  loading: false,
+};
+
+function getPermissionsCacheKey(userId: string): string {
+  return `fintrack_user_permissions_${userId}`;
+}
+
 interface AuthContextValue {
   session: Session | null;
   user: User | null;
   loading: boolean;
+  permissions: UserPermissions;
   signIn: (email: string, password: string) => Promise<{ error?: string }>;
   signUp: (email: string, password: string, fullName?: string) => Promise<{ error?: string }>;
   signInWithGoogle: () => Promise<{ error?: string }>;
@@ -44,6 +61,11 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [permissions, setPermissions] = useState<UserPermissions>({
+    canAccessVault: false,
+    canAccessApiKeys: false,
+    loading: true,
+  });
 
   useEffect(() => {
     let mounted = true;
@@ -67,6 +89,61 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  const userId = session?.user?.id ?? null;
+
+  useEffect(() => {
+    let active = true;
+    if (!userId) {
+      setPermissions(DEFAULT_PERMISSIONS);
+      return;
+    }
+
+    (async () => {
+      try {
+        const cachedRaw = await AsyncStorage.getItem(getPermissionsCacheKey(userId));
+        if (active && cachedRaw) {
+          const cached = JSON.parse(cachedRaw) as Partial<UserPermissions>;
+          setPermissions({
+            canAccessVault: Boolean(cached.canAccessVault),
+            canAccessApiKeys: Boolean(cached.canAccessApiKeys),
+            loading: false,
+          });
+        }
+      } catch {}
+
+      try {
+        const { data, error } = await supabase
+          .from("user_permissions")
+          .select("can_access_vault, can_access_api_keys")
+          .eq("user_id", userId)
+          .maybeSingle();
+
+        if (!active) return;
+        if (!error) {
+          const next: UserPermissions = {
+            canAccessVault: Boolean(data?.can_access_vault),
+            canAccessApiKeys: Boolean(data?.can_access_api_keys),
+            loading: false,
+          };
+          setPermissions(next);
+          await AsyncStorage.setItem(getPermissionsCacheKey(userId), JSON.stringify(next)).catch(
+            () => {}
+          );
+        } else {
+          setPermissions((prev) => ({ ...prev, loading: false }));
+        }
+      } catch {
+        if (active) {
+          setPermissions((prev) => ({ ...prev, loading: false }));
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({
@@ -152,8 +229,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (uid) {
       await SecureStore.deleteItemAsync(`fintrack_vault_bio_pin_${uid}`).catch(() => {});
       await AsyncStorage.removeItem(`fintrack_vault_bio_flag_${uid}`).catch(() => {});
+      await AsyncStorage.removeItem(getPermissionsCacheKey(uid)).catch(() => {});
       await clearUserOfflineData(uid).catch(() => {});
     }
+    setPermissions(DEFAULT_PERMISSIONS);
     await SecureStore.deleteItemAsync("fintrack_vault_biometric_pin").catch(() => {});
     await supabase.auth.signOut();
   };
@@ -164,6 +243,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         session,
         user: session?.user ?? null,
         loading,
+        permissions,
         signIn,
         signUp,
         signInWithGoogle,
