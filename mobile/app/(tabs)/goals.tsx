@@ -20,6 +20,7 @@ import { GoalFormModal } from "@/components/fintrack/GoalFormModal";
 import { ContributeGoalModal } from "@/components/fintrack/ContributeGoalModal";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";
+import { TourTarget } from "@/components/fintrack/TourTarget";
 import type { Goal } from "@/types";
 
 export default function GoalsScreen() {
@@ -79,14 +80,16 @@ export default function GoalsScreen() {
         title="Metas"
         subtitle="OBJETIVOS DE AHORRO"
         rightSlot={
-          <HeaderActionButton
-            label="Nueva meta"
-            tone="primary"
-            onPress={() => {
-              setEditingGoal(null);
-              setFormVisible(true);
-            }}
-          />
+          <TourTarget id="goal-add-btn">
+            <HeaderActionButton
+              label="Nueva meta"
+              tone="primary"
+              onPress={() => {
+                setEditingGoal(null);
+                setFormVisible(true);
+              }}
+            />
+          </TourTarget>
         }
       />
       <View style={styles.headerBlock}>

@@ -244,6 +244,7 @@ export default function SummaryPage() {
             </Select>
             <Link
               href="/reports"
+              data-tour="web-reports-btn"
               className="flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-3.5 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-action"
             >
               <FileText size={16} aria-hidden="true" className="shrink-0 text-action" />
@@ -342,7 +343,10 @@ export default function SummaryPage() {
         </section>
 
         {/* Desktop KPI Cards Row (>= sm) */}
-        <section className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
+        <section
+          data-tour="web-summary-kpis"
+          className="hidden sm:grid sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5"
+        >
           <KPICard
             index={0}
             title={translate("summary.balance")}

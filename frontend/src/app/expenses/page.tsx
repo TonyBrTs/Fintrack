@@ -319,6 +319,7 @@ function ExpensesContent() {
         <div className="flex items-center gap-2 shrink-0">
           <Button
             variant="outline"
+            data-tour="web-expense-categories"
             onClick={() => setIsManageCategoriesOpen(true)}
             className="flex items-center justify-center gap-1.5 rounded-xl font-semibold text-xs sm:text-sm min-h-[44px] sm:h-10 px-3 sm:px-3.5 border-border/80 hover:bg-secondary cursor-pointer touch-manipulation"
             aria-label={isEs ? "Gestionar categorías" : "Manage categories"}
@@ -331,6 +332,7 @@ function ExpensesContent() {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
+              data-tour="web-expense-add"
               onClick={() => setIsRecurringModalOpen(true)}
               className="hidden md:flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-colors cursor-pointer h-10"
             >
@@ -341,6 +343,7 @@ function ExpensesContent() {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
+              data-tour="web-expense-add"
               onClick={() => setIsModalOpen(true)}
               className="hidden md:flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-colors cursor-pointer h-10"
             >
@@ -352,7 +355,10 @@ function ExpensesContent() {
       </header>
 
       {/* Segmented Control Tabs */}
-      <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-900/80 rounded-2xl border border-slate-300/80 dark:border-slate-800 w-full sm:w-auto shadow-xs">
+      <div
+        data-tour="web-expense-tabs"
+        className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 bg-slate-200/70 dark:bg-slate-900/80 rounded-2xl border border-slate-300/80 dark:border-slate-800 w-full sm:w-auto shadow-xs"
+      >
         <button
           type="button"
           onClick={() => setActiveTab("history")}

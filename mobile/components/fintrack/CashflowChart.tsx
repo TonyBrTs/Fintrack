@@ -1,17 +1,9 @@
-import React, { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import Svg, {
-  Circle,
-  Defs,
-  Line,
-  LinearGradient as SvgGradient,
-  Path,
-  Rect,
-  Stop,
-  Text as SvgText,
-} from "react-native-svg";
+import React, { useMemo, useState } from "react";
+import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import * as Haptics from "expo-haptics";
+import Svg, { Line, Rect, Text as SvgText } from "react-native-svg";
 import { useApp } from "@/contexts/AppContext";
-import { parseCalendarDate } from "@/lib/format";
+import { formatCurrency, getCurrencySymbol, parseCalendarDate } from "@/lib/format";
 import type { Expense, Income } from "@/types";
 
 interface CashflowChartProps {
@@ -20,31 +12,55 @@ interface CashflowChartProps {
 }
 
 const SHORT_MONTHS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+const FULL_MONTHS = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
+];
 
-function buildSmoothPath(points: Array<{ x: number; y: number }>): string {
-  if (points.length === 0) return "";
-  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
-  let d = `M ${points[0].x} ${points[0].y}`;
-  for (let i = 1; i < points.length; i++) {
-    const prev = points[i - 1];
-    const curr = points[i];
-    const midX = (prev.x + curr.x) / 2;
-    d += ` C ${midX} ${prev.y}, ${midX} ${curr.y}, ${curr.x} ${curr.y}`;
-  }
-  return d;
+function formatCompactAxis(value: number, symbol: string): string {
+  if (value <= 0) return `${symbol}0`;
+  if (value >= 1_000_000) return `${symbol}${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (value >= 1_000) return `${symbol}${Math.round(value / 1_000)}k`;
+  return `${symbol}${Math.round(value)}`;
 }
 
 export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
-  const { palette } = useApp();
+  const { palette, currency } = useApp();
+  const [selectedIdx, setSelectedIdx] = useState<number>(5);
 
   const buckets = useMemo(() => {
     const now = new Date();
-    const list: Array<{ key: string; label: string; income: number; expense: number; net: number }> =
-      [];
+    const list: Array<{
+      key: string;
+      label: string;
+      fullLabel: string;
+      income: number;
+      expense: number;
+      net: number;
+      txCount: number;
+    }> = [];
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-      list.push({ key, label: SHORT_MONTHS[d.getMonth()], income: 0, expense: 0, net: 0 });
+      list.push({
+        key,
+        label: SHORT_MONTHS[d.getMonth()],
+        fullLabel: `${FULL_MONTHS[d.getMonth()]} ${d.getFullYear()}`,
+        income: 0,
+        expense: 0,
+        net: 0,
+        txCount: 0,
+      });
     }
 
     const map = new Map(list.map((b) => [b.key, b]));
@@ -52,13 +68,19 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
       const d = parseCalendarDate(e.date);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const bucket = map.get(key);
-      if (bucket) bucket.expense += Number(e.amount || 0);
+      if (bucket) {
+        bucket.expense += Number(e.amount || 0);
+        bucket.txCount += 1;
+      }
     }
     for (const i of incomes) {
       const d = parseCalendarDate(i.date);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
       const bucket = map.get(key);
-      if (bucket) bucket.income += Number(i.amount || 0);
+      if (bucket) {
+        bucket.income += Number(i.amount || 0);
+        bucket.txCount += 1;
+      }
     }
     for (const b of list) {
       b.net = b.income - b.expense;
@@ -67,230 +89,211 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
     return list;
   }, [expenses, incomes]);
 
+  const safeIdx = Math.min(Math.max(selectedIdx, 0), buckets.length - 1);
+  const selected = buckets[safeIdx];
+  const symbol = getCurrencySymbol(currency);
+
   const maxBarVal = Math.max(1, ...buckets.map((b) => Math.max(b.income, b.expense)));
 
-  const chartHeight = 124;
-  const chartWidth = 312;
-  const topPad = 12;
+  const chartHeight = 148;
+  const chartWidth = 324;
+  const leftPad = 42;
+  const rightPad = 6;
+  const topPad = 14;
   const bottomPad = 24;
+  const plotWidth = chartWidth - leftPad - rightPad;
   const usableHeight = chartHeight - topPad - bottomPad;
-  const groupWidth = chartWidth / buckets.length;
+  const groupWidth = plotWidth / buckets.length;
   const barWidth = 12;
 
-  // Line chart scale (supports positive and negative net balance cleanly)
-  const lineValues = buckets.flatMap((b) => [b.income, b.expense, b.net]);
-  const lineMin = Math.min(0, ...lineValues);
-  const lineMax = Math.max(1, ...lineValues);
-  const lineSpan = Math.max(1, lineMax - lineMin);
-
-  const mapLineY = (val: number) =>
-    topPad + usableHeight - ((val - lineMin) / lineSpan) * usableHeight;
-
-  const incomePoints = buckets.map((b, idx) => ({
-    x: idx * groupWidth + groupWidth / 2,
-    y: mapLineY(b.income),
-  }));
-  const expensePoints = buckets.map((b, idx) => ({
-    x: idx * groupWidth + groupWidth / 2,
-    y: mapLineY(b.expense),
-  }));
-  const netPoints = buckets.map((b, idx) => ({
-    x: idx * groupWidth + groupWidth / 2,
-    y: mapLineY(b.net),
-  }));
-
-  const incomePath = buildSmoothPath(incomePoints);
-  const expensePath = buildSmoothPath(expensePoints);
-  const netPath = buildSmoothPath(netPoints);
-  const baseLineY = mapLineY(0);
-
-  const incomeAreaPath =
-    incomePoints.length > 1
-      ? `${incomePath} L ${incomePoints[incomePoints.length - 1].x} ${baseLineY} L ${incomePoints[0].x} ${baseLineY} Z`
-      : "";
+  const handleSelectMonth = (idx: number) => {
+    if (Platform.OS !== "web") {
+      Haptics.selectionAsync().catch(() => {});
+    }
+    setSelectedIdx(idx);
+  };
 
   return (
-    <View style={styles.wrapper}>
-      {/* Bar Chart: Income vs Expenses */}
-      <View style={styles.section}>
-        <View style={styles.headerRow}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>
-            Flujo mensual (barras)
-          </Text>
-          <View style={styles.legend}>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: palette.income }]} />
-              <Text style={[styles.legendText, { color: palette.textMuted }]}>Ingresos</Text>
-            </View>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: palette.expense }]} />
-              <Text style={[styles.legendText, { color: palette.textMuted }]}>Gastos</Text>
-            </View>
+    <View style={styles.section}>
+      <View style={styles.headerRow}>
+        <Text style={[styles.sectionTitle, { color: palette.text }]}>
+          Flujo mensual (6 meses)
+        </Text>
+        <View style={styles.legend}>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: palette.income }]} />
+            <Text style={[styles.legendText, { color: palette.textMuted }]}>Ingresos</Text>
           </View>
-        </View>
-
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: palette.card, borderColor: palette.border },
-          ]}
-        >
-          <Svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
-            {[0.25, 0.5, 0.75, 1].map((step) => {
-              const y = topPad + usableHeight * (1 - step);
-              return (
-                <Line
-                  key={step}
-                  x1={0}
-                  y1={y}
-                  x2={chartWidth}
-                  y2={y}
-                  stroke={palette.hairline}
-                  strokeWidth={1}
-                />
-              );
-            })}
-
-            {buckets.map((b, idx) => {
-              const centerX = idx * groupWidth + groupWidth / 2;
-              const incH = b.income > 0 ? Math.max(4, (b.income / maxBarVal) * usableHeight) : 2;
-              const expH = b.expense > 0 ? Math.max(4, (b.expense / maxBarVal) * usableHeight) : 2;
-              const baseY = topPad + usableHeight;
-
-              return (
-                <React.Fragment key={b.key}>
-                  <Rect
-                    x={centerX - barWidth - 2}
-                    y={baseY - incH}
-                    width={barWidth}
-                    height={incH}
-                    rx={4}
-                    fill={b.income > 0 ? palette.income : palette.accentTrack}
-                  />
-                  <Rect
-                    x={centerX + 2}
-                    y={baseY - expH}
-                    width={barWidth}
-                    height={expH}
-                    rx={4}
-                    fill={b.expense > 0 ? palette.expense : palette.accentTrack}
-                  />
-                  <SvgText
-                    x={centerX}
-                    y={chartHeight - 6}
-                    fontSize={10}
-                    fontFamily="Manrope_600SemiBold"
-                    fill={palette.textMuted}
-                    textAnchor="middle"
-                  >
-                    {b.label}
-                  </SvgText>
-                </React.Fragment>
-              );
-            })}
-          </Svg>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: palette.expense }]} />
+            <Text style={[styles.legendText, { color: palette.textMuted }]}>Gastos</Text>
+          </View>
         </View>
       </View>
 
-      {/* Line Chart: Income, Expenses & Net Balance Trend */}
-      <View style={styles.section}>
-        <View style={styles.headerRow}>
-          <Text style={[styles.sectionTitle, { color: palette.text }]}>
-            Tendencia (lineal)
-          </Text>
-          <View style={styles.legend}>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: palette.income }]} />
-              <Text style={[styles.legendText, { color: palette.textMuted }]}>Ing.</Text>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: palette.card, borderColor: palette.border },
+        ]}
+      >
+        {/* Selected Month Descriptive Summary Strip */}
+        <View style={[styles.summaryStrip, { backgroundColor: palette.inputBg, borderColor: palette.border }]}>
+          <View style={styles.summaryTopRow}>
+            <Text style={[styles.monthTitle, { color: palette.text }]}>{selected.fullLabel}</Text>
+            <Text style={[styles.txCountText, { color: palette.textMuted }]}>
+              {selected.txCount} {selected.txCount === 1 ? "movimiento" : "movimientos"}
+            </Text>
+          </View>
+
+          <View style={styles.statsRow}>
+            <View style={styles.statCol}>
+              <Text style={[styles.statLabel, { color: palette.textMuted }]}>Ingresos</Text>
+              <Text
+                style={[styles.statValue, { color: palette.income }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                +{formatCurrency(selected.income, currency)}
+              </Text>
             </View>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: palette.expense }]} />
-              <Text style={[styles.legendText, { color: palette.textMuted }]}>Gasto</Text>
+            <View style={styles.statCol}>
+              <Text style={[styles.statLabel, { color: palette.textMuted }]}>Gastos</Text>
+              <Text
+                style={[styles.statValue, { color: palette.expense }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                -{formatCurrency(selected.expense, currency)}
+              </Text>
             </View>
-            <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: palette.accentBar }]} />
-              <Text style={[styles.legendText, { color: palette.textMuted }]}>Balance</Text>
+            <View style={styles.statCol}>
+              <Text style={[styles.statLabel, { color: palette.textMuted }]}>Balance</Text>
+              <Text
+                style={[
+                  styles.statValue,
+                  { color: selected.net >= 0 ? palette.income : palette.expense },
+                ]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {selected.net >= 0 ? "+" : ""}
+                {formatCurrency(selected.net, currency)}
+              </Text>
             </View>
           </View>
         </View>
 
-        <View
-          style={[
-            styles.card,
-            { backgroundColor: palette.card, borderColor: palette.border },
-          ]}
-        >
-          <Svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
-            <Defs>
-              <SvgGradient id="incomeAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={palette.income} stopOpacity="0.22" />
-                <Stop offset="1" stopColor={palette.income} stopOpacity="0.01" />
-              </SvgGradient>
-            </Defs>
-
-            {[0.25, 0.5, 0.75, 1].map((step) => {
-              const y = topPad + usableHeight * (1 - step);
-              return (
+        {/* Bar Chart SVG with Y-axis reference scale */}
+        <Svg width="100%" height={chartHeight} viewBox={`0 0 ${chartWidth} ${chartHeight}`}>
+          {[0, 0.5, 1].map((step) => {
+            const y = topPad + usableHeight * (1 - step);
+            const axisVal = maxBarVal * step;
+            return (
+              <React.Fragment key={step}>
                 <Line
-                  key={step}
-                  x1={0}
+                  x1={leftPad}
                   y1={y}
-                  x2={chartWidth}
+                  x2={chartWidth - rightPad}
                   y2={y}
                   stroke={palette.hairline}
                   strokeWidth={1}
+                  strokeDasharray={step === 0 ? undefined : "3 3"}
                 />
-              );
-            })}
+                <SvgText
+                  x={leftPad - 6}
+                  y={y + 3}
+                  fontSize={9}
+                  fontFamily="Manrope_600SemiBold"
+                  fill={palette.textMuted}
+                  textAnchor="end"
+                >
+                  {formatCompactAxis(axisVal, symbol)}
+                </SvgText>
+              </React.Fragment>
+            );
+          })}
 
-            {incomeAreaPath ? <Path d={incomeAreaPath} fill="url(#incomeAreaGrad)" /> : null}
+          {buckets.map((b, idx) => {
+            const centerX = leftPad + idx * groupWidth + groupWidth / 2;
+            const incH = b.income > 0 ? Math.max(4, (b.income / maxBarVal) * usableHeight) : 2;
+            const expH = b.expense > 0 ? Math.max(4, (b.expense / maxBarVal) * usableHeight) : 2;
+            const baseY = topPad + usableHeight;
+            const isSelected = idx === safeIdx;
 
-            <Path
-              d={incomePath}
-              fill="none"
-              stroke={palette.income}
-              strokeWidth={2.2}
-              strokeLinecap="round"
-            />
-            <Path
-              d={expensePath}
-              fill="none"
-              stroke={palette.expense}
-              strokeWidth={2.2}
-              strokeLinecap="round"
-            />
-            <Path
-              d={netPath}
-              fill="none"
-              stroke={palette.accentBar}
-              strokeWidth={2}
-              strokeDasharray="4 3"
-              strokeLinecap="round"
-            />
+            return (
+              <React.Fragment key={b.key}>
+                {isSelected ? (
+                  <Rect
+                    x={centerX - groupWidth * 0.44}
+                    y={topPad - 4}
+                    width={groupWidth * 0.88}
+                    height={usableHeight + 8}
+                    rx={8}
+                    fill={palette.accentBar}
+                    fillOpacity={0.12}
+                  />
+                ) : null}
+                <Rect
+                  x={centerX - barWidth - 1.5}
+                  y={baseY - incH}
+                  width={barWidth}
+                  height={incH}
+                  rx={4}
+                  fill={b.income > 0 ? palette.income : palette.accentTrack}
+                  fillOpacity={isSelected ? 1 : 0.72}
+                />
+                <Rect
+                  x={centerX + 1.5}
+                  y={baseY - expH}
+                  width={barWidth}
+                  height={expH}
+                  rx={4}
+                  fill={b.expense > 0 ? palette.expense : palette.accentTrack}
+                  fillOpacity={isSelected ? 1 : 0.72}
+                />
+                <SvgText
+                  x={centerX}
+                  y={chartHeight - 5}
+                  fontSize={10}
+                  fontFamily={isSelected ? "Manrope_800ExtraBold" : "Manrope_600SemiBold"}
+                  fill={isSelected ? palette.text : palette.textMuted}
+                  textAnchor="middle"
+                >
+                  {b.label}
+                </SvgText>
+              </React.Fragment>
+            );
+          })}
+        </Svg>
 
-            {buckets.map((b, idx) => {
-              const incPt = incomePoints[idx];
-              const expPt = expensePoints[idx];
-              const netPt = netPoints[idx];
-              return (
-                <React.Fragment key={b.key}>
-                  <Circle cx={incPt.x} cy={incPt.y} r={3} fill={palette.income} />
-                  <Circle cx={expPt.x} cy={expPt.y} r={3} fill={palette.expense} />
-                  <Circle cx={netPt.x} cy={netPt.y} r={2.8} fill={palette.accentBar} />
-                  <SvgText
-                    x={incPt.x}
-                    y={chartHeight - 6}
-                    fontSize={10}
-                    fontFamily="Manrope_600SemiBold"
-                    fill={palette.textMuted}
-                    textAnchor="middle"
-                  >
-                    {b.label}
-                  </SvgText>
-                </React.Fragment>
-              );
-            })}
-          </Svg>
+        {/* Interactive Month Selector Pills */}
+        <View style={styles.monthPillsRow}>
+          {buckets.map((b, idx) => {
+            const active = idx === safeIdx;
+            return (
+              <Pressable
+                key={b.key}
+                onPress={() => handleSelectMonth(idx)}
+                style={[
+                  styles.monthPill,
+                  {
+                    backgroundColor: active ? palette.primarySoft : "transparent",
+                    borderColor: active ? palette.accentBar : palette.border,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.monthPillText,
+                    { color: active ? palette.accentBar : palette.textMuted },
+                  ]}
+                >
+                  {b.label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       </View>
     </View>
@@ -298,7 +301,6 @@ export function CashflowChart({ expenses, incomes }: CashflowChartProps) {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { gap: 16 },
   section: { gap: 8 },
   headerRow: {
     flexDirection: "row",
@@ -306,15 +308,68 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   sectionTitle: { fontSize: 16, fontFamily: "Manrope_600SemiBold", letterSpacing: -0.2 },
-  legend: { flexDirection: "row", gap: 10 },
-  legendItem: { flexDirection: "row", alignItems: "center", gap: 4 },
-  legendDot: { width: 7, height: 7, borderRadius: 3.5 },
+  legend: { flexDirection: "row", gap: 12 },
+  legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
   legendText: { fontSize: 11, fontFamily: "Manrope_600SemiBold" },
   card: {
     borderRadius: 16,
     borderWidth: 1,
+    padding: 12,
+    gap: 10,
+  },
+  summaryStrip: {
+    borderRadius: 12,
+    borderWidth: 1,
     paddingHorizontal: 12,
-    paddingTop: 12,
-    paddingBottom: 6,
+    paddingVertical: 10,
+    gap: 8,
+  },
+  summaryTopRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  monthTitle: {
+    fontSize: 13,
+    fontFamily: "Manrope_800ExtraBold",
+  },
+  txCountText: {
+    fontSize: 11,
+    fontFamily: "Manrope_600SemiBold",
+  },
+  statsRow: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  statCol: {
+    flex: 1,
+    gap: 2,
+  },
+  statLabel: {
+    fontSize: 10,
+    fontFamily: "Manrope_600SemiBold",
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
+  },
+  statValue: {
+    fontSize: 12.5,
+    fontFamily: "Manrope_800ExtraBold",
+  },
+  monthPillsRow: {
+    flexDirection: "row",
+    gap: 6,
+  },
+  monthPill: {
+    flex: 1,
+    minHeight: 30,
+    borderRadius: 9,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  monthPillText: {
+    fontSize: 11,
+    fontFamily: "Manrope_700Bold",
   },
 });

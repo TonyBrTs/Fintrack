@@ -8,8 +8,6 @@ import {
   Tooltip,
   BarChart,
   Bar,
-  LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -19,7 +17,18 @@ import { Expense, Income } from "@/types/index";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useCategories } from "@/hooks/useCategories";
 import { formatCurrency, getCategoryStyle } from "@/lib/utils";
-import { PieChart as PieIcon, BarChart3, TrendingUp } from "lucide-react";
+import { PieChart as PieIcon, BarChart3 } from "lucide-react";
+
+function formatCompactYAxis(val: number, symbol: string): string {
+  if (val === 0) return `${symbol}0`;
+  if (Math.abs(val) >= 1_000_000) {
+    return `${symbol}${(val / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  }
+  if (Math.abs(val) >= 1_000) {
+    return `${symbol}${Math.round(val / 1_000)}k`;
+  }
+  return `${symbol}${val}`;
+}
 
 interface SummaryChartsProps {
   expenses: Expense[];
@@ -84,10 +93,9 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
     }
   });
 
-  const trendData = monthlyData.map((m) => ({
-    ...m,
-    net: m.income - m.expenses,
-  }));
+  const totalYearIncome = monthlyData.reduce((s, m) => s + m.income, 0);
+  const totalYearExpense = monthlyData.reduce((s, m) => s + m.expenses, 0);
+  const totalYearNet = totalYearIncome - totalYearExpense;
 
   const totalExpenseAmount = expensesForPie.reduce((acc, curr) => acc + curr.amount, 0);
 
@@ -176,9 +184,9 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
         )}
       </div>
 
-      {/* Income vs Expenses Trend */}
+      {/* Income vs Expenses Bar Chart */}
       <div className="bg-card dark:bg-card/75 backdrop-blur-sm p-6 rounded-3xl shadow-card hover:shadow-card-hover border border-slate-200/90 dark:border-border/60 flex flex-col justify-between transition-all">
-        <div className="flex justify-between items-center mb-6">
+        <div className="flex justify-between items-center mb-4">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500">
               <BarChart3 size={18} />
@@ -192,9 +200,47 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
           </span>
         </div>
 
-        <div className="h-[260px] sm:h-[300px] w-full min-w-0 min-h-[260px] grow">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={260}>
-            <BarChart data={monthlyData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+        {/* Annual Summary Strip */}
+        <div className="grid grid-cols-3 gap-2 mb-4 p-3 rounded-2xl bg-secondary/45 border border-border/50">
+          <div className="min-w-0">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              {translate("summary.income")}
+            </span>
+            <span className="block font-mono tabular-nums text-xs sm:text-sm font-extrabold text-emerald-600 dark:text-emerald-400 truncate">
+              +{currencySymbol}
+              {formatCurrency(totalYearIncome)}
+            </span>
+          </div>
+          <div className="min-w-0">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              {translate("summary.expenses")}
+            </span>
+            <span className="block font-mono tabular-nums text-xs sm:text-sm font-extrabold text-rose-600 dark:text-rose-400 truncate">
+              -{currencySymbol}
+              {formatCurrency(totalYearExpense)}
+            </span>
+          </div>
+          <div className="min-w-0">
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              {translate("summary.balance")}
+            </span>
+            <span
+              className={`block font-mono tabular-nums text-xs sm:text-sm font-extrabold truncate ${
+                totalYearNet >= 0
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-rose-600 dark:text-rose-400"
+              }`}
+            >
+              {totalYearNet >= 0 ? "+" : ""}
+              {currencySymbol}
+              {formatCurrency(totalYearNet)}
+            </span>
+          </div>
+        </div>
+
+        <div className="h-[240px] sm:h-[260px] w-full min-w-0 min-h-[240px] grow">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+            <BarChart data={monthlyData} margin={{ top: 6, right: 10, left: -10, bottom: 0 }}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 vertical={false}
@@ -211,29 +257,58 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
                 axisLine={false}
                 tickLine={false}
                 tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
-                tickFormatter={(val) => `${currencySymbol}${val}`}
+                tickFormatter={(val) => formatCompactYAxis(Number(val), currencySymbol)}
               />
               <Tooltip
-                cursor={{ fill: "rgba(59, 130, 246, 0.04)" }}
-                formatter={(value: unknown) => [
-                  `${currencySymbol}${formatCurrency(Number(value))}`,
-                ]}
-                contentStyle={{
-                  backgroundColor: "rgba(15, 23, 42, 0.9)",
-                  color: "#ffffff",
-                  borderRadius: "14px",
-                  border: "1px solid rgba(255, 255, 255, 0.1)",
-                  boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.3)",
-                  padding: "8px 14px",
-                  fontSize: "12px",
-                  fontWeight: 600,
+                cursor={{ fill: "rgba(59, 130, 246, 0.05)" }}
+                content={({ active, payload, label }) => {
+                  if (!active || !payload?.length) return null;
+                  const inc = Number(payload.find((p) => p.dataKey === "income")?.value ?? 0);
+                  const exp = Number(payload.find((p) => p.dataKey === "expenses")?.value ?? 0);
+                  const net = inc - exp;
+                  return (
+                    <div className="rounded-2xl bg-slate-900/95 text-white border border-white/10 shadow-xl px-3.5 py-2.5 text-xs space-y-1.5 min-w-[165px]">
+                      <p className="font-bold text-slate-200 border-b border-white/10 pb-1">
+                        {label} {currentYear}
+                      </p>
+                      <div className="flex justify-between gap-4">
+                        <span className="text-emerald-400 font-semibold">
+                          {translate("summary.income")}:
+                        </span>
+                        <span className="font-mono font-bold">
+                          +{currencySymbol}
+                          {formatCurrency(inc)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between gap-4">
+                        <span className="text-rose-400 font-semibold">
+                          {translate("summary.expenses")}:
+                        </span>
+                        <span className="font-mono font-bold">
+                          -{currencySymbol}
+                          {formatCurrency(exp)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between gap-4 border-t border-white/10 pt-1">
+                        <span className="text-slate-300 font-semibold">Balance:</span>
+                        <span
+                          className={`font-mono font-extrabold ${
+                            net >= 0 ? "text-emerald-300" : "text-rose-300"
+                          }`}
+                        >
+                          {net >= 0 ? "+" : ""}
+                          {currencySymbol}
+                          {formatCurrency(net)}
+                        </span>
+                      </div>
+                    </div>
+                  );
                 }}
-                itemStyle={{ color: "#ffffff" }}
               />
               <Legend
                 verticalAlign="top"
                 align="right"
-                height={36}
+                height={30}
                 iconType="circle"
                 iconSize={8}
                 formatter={(value) => (
@@ -247,114 +322,16 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
                 name={translate("summary.income")}
                 fill="#10b981"
                 radius={[6, 6, 0, 0]}
-                barSize={10}
+                barSize={12}
               />
               <Bar
                 dataKey="expenses"
                 name={translate("summary.expenses")}
                 fill="#f43f5e"
                 radius={[6, 6, 0, 0]}
-                barSize={10}
+                barSize={12}
               />
             </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Monthly Trend Line Chart (Income, Expenses & Net Balance) */}
-      <div className="lg:col-span-2 bg-card dark:bg-card/75 backdrop-blur-sm p-6 rounded-3xl shadow-card hover:shadow-card-hover border border-slate-200/90 dark:border-border/60 flex flex-col justify-between transition-all">
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-500">
-              <TrendingUp size={18} />
-            </div>
-            <h3 className="text-base font-bold text-titles dark:text-foreground">
-              Tendencia mensual
-            </h3>
-          </div>
-          <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-secondary text-muted-foreground">
-            {currentYear}
-          </span>
-        </div>
-
-        <div className="h-[260px] sm:h-[300px] w-full min-w-0 min-h-[260px] grow">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={260}>
-            <LineChart data={trendData} margin={{ top: 10, right: 14, left: -12, bottom: 0 }}>
-              <CartesianGrid
-                strokeDasharray="3 3"
-                vertical={false}
-                stroke="currentColor"
-                strokeOpacity={0.06}
-              />
-              <XAxis
-                dataKey="name"
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
-              />
-              <YAxis
-                axisLine={false}
-                tickLine={false}
-                tick={{ fontSize: 11, fill: "currentColor", opacity: 0.6 }}
-                tickFormatter={(val) => `${currencySymbol}${val}`}
-              />
-              <Tooltip
-                formatter={(value: unknown) => [
-                  `${currencySymbol}${formatCurrency(Number(value))}`,
-                ]}
-                contentStyle={{
-                  backgroundColor: "rgba(15, 23, 42, 0.9)",
-                  color: "#ffffff",
-                  borderRadius: "14px",
-                  border: "1px solid rgba(255, 255, 255, 0.1)",
-                  boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.3)",
-                  padding: "8px 14px",
-                  fontSize: "12px",
-                  fontWeight: 600,
-                }}
-                itemStyle={{ color: "#ffffff" }}
-              />
-              <Legend
-                verticalAlign="top"
-                align="right"
-                height={36}
-                iconType="circle"
-                iconSize={8}
-                formatter={(value) => (
-                  <span className="text-xs text-secondary-titles dark:text-muted-foreground font-medium">
-                    {value}
-                  </span>
-                )}
-              />
-              <Line
-                type="monotone"
-                dataKey="income"
-                name={translate("summary.income")}
-                stroke="#10b981"
-                strokeWidth={2.5}
-                dot={{ r: 3, strokeWidth: 2, fill: "#10b981" }}
-                activeDot={{ r: 5 }}
-              />
-              <Line
-                type="monotone"
-                dataKey="expenses"
-                name={translate("summary.expenses")}
-                stroke="#f43f5e"
-                strokeWidth={2.5}
-                dot={{ r: 3, strokeWidth: 2, fill: "#f43f5e" }}
-                activeDot={{ r: 5 }}
-              />
-              <Line
-                type="monotone"
-                dataKey="net"
-                name={translate("summary.balance")}
-                stroke="#3b82f6"
-                strokeWidth={2.5}
-                strokeDasharray="5 4"
-                dot={{ r: 3, strokeWidth: 2, fill: "#3b82f6" }}
-                activeDot={{ r: 5 }}
-              />
-            </LineChart>
           </ResponsiveContainer>
         </div>
       </div>

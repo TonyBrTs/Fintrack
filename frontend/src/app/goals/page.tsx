@@ -137,6 +137,7 @@ export default function GoalsPage() {
           <motion.button
             whileHover={{ scale: 1.02 }}
             whileTap={{ scale: 0.98 }}
+            data-tour="web-goal-add"
             onClick={() => setIsModalOpen(true)}
             className="hidden md:flex items-center justify-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl font-bold text-sm shadow-sm transition-colors cursor-pointer h-10 shrink-0"
           >

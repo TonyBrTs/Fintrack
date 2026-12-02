@@ -33,6 +33,7 @@ import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { CategoryAvatar } from "@/components/fintrack/CategoryAvatar";
 import { DateRangeSelector } from "@/components/fintrack/DateRangeSelector";
 import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";
+import { TourTarget } from "@/components/fintrack/TourTarget";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
 import { TransactionDetailModal } from "@/components/fintrack/TransactionDetailModal";
 import {
@@ -297,23 +298,26 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
           title={isExpense ? "Gastos" : "Ingresos"}
           subtitle={isExpense ? "CONTROL DE SALIDAS" : "CONTROL DE ENTRADAS"}
           rightSlot={
-            <HeaderActionButton
-              label={tab === "recurring" ? "Nuevo fijo" : `Nuevo ${nounSingular}`}
-              tone={kind}
-              onPress={() => {
-                if (tab === "recurring") {
-                  setEditingRec(null);
-                  setRecModalVisible(true);
-                } else {
-                  setEditing(null);
-                  setModalVisible(true);
-                }
-              }}
-            />
+            <TourTarget id={`${kind}-add-btn`}>
+              <HeaderActionButton
+                label={tab === "recurring" ? "Nuevo fijo" : `Nuevo ${nounSingular}`}
+                tone={kind}
+                onPress={() => {
+                  if (tab === "recurring") {
+                    setEditingRec(null);
+                    setRecModalVisible(true);
+                  } else {
+                    setEditing(null);
+                    setModalVisible(true);
+                  }
+                }}
+              />
+            </TourTarget>
           }
         />
 
         <View style={styles.headerBlock}>
+          <TourTarget id={`${kind}-tabs`}>
           <View
             style={[
               styles.segmented,
@@ -351,6 +355,7 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
               </Text>
             </Pressable>
           </View>
+          </TourTarget>
 
           {syncNotice ? (
             <View style={[styles.noticeBox, { backgroundColor: palette.primarySoft }]}>

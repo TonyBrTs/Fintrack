@@ -29,6 +29,7 @@ import { useVault } from "@/contexts/VaultContext";
 import { useResetScrollOnFocus } from "@/hooks/useResetScrollOnFocus";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { SelectField } from "@/components/fintrack/SelectField";
+import { TourTarget } from "@/components/fintrack/TourTarget";
 import { UserAvatar } from "@/components/fintrack/UserAvatar";
 import { CURRENCY_OPTIONS } from "@/lib/format";
 import { clearUserCacheOnly, getOfflineStorageBytes } from "@/lib/offlineStore";
@@ -154,6 +155,7 @@ export default function AccountScreen() {
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>HERRAMIENTAS</Text>
 
+          <TourTarget id="account-categories">
           <Pressable
             onPress={() => router.push("/categories" as Href)}
             style={({ pressed }) => [
@@ -174,6 +176,7 @@ export default function AccountScreen() {
             </View>
             <ChevronRight size={18} color={palette.textMuted} />
           </Pressable>
+          </TourTarget>
 
           <Pressable
             onPress={() => router.push("/reports" as Href)}

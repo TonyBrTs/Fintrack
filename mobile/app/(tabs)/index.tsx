@@ -44,6 +44,7 @@ import {
   type RecentUnifiedTx,
 } from "@/components/fintrack/RecentTransactionsCard";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
+import { TourTarget } from "@/components/fintrack/TourTarget";
 import { UserAvatar } from "@/components/fintrack/UserAvatar";
 import { TransactionDetailModal } from "@/components/fintrack/TransactionDetailModal";
 import {
@@ -291,13 +292,15 @@ export default function DashboardScreen() {
             </View>
           ) : (
             <>
-              <BalanceHeroCard
-                netBalance={netBalance}
-                savingsRate={savingsRate}
-                currency={currency}
-                onAddExpense={() => router.push("/(tabs)/expenses")}
-                onAddIncome={() => router.push("/(tabs)/incomes")}
-              />
+              <TourTarget id="summary-balance">
+                <BalanceHeroCard
+                  netBalance={netBalance}
+                  savingsRate={savingsRate}
+                  currency={currency}
+                  onAddExpense={() => router.push("/(tabs)/expenses")}
+                  onAddIncome={() => router.push("/(tabs)/incomes")}
+                />
+              </TourTarget>
 
               <View style={styles.kpiRow}>
                 <View
@@ -359,35 +362,37 @@ export default function DashboardScreen() {
                 </View>
               </View>
 
-              <Pressable
-                onPress={() => {
-                  if (Platform.OS !== "web") {
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-                  }
-                  router.push("/reports" as Href);
-                }}
-                style={({ pressed }) => [
-                  styles.reportBanner,
-                  {
-                    backgroundColor: palette.card,
-                    borderColor: isDark ? "rgba(96, 165, 250, 0.24)" : palette.border,
-                    transform: [{ scale: pressed ? 0.98 : 1 }],
-                  },
-                ]}
-              >
-                <View style={[styles.reportIconBox, { backgroundColor: palette.primarySoft }]}>
-                  <FileText size={18} color={palette.accentBar} strokeWidth={2.2} />
-                </View>
-                <View style={styles.flex}>
-                  <Text style={[styles.reportTitle, { color: palette.text }]}>
-                    Reportes y Estado de Cuenta
-                  </Text>
-                  <Text style={[styles.reportSub, { color: palette.textMuted }]}>
-                    Abrir PDF oficial o exportar CSV
-                  </Text>
-                </View>
-                <ChevronRight size={18} color={palette.textMuted} />
-              </Pressable>
+              <TourTarget id="summary-reports">
+                <Pressable
+                  onPress={() => {
+                    if (Platform.OS !== "web") {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+                    }
+                    router.push("/reports" as Href);
+                  }}
+                  style={({ pressed }) => [
+                    styles.reportBanner,
+                    {
+                      backgroundColor: palette.card,
+                      borderColor: isDark ? "rgba(96, 165, 250, 0.24)" : palette.border,
+                      transform: [{ scale: pressed ? 0.98 : 1 }],
+                    },
+                  ]}
+                >
+                  <View style={[styles.reportIconBox, { backgroundColor: palette.primarySoft }]}>
+                    <FileText size={18} color={palette.accentBar} strokeWidth={2.2} />
+                  </View>
+                  <View style={styles.flex}>
+                    <Text style={[styles.reportTitle, { color: palette.text }]}>
+                      Reportes y Estado de Cuenta
+                    </Text>
+                    <Text style={[styles.reportSub, { color: palette.textMuted }]}>
+                      Abrir PDF oficial o exportar CSV
+                    </Text>
+                  </View>
+                  <ChevronRight size={18} color={palette.textMuted} />
+                </Pressable>
+              </TourTarget>
 
               <TimeFilterBar value={preset} onChange={setPreset} />
 
