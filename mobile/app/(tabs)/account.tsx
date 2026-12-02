@@ -28,6 +28,7 @@ import { useSync } from "@/contexts/SyncContext";
 import { useVault } from "@/contexts/VaultContext";
 import { useResetScrollOnFocus } from "@/hooks/useResetScrollOnFocus";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
+import { ProfileModal } from "@/components/fintrack/ProfileModal";
 import { SelectField } from "@/components/fintrack/SelectField";
 import { TourTarget } from "@/components/fintrack/TourTarget";
 import { UserAvatar } from "@/components/fintrack/UserAvatar";
@@ -59,6 +60,7 @@ export default function AccountScreen() {
   useResetScrollOnFocus(scrollRef);
   const [cacheBytes, setCacheBytes] = useState(0);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [profileModalVisible, setProfileModalVisible] = useState(false);
 
   const currentPatchTag = Updates.updateId ? Updates.updateId.slice(0, 8) : "base";
 
@@ -142,7 +144,17 @@ export default function AccountScreen() {
       />
       <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
 
-        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+        <Pressable
+          onPress={() => setProfileModalVisible(true)}
+          style={({ pressed }) => [
+            styles.card,
+            {
+              backgroundColor: palette.card,
+              borderColor: palette.border,
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+        >
           <View style={styles.rowHeader}>
             <UserAvatar user={user} size={46} />
             <View style={styles.flex}>
@@ -150,11 +162,12 @@ export default function AccountScreen() {
                 {(user?.user_metadata?.full_name as string | undefined) || user?.email || "Usuario"}
               </Text>
               <Text style={[styles.meta, { color: palette.textMuted }]} numberOfLines={1}>
-                {user?.email ?? "Cuenta personal"}
+                {user?.email ?? "Cuenta personal"} · Toca para editar
               </Text>
             </View>
+            <ChevronRight size={18} color={palette.textMuted} />
           </View>
-        </View>
+        </Pressable>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>HERRAMIENTAS</Text>
@@ -433,6 +446,10 @@ export default function AccountScreen() {
           <Text style={[styles.logoutText, { color: palette.expense }]}>Cerrar sesión</Text>
         </Pressable>
       </ScrollView>
+      <ProfileModal
+        visible={profileModalVisible}
+        onClose={() => setProfileModalVisible(false)}
+      />
       </SafeAreaView>
     </LinearGradient>
   );

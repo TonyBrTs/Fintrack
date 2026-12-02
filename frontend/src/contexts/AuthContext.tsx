@@ -34,7 +34,9 @@ interface AuthContextType {
   signInWithGoogle: () => Promise<{ error: AuthError | null }>;
   resetPasswordForEmail: (email: string) => Promise<{ error: AuthError | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: AuthError | null }>;
+  updateProfileName: (fullName: string) => Promise<{ error: AuthError | null }>;
   signOut: () => Promise<void>;
+  signOutAllDevices: () => Promise<{ error: AuthError | null }>;
   isAuthModalOpen: boolean;
   authModalMode: AuthModalMode;
   openAuthModal: (mode?: AuthModalMode) => void;
@@ -265,12 +267,34 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { error };
   };
 
+  const updateProfileName = async (fullName: string) => {
+    const trimmed = fullName.trim();
+    const { data, error } = await supabase.auth.updateUser({
+      data: { full_name: trimmed },
+    });
+    if (!error && data.user) {
+      setUser(data.user);
+    }
+    return { error };
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     setUser(null);
     setSession(null);
     setToken(null);
     setPermissions(DEFAULT_PERMISSIONS);
+  };
+
+  const signOutAllDevices = async () => {
+    const { error } = await supabase.auth.signOut({ scope: "global" });
+    if (!error) {
+      setUser(null);
+      setSession(null);
+      setToken(null);
+      setPermissions(DEFAULT_PERMISSIONS);
+    }
+    return { error };
   };
 
   const openAuthModal = (mode: AuthModalMode = "login") => {
@@ -294,7 +318,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       signInWithGoogle,
       resetPasswordForEmail,
       updatePassword,
+      updateProfileName,
       signOut,
+      signOutAllDevices,
       isAuthModalOpen,
       authModalMode,
       openAuthModal,

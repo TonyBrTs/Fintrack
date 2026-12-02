@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 import { useColorScheme } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { darkPalette, FinTrackPalette, lightPalette } from "@/constants/theme";
+import { supabase } from "@/lib/supabase";
 
 export type ThemePreference = "system" | "light" | "dark";
 
@@ -41,16 +42,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setThemePrefState(savedTheme);
       }
     });
+
+    const applyCloudPrefs = (meta?: Record<string, unknown>) => {
+      if (!meta) return;
+      const cloudCurrency = meta.preferred_currency;
+      const cloudTheme = meta.preferred_theme;
+      if (typeof cloudCurrency === "string" && cloudCurrency.length === 3) {
+        setCurrencyState(cloudCurrency.toUpperCase());
+        AsyncStorage.setItem(STORAGE_CURRENCY_KEY, cloudCurrency.toUpperCase()).catch(() => {});
+      }
+      if (cloudTheme === "light" || cloudTheme === "dark" || cloudTheme === "system") {
+        setThemePrefState(cloudTheme);
+        AsyncStorage.setItem(STORAGE_THEME_KEY, cloudTheme).catch(() => {});
+      }
+    };
+
+    supabase.auth.getSession().then(({ data }) => {
+      applyCloudPrefs(data.session?.user?.user_metadata);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+        applyCloudPrefs(session?.user?.user_metadata);
+      }
+    });
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   const setCurrency = (code: string) => {
-    setCurrencyState(code);
-    AsyncStorage.setItem(STORAGE_CURRENCY_KEY, code).catch(() => {});
+    const normalized = code.toUpperCase();
+    setCurrencyState(normalized);
+    AsyncStorage.setItem(STORAGE_CURRENCY_KEY, normalized).catch(() => {});
+    supabase.auth.updateUser({ data: { preferred_currency: normalized } }).catch(() => {});
   };
 
   const setThemePreference = (pref: ThemePreference) => {
     setThemePrefState(pref);
     AsyncStorage.setItem(STORAGE_THEME_KEY, pref).catch(() => {});
+    supabase.auth.updateUser({ data: { preferred_theme: pref } }).catch(() => {});
   };
 
   const notifyDataChanged = () => setDataVersion((v) => v + 1);

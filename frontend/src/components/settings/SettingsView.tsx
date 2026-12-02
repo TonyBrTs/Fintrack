@@ -16,14 +16,19 @@ import {
   ZapOff,
   X,
   BookOpen,
+  ChevronDown,
+  Search,
+  Check,
 } from "lucide-react";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { APIKeysManager } from "./APIKeysManager";
+import { ProfileSection } from "./ProfileSection";
 
 const emptySubscribe = () => () => {};
 function useHydrated() {
@@ -58,6 +63,21 @@ export function SettingsView({ onCloseDrawer }: SettingsViewProps) {
 
   const { user, signOut, openAuthModal, permissions } = useAuth();
   const choices = useMemo(() => localizedCurrencyChoices(language), [language]);
+  const [currencyOpen, setCurrencyOpen] = useState(false);
+  const [currencyQuery, setCurrencyQuery] = useState("");
+  const selectedCurrency = useMemo(
+    () => choices.find((c) => c.id === currencyChoice) ?? choices[0],
+    [choices, currencyChoice]
+  );
+  const filteredChoices = useMemo(() => {
+    const normalized = currencyQuery
+      .trim()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+    if (!normalized) return choices;
+    return choices.filter((c) => c.searchText.includes(normalized));
+  }, [choices, currencyQuery]);
   const mounted = useHydrated();
   const isEs = language === "es";
 
@@ -146,13 +166,145 @@ export function SettingsView({ onCloseDrawer }: SettingsViewProps) {
 
             {/* Currency Selection */}
             <div className="space-y-2.5">
-              <label htmlFor="main-currency" className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1 block">
+              <label
+                htmlFor="main-currency"
+                className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1 block"
+              >
                 {isEs ? "Moneda Principal" : "Main Currency"}
               </label>
-              <select id="main-currency" value={currencyChoice} onChange={event => setCurrencyChoice(event.target.value)}
-                className="min-h-11 w-full rounded-xl border border-border bg-card px-3 text-sm text-foreground focus-visible:outline-action">
-                {choices.map(({ id, label }) => <option key={id} value={id}>{label}</option>)}
-              </select>
+              <Popover
+                open={currencyOpen}
+                onOpenChange={(open) => {
+                  setCurrencyOpen(open);
+                  if (!open) setCurrencyQuery("");
+                }}
+              >
+                <PopoverTrigger asChild>
+                  <button
+                    id="main-currency"
+                    type="button"
+                    role="combobox"
+                    aria-expanded={currencyOpen}
+                    aria-controls="currency-listbox"
+                    className="min-h-11 w-full flex items-center justify-between gap-2.5 rounded-xl border border-border/80 bg-card/90 dark:bg-card/75 hover:bg-card hover:border-border px-3 py-2 text-left text-sm text-foreground shadow-xs transition-all outline-none focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-action/30 cursor-pointer group"
+                  >
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <span className="inline-flex items-center justify-center min-w-8 h-7 px-1.5 rounded-lg bg-secondary/80 border border-border/60 font-mono text-xs font-bold text-foreground shrink-0">
+                        {selectedCurrency?.symbol ?? "$"}
+                      </span>
+                      <span className="truncate font-medium">
+                        {selectedCurrency
+                          ? `${selectedCurrency.countryName} · ${selectedCurrency.currencyName}`
+                          : currencyChoice}
+                      </span>
+                    </span>
+                    <span className="flex items-center gap-1.5 shrink-0">
+                      <span className="font-mono text-[11px] font-bold text-muted-foreground">
+                        {selectedCurrency?.currency}
+                      </span>
+                      <ChevronDown
+                        size={16}
+                        className="text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+                      />
+                    </span>
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-[var(--radix-popover-trigger-width)] min-w-[260px] p-2"
+                  onEscapeKeyDown={(e) => {
+                    e.stopPropagation();
+                  }}
+                >
+                  <div className="relative mb-2">
+                    <Search
+                      size={14}
+                      className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <input
+                      type="text"
+                      value={currencyQuery}
+                      onChange={(e) => setCurrencyQuery(e.target.value)}
+                      placeholder={
+                        isEs
+                          ? "Buscar país, moneda o código..."
+                          : "Search country, currency, or code..."
+                      }
+                      aria-label={isEs ? "Buscar moneda" : "Search currency"}
+                      className="w-full h-9 rounded-xl border border-border/70 bg-secondary/50 dark:bg-slate-950/60 pl-8 pr-8 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:border-action focus:ring-2 focus:ring-action/20"
+                    />
+                    {currencyQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setCurrencyQuery("")}
+                        aria-label={isEs ? "Limpiar búsqueda" : "Clear search"}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                      >
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+                  <div
+                    id="currency-listbox"
+                    role="listbox"
+                    className="max-h-60 overflow-y-auto space-y-0.5 pr-0.5"
+                  >
+                    {filteredChoices.length === 0 ? (
+                      <p className="py-6 text-center text-xs text-muted-foreground">
+                        {isEs ? "No se encontraron divisas" : "No currencies found"}
+                      </p>
+                    ) : (
+                      filteredChoices.map((choice) => {
+                        const isSelected = choice.id === currencyChoice;
+                        return (
+                          <button
+                            key={choice.id}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            onClick={() => {
+                              setCurrencyChoice(choice.id);
+                              setCurrencyOpen(false);
+                              setCurrencyQuery("");
+                            }}
+                            className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl text-left transition-colors cursor-pointer ${
+                              isSelected
+                                ? "bg-action/12 text-foreground"
+                                : "hover:bg-secondary/80 text-foreground"
+                            }`}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={`inline-flex items-center justify-center min-w-8 h-7 px-1.5 rounded-lg font-mono text-xs font-bold shrink-0 border ${
+                                  isSelected
+                                    ? "bg-action/15 text-action border-action/30"
+                                    : "bg-secondary/70 text-foreground border-border/50"
+                                }`}
+                              >
+                                {choice.symbol}
+                              </span>
+                              <span className="min-w-0">
+                                <span className="block text-xs font-semibold truncate">
+                                  {choice.countryName}
+                                </span>
+                                <span className="block text-[11px] text-muted-foreground truncate">
+                                  {choice.currencyName}
+                                </span>
+                              </span>
+                            </span>
+                            <span className="flex items-center gap-1.5 shrink-0">
+                              <span className="font-mono text-[11px] font-bold text-muted-foreground">
+                                {choice.currency}
+                              </span>
+                              {isSelected && <Check size={14} className="text-action" />}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
 
             {/* Language Selection */}
@@ -277,6 +429,9 @@ export function SettingsView({ onCloseDrawer }: SettingsViewProps) {
                 </button>
               </div>
             )}
+
+            {/* Profile & Session Security Controls */}
+            {user && <ProfileSection onCloseDrawer={onCloseDrawer} />}
 
             {/* API Keys & Automations */}
             {user && permissions.canAccessApiKeys && (

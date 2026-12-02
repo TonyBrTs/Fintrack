@@ -53,7 +53,10 @@ interface AuthContextValue {
   signUp: (email: string, password: string, fullName?: string) => Promise<{ error?: string }>;
   signInWithGoogle: () => Promise<{ error?: string }>;
   resetPassword: (email: string) => Promise<{ error?: string }>;
+  updateProfileName: (fullName: string) => Promise<{ error?: string }>;
+  updatePassword: (newPassword: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
+  signOutAllDevices: () => Promise<{ error?: string }>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -224,8 +227,29 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return {};
   };
 
-  const signOut = async () => {
-    const uid = session?.user?.id;
+  const updateProfileName = async (fullName: string) => {
+    const trimmed = fullName.trim();
+    if (!trimmed) return { error: "Escribe un nombre válido." };
+    const { data, error } = await supabase.auth.updateUser({
+      data: { full_name: trimmed },
+    });
+    if (error) return { error: error.message };
+    if (data.user) {
+      setSession((prev) => (prev ? { ...prev, user: data.user } : prev));
+    }
+    return {};
+  };
+
+  const updatePassword = async (newPassword: string) => {
+    if (newPassword.length < 8) {
+      return { error: "La contraseña debe tener al menos 8 caracteres." };
+    }
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) return { error: error.message };
+    return {};
+  };
+
+  const clearLocalAuthData = async (uid: string | undefined) => {
     if (uid) {
       await SecureStore.deleteItemAsync(`fintrack_vault_bio_pin_${uid}`).catch(() => {});
       await AsyncStorage.removeItem(`fintrack_vault_bio_flag_${uid}`).catch(() => {});
@@ -234,7 +258,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     setPermissions(DEFAULT_PERMISSIONS);
     await SecureStore.deleteItemAsync("fintrack_vault_biometric_pin").catch(() => {});
+  };
+
+  const signOut = async () => {
+    await clearLocalAuthData(session?.user?.id);
     await supabase.auth.signOut();
+  };
+
+  const signOutAllDevices = async () => {
+    await clearLocalAuthData(session?.user?.id);
+    const { error } = await supabase.auth.signOut({ scope: "global" });
+    if (error) return { error: error.message };
+    return {};
   };
 
   return (
@@ -248,7 +283,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signUp,
         signInWithGoogle,
         resetPassword,
+        updateProfileName,
+        updatePassword,
         signOut,
+        signOutAllDevices,
       }}
     >
       {children}
