@@ -159,29 +159,6 @@ export default function AccountScreen() {
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>HERRAMIENTAS</Text>
 
-          <TourTarget id="account-categories">
-          <Pressable
-            onPress={() => router.push("/categories" as Href)}
-            style={({ pressed }) => [
-              styles.navRow,
-              { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
-            ]}
-          >
-            <View style={[styles.navIcon, { backgroundColor: palette.primarySoft }]}>
-              <Tag size={18} color={palette.primary} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={[styles.navTitle, { color: palette.text }]}>
-                Categorías personalizadas
-              </Text>
-              <Text style={[styles.navSub, { color: palette.textMuted }]}>
-                Crear o eliminar categorías de gastos e ingresos
-              </Text>
-            </View>
-            <ChevronRight size={18} color={palette.textMuted} />
-          </Pressable>
-          </TourTarget>
-
           <Pressable
             onPress={() => router.push("/reports" as Href)}
             style={({ pressed }) => [
@@ -197,11 +174,34 @@ export default function AccountScreen() {
                 Reportes y Estados de Cuenta
               </Text>
               <Text style={[styles.navSub, { color: palette.textMuted }]}>
-                Exportar y compartir en PDF o CSV para Excel
+                Abrir en PDF o exportar a CSV para Excel
               </Text>
             </View>
             <ChevronRight size={18} color={palette.textMuted} />
           </Pressable>
+
+          <TourTarget id="account-categories">
+            <Pressable
+              onPress={() => router.push("/categories" as Href)}
+              style={({ pressed }) => [
+                styles.navRow,
+                { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <View style={[styles.navIcon, { backgroundColor: palette.primarySoft }]}>
+                <Tag size={18} color={palette.primary} />
+              </View>
+              <View style={styles.flex}>
+                <Text style={[styles.navTitle, { color: palette.text }]}>
+                  Categorías personalizadas
+                </Text>
+                <Text style={[styles.navSub, { color: palette.textMuted }]}>
+                  Crear o eliminar categorías de gastos e ingresos
+                </Text>
+              </View>
+              <ChevronRight size={18} color={palette.textMuted} />
+            </Pressable>
+          </TourTarget>
 
           {canUseVault ? (
             <Pressable
@@ -248,6 +248,31 @@ export default function AccountScreen() {
               <ChevronRight size={18} color={palette.textMuted} />
             </Pressable>
           ) : null}
+        </View>
+
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Text style={[styles.sectionLabel, { color: palette.textMuted }]}>AYUDA Y APLICACIÓN</Text>
+
+          <Pressable
+            onPress={openTutorial}
+            style={({ pressed }) => [
+              styles.navRow,
+              { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <View style={[styles.navIcon, { backgroundColor: palette.primarySoft }]}>
+              <BookOpen size={18} color={palette.accentBar} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={[styles.navTitle, { color: palette.text }]}>
+                Ver tutorial de la app
+              </Text>
+              <Text style={[styles.navSub, { color: palette.textMuted }]}>
+                Recorrido guiado por Resumen, Fijos, Metas y Reportes
+              </Text>
+            </View>
+            <ChevronRight size={18} color={palette.textMuted} />
+          </Pressable>
 
           <Pressable
             onPress={handleCheckUpdate}
@@ -270,27 +295,6 @@ export default function AccountScreen() {
               </Text>
               <Text style={[styles.navSub, { color: palette.textMuted }]}>
                 Parche activo: {currentPatchTag}
-              </Text>
-            </View>
-            <ChevronRight size={18} color={palette.textMuted} />
-          </Pressable>
-
-          <Pressable
-            onPress={openTutorial}
-            style={({ pressed }) => [
-              styles.navRow,
-              { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
-            ]}
-          >
-            <View style={[styles.navIcon, { backgroundColor: palette.primarySoft }]}>
-              <BookOpen size={18} color={palette.accentBar} />
-            </View>
-            <View style={styles.flex}>
-              <Text style={[styles.navTitle, { color: palette.text }]}>
-                Ver tutorial de la app
-              </Text>
-              <Text style={[styles.navSub, { color: palette.textMuted }]}>
-                Recorrido rápido por Resumen, Fijos, Metas y Reportes
               </Text>
             </View>
             <ChevronRight size={18} color={palette.textMuted} />
