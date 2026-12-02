@@ -75,8 +75,11 @@ export function CashflowChart({ expenses, incomes, preset = "this_month" }: Cash
 
       const list: ChartBucket[] = ranges.map(([start, end], i) => ({
         key: `${year}-${month}-w${i}`,
-        label: `S${i + 1}`,
-        fullLabel: `Semana ${i + 1} (${start}–${end} ${SHORT_MONTHS[month]})`,
+        label: start === end ? `${start}` : `${start}-${end}`,
+        fullLabel:
+          start === end
+            ? `${start} de ${FULL_MONTHS[month]}`
+            : `Del ${start} al ${end} de ${FULL_MONTHS[month]}`,
         income: 0,
         expense: 0,
         net: 0,
