@@ -12,6 +12,52 @@ type Measurer = () => Promise<TourRect | null>;
 
 const targetRegistry = new Map<string, Measurer>();
 
+type TourStepListener = (stepKey: string | null) => void;
+const stepListeners = new Set<TourStepListener>();
+let currentTourStepKey: string | null = null;
+
+interface TourControls {
+  next: () => void;
+  prev: () => void;
+  finish: () => void;
+}
+let activeTourControls: TourControls | null = null;
+
+export function setActiveTourStep(stepKey: string | null): void {
+  currentTourStepKey = stepKey;
+  for (const fn of stepListeners) {
+    fn(stepKey);
+  }
+}
+
+export function getActiveTourStep(): string | null {
+  return currentTourStepKey;
+}
+
+export function subscribeTourStep(listener: TourStepListener): () => void {
+  stepListeners.add(listener);
+  listener(currentTourStepKey);
+  return () => {
+    stepListeners.delete(listener);
+  };
+}
+
+export function registerTourControls(controls: TourControls | null): void {
+  activeTourControls = controls;
+}
+
+export function triggerTourNext(): void {
+  activeTourControls?.next();
+}
+
+export function triggerTourPrev(): void {
+  activeTourControls?.prev();
+}
+
+export function triggerTourFinish(): void {
+  activeTourControls?.finish();
+}
+
 export function measureTourTarget(id: string): Promise<TourRect | null> {
   const fn = targetRegistry.get(id);
   if (!fn) return Promise.resolve(null);

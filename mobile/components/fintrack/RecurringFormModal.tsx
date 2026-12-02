@@ -16,6 +16,13 @@ import { BottomSheetModal } from "@/components/fintrack/BottomSheetModal";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { DatePickerField } from "@/components/fintrack/DatePickerField";
 import { SelectField } from "@/components/fintrack/SelectField";
+import { TourGuideBanner } from "@/components/fintrack/TourGuideBanner";
+import {
+  subscribeTourStep,
+  triggerTourFinish,
+  triggerTourNext,
+  triggerTourPrev,
+} from "@/components/fintrack/TourTarget";
 import { AppButton } from "@/components/fintrack/AppButton";
 import {
   formatLiveNumber,
@@ -101,6 +108,13 @@ export function RecurringFormModal({
   const [autoRegister, setAutoRegister] = useState(true);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [tourActive, setTourActive] = useState(false);
+
+  useEffect(() => {
+    return subscribeTourStep((step) => {
+      setTourActive(isExpense && step === "expense-fixed-form");
+    });
+  }, [isExpense]);
 
   const optionNames = useMemo(() => {
     const defaults = isExpense ? [...DEFAULT_EXPENSE_CATEGORIES] : [...DEFAULT_INCOME_SOURCES];
@@ -229,6 +243,22 @@ export function RecurringFormModal({
           </View>
 
           <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+            {tourActive ? (
+              <TourGuideBanner
+                badge="GUÍA · GASTO FIJO AUTOMÁTICO"
+                title="Cómo programar un pago fijo"
+                accent="#8B5CF6"
+                fields={[
+                  { label: "Descripción y Monto", detail: "Ej. Alquiler, Internet o Netflix con su monto habitual." },
+                  { label: "Frecuencia", detail: "Semanal, quincenal (días 15 y fin de mes o cada 15 días), mensual o anual." },
+                  { label: "Día y Fecha de inicio", detail: "Indica qué día se cobra y desde cuándo empieza a correr." },
+                  { label: "Auto-registrar", detail: "Si está activo, FinTrack genera el gasto automáticamente sin que lo anotes." },
+                ]}
+                onPrev={triggerTourPrev}
+                onNext={triggerTourNext}
+                onClose={triggerTourFinish}
+              />
+            ) : null}
             <View style={styles.group}>
               <Text style={[styles.label, { color: palette.textMuted }]}>DESCRIPCIÓN</Text>
               <TextInput

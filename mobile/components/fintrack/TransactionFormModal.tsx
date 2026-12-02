@@ -16,6 +16,13 @@ import { BottomSheetModal } from "@/components/fintrack/BottomSheetModal";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { DatePickerField } from "@/components/fintrack/DatePickerField";
 import { SelectField } from "@/components/fintrack/SelectField";
+import { TourGuideBanner } from "@/components/fintrack/TourGuideBanner";
+import {
+  subscribeTourStep,
+  triggerTourFinish,
+  triggerTourNext,
+  triggerTourPrev,
+} from "@/components/fintrack/TourTarget";
 import { AppButton } from "@/components/fintrack/AppButton";
 import {
   formatLiveNumber,
@@ -85,6 +92,13 @@ export function TransactionFormModal({
   const [dateStr, setDateStr] = useState(getTodayLocal());
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [tourActive, setTourActive] = useState(false);
+
+  useEffect(() => {
+    return subscribeTourStep((step) => {
+      setTourActive(isExpense && step === "expense-form");
+    });
+  }, [isExpense]);
 
   const optionNames = React.useMemo(() => {
     const defaults = isExpense ? [...DEFAULT_EXPENSE_CATEGORIES] : [...DEFAULT_INCOME_SOURCES];
@@ -237,6 +251,22 @@ export function TransactionFormModal({
           </View>
 
           <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+            {tourActive ? (
+              <TourGuideBanner
+                badge="GUÍA · FORMULARIO DE GASTO"
+                title="Qué poner en cada campo"
+                accent="#F43F5E"
+                fields={[
+                  { label: "Monto", detail: "Escribe cuánto gastaste en tu moneda." },
+                  { label: "Descripción", detail: "Un nombre corto para identificarlo (ej. Supermercado, Café)." },
+                  { label: "Categoría", detail: "Agrupa el gasto para los gráficos; tus categorías propias salen primero." },
+                  { label: "Método de pago y Fecha", detail: "Elige efectivo/tarjeta y la fecha (incluye accesos rápidos Hoy y Ayer)." },
+                ]}
+                onPrev={triggerTourPrev}
+                onNext={triggerTourNext}
+                onClose={triggerTourFinish}
+              />
+            ) : null}
             <LinearGradient
               colors={
                 isExpense

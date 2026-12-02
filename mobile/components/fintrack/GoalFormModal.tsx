@@ -15,6 +15,13 @@ import { BottomSheetModal } from "@/components/fintrack/BottomSheetModal";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { DatePickerField } from "@/components/fintrack/DatePickerField";
 import { SelectField } from "@/components/fintrack/SelectField";
+import { TourGuideBanner } from "@/components/fintrack/TourGuideBanner";
+import {
+  subscribeTourStep,
+  triggerTourFinish,
+  triggerTourNext,
+  triggerTourPrev,
+} from "@/components/fintrack/TourTarget";
 import { AppButton } from "@/components/fintrack/AppButton";
 import {
   formatLiveNumber,
@@ -80,6 +87,13 @@ export function GoalFormModal({
   const [deadline, setDeadline] = useState(defaultDeadline());
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [tourActive, setTourActive] = useState(false);
+
+  useEffect(() => {
+    return subscribeTourStep((step) => {
+      setTourActive(step === "goal-form");
+    });
+  }, []);
 
   useEffect(() => {
     if (!visible) return;
@@ -181,6 +195,22 @@ export function GoalFormModal({
           </View>
 
           <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
+            {tourActive ? (
+              <TourGuideBanner
+                badge="GUÍA · META DE AHORRO"
+                title="Cómo definir tu objetivo"
+                accent="#F59E0B"
+                fields={[
+                  { label: "Nombre", detail: "Ej. Fondo de emergencia, Viaje o Laptop nueva." },
+                  { label: "Objetivo y Ahorrado", detail: "Cuánto quieres reunir en total y cuánto llevas ya guardado." },
+                  { label: "Fecha límite", detail: "Cuándo te gustaría alcanzar la meta para medir tu ritmo." },
+                  { label: "Aportes", detail: "Luego podrás sumar aportes parciales desde la tarjeta de la meta." },
+                ]}
+                onPrev={triggerTourPrev}
+                onNext={triggerTourNext}
+                onClose={triggerTourFinish}
+              />
+            ) : null}
             <View style={styles.group}>
               <Text style={[styles.label, { color: palette.textMuted }]}>NOMBRE DE LA META</Text>
               <TextInput

@@ -33,7 +33,7 @@ import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { CategoryAvatar } from "@/components/fintrack/CategoryAvatar";
 import { DateRangeSelector } from "@/components/fintrack/DateRangeSelector";
 import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";
-import { TourTarget } from "@/components/fintrack/TourTarget";
+import { TourTarget, subscribeTourStep } from "@/components/fintrack/TourTarget";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
 import { TransactionDetailModal } from "@/components/fintrack/TransactionDetailModal";
 import {
@@ -131,6 +131,44 @@ export function TransactionsScreen({ kind }: TransactionsScreenProps) {
     },
     [isExpense, kind, nounSingular]
   );
+
+  useEffect(() => {
+    if (!isExpense) return;
+    let openedByTour = false;
+    return subscribeTourStep((stepKey) => {
+      if (stepKey === "expense-add") {
+        setTab("history");
+        if (openedByTour) {
+          setModalVisible(false);
+          setRecModalVisible(false);
+          openedByTour = false;
+        }
+      } else if (stepKey === "expense-form") {
+        setTab("history");
+        setEditing(null);
+        setRecModalVisible(false);
+        setModalVisible(true);
+        openedByTour = true;
+      } else if (stepKey === "expense-fixed-ask") {
+        if (openedByTour) {
+          setModalVisible(false);
+          setRecModalVisible(false);
+          openedByTour = false;
+        }
+        setTab("recurring");
+      } else if (stepKey === "expense-fixed-form") {
+        setTab("recurring");
+        setEditingRec(null);
+        setModalVisible(false);
+        setRecModalVisible(true);
+        openedByTour = true;
+      } else if (openedByTour) {
+        setModalVisible(false);
+        setRecModalVisible(false);
+        openedByTour = false;
+      }
+    });
+  }, [isExpense]);
 
   useEffect(() => {
     loadData(false, true);

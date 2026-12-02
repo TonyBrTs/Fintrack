@@ -20,7 +20,7 @@ import { GoalFormModal } from "@/components/fintrack/GoalFormModal";
 import { ContributeGoalModal } from "@/components/fintrack/ContributeGoalModal";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
 import { HeaderActionButton } from "@/components/fintrack/HeaderActionButton";
-import { TourTarget } from "@/components/fintrack/TourTarget";
+import { TourTarget, subscribeTourStep } from "@/components/fintrack/TourTarget";
 import type { Goal } from "@/types";
 
 export default function GoalsScreen() {
@@ -49,6 +49,20 @@ export default function GoalsScreen() {
   useEffect(() => {
     loadGoals(false);
   }, [loadGoals, dataVersion]);
+
+  useEffect(() => {
+    let openedByTour = false;
+    return subscribeTourStep((stepKey) => {
+      if (stepKey === "goal-form") {
+        setEditingGoal(null);
+        setFormVisible(true);
+        openedByTour = true;
+      } else if (openedByTour) {
+        setFormVisible(false);
+        openedByTour = false;
+      }
+    });
+  }, []);
 
   const summary = useMemo(() => {
     const totalSaved = goals.reduce((s, g) => s + Number(g.current_amount || 0), 0);

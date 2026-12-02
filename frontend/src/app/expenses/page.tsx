@@ -73,6 +73,19 @@ function ExpensesContent() {
   const isEs = language !== "en";
 
   const [activeTab, setActiveTab] = useState<"history" | "recurring">("history");
+
+  useEffect(() => {
+    const onTourStep = (e: Event) => {
+      const key = (e as CustomEvent<string>).detail;
+      if (key === "expense-tabs" || key === "expense-fixed-fields") {
+        setActiveTab("recurring");
+      } else if (key === "expense-add") {
+        setActiveTab("history");
+      }
+    };
+    window.addEventListener("fintrack:tour-step", onTourStep);
+    return () => window.removeEventListener("fintrack:tour-step", onTourStep);
+  }, []);
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

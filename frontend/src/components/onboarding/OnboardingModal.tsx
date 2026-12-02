@@ -36,6 +36,12 @@ interface TourStep {
   key: string;
   route: string;
   targetSelector?: string;
+  interactiveQuestion?: {
+    yesLabel: string;
+    noLabel: string;
+    skipTargetKey: string;
+  };
+  fields?: Array<{ label: string; detail: string }>;
   sectionLabel: string;
   title: string;
   description: string;
@@ -50,7 +56,7 @@ interface TourStep {
 }
 
 export function getOnboardingStorageKey(userId: string): string {
-  return `fintrack_onboarding_v3_${userId}`;
+  return `fintrack_onboarding_v4_${userId}`;
 }
 
 export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
@@ -106,7 +112,12 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
         sectionLabel: "GASTOS · REGISTRAR",
         title: "Botón para anotar gastos diarios",
         description:
-          "Usa este botón remarcado para registrar cada compra o pago indicando monto, categoría, método de pago y fecha.",
+          "Usa este botón remarcado para abrir el formulario de registro cada vez que hagas un pago.",
+        fields: [
+          { label: "Monto y Descripción", detail: "Cuánto gastaste y un nombre corto (ej. Supermercado)." },
+          { label: "Categoría y Método", detail: "Agrupa el gasto para los gráficos y marca efectivo/tarjeta." },
+          { label: "Fecha", detail: "Elige el día exacto para mantener tus reportes al día." },
+        ],
         whyTitle: "Control total de tus salidas",
         whyBody:
           "Puedes buscar gastos al instante, filtrar por mes o rango personalizado y hacer clic en cualquier fila para editarla o eliminarla.",
@@ -121,13 +132,41 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
         key: "expense-tabs",
         route: "/expenses",
         targetSelector: '[data-tour="web-expense-tabs"]',
+        interactiveQuestion: {
+          yesLabel: "Sí, enséñame qué llenar",
+          noLabel: "No por ahora",
+          skipTargetKey: "expense-categories",
+        },
         sectionLabel: "GASTOS · FIJOS",
-        title: "¿Por qué existe la pestaña Gastos Fijos?",
+        title: "Ya entramos a Gastos Fijos",
         description:
-          "Este selector alterna entre tus Gastos puntuales y tus Gastos Fijos (alquiler, internet, gimnasio, suscripciones o préstamos).",
-        whyTitle: "Se generan solos en su fecha",
+          "Aquí viven tus pagos repetitivos (alquiler, internet, gimnasio, suscripciones o préstamos) para que FinTrack los genere automáticamente en su fecha.",
+        whyTitle: "¿Tienes pagos fijos cada mes o quincena?",
         whyBody:
-          "Los configuras una sola vez con frecuencia semanal, quincenal o mensual y FinTrack crea el movimiento automáticamente sin que lo olvides.",
+          "Si quieres, en el siguiente paso vemos exactamente qué poner en cada campo del formulario de Gasto Fijo.",
+        accentHex: "#8b5cf6",
+        accentBg: "bg-violet-600 hover:bg-violet-500",
+        accentSoft: "bg-violet-500/15",
+        accentText: "text-violet-500 dark:text-violet-400",
+        accentBorder: "border-l-violet-500",
+        Icon: Repeat,
+      },
+      {
+        key: "expense-fixed-fields",
+        route: "/expenses",
+        targetSelector: '[data-tour="web-expense-add"]',
+        sectionLabel: "GASTOS FIJOS · FORMULARIO",
+        title: "Qué llenar en Nuevo Gasto Fijo",
+        description:
+          "Toca el botón remarcado Nuevo Gasto Fijo y completa estos campos una sola vez:",
+        fields: [
+          { label: "Frecuencia", detail: "Semanal, quincenal (15 y fin de mes o cada 15 días), mensual o anual." },
+          { label: "Día y Fecha de inicio", detail: "Qué día se cobra y desde cuándo empieza a correr." },
+          { label: "Auto-registrar", detail: "Actívalo para que el gasto se cree solo sin volver a escribirlo." },
+        ],
+        whyTitle: "Cero olvidos",
+        whyBody:
+          "Puedes pausar, editar o ejecutar manualmente cualquier gasto fijo cuando quieras.",
         accentHex: "#8b5cf6",
         accentBg: "bg-violet-600 hover:bg-violet-500",
         accentSoft: "bg-violet-500/15",
@@ -229,6 +268,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
 
     setSpotRect(null);
     router.push(step.route);
+    window.dispatchEvent(new CustomEvent("fintrack:tour-step", { detail: step.key }));
 
     if (!step.targetSelector) return;
 
@@ -343,22 +383,27 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
           {/* Smooth animated contour outline ONLY around the highlighted button */}
           {hole && (
             <motion.div
-              initial={prefersReduced ? false : { opacity: 0, scale: 0.95 }}
+              initial={prefersReduced ? false : { opacity: 0, scale: 0.96 }}
               animate={{
                 opacity: 1,
                 top: hole.y,
                 left: hole.x,
                 width: hole.width,
                 height: hole.height,
-                scale: prefersReduced ? 1 : [1, 1.02, 1],
+                scale: prefersReduced ? 1 : 1.02,
               }}
               transition={{
                 top: { type: "spring", stiffness: 320, damping: 30 },
                 left: { type: "spring", stiffness: 320, damping: 30 },
                 width: { type: "spring", stiffness: 320, damping: 30 },
                 height: { type: "spring", stiffness: 320, damping: 30 },
-                opacity: { duration: 0.2 },
-                scale: { duration: 1.8, repeat: Infinity, ease: "easeInOut" },
+                opacity: { duration: 0.24 },
+                scale: {
+                  duration: 1.1,
+                  repeat: Infinity,
+                  repeatType: "reverse",
+                  ease: "easeInOut",
+                },
               }}
               className="fixed rounded-2xl pointer-events-none bg-transparent"
               style={{
@@ -413,6 +458,22 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
                     </p>
                   </div>
 
+                  {current.fields && current.fields.length > 0 && (
+                    <div className="rounded-2xl bg-secondary/45 border border-border/60 px-3.5 py-2.5 space-y-1.5">
+                      {current.fields.map((f) => (
+                        <div key={f.label} className="flex items-start gap-2 text-xs">
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ${current.accentBg.split(" ")[0]}`}
+                          />
+                          <p className="text-muted-foreground leading-relaxed">
+                            <span className="font-bold text-foreground">{f.label}: </span>
+                            {f.detail}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
                   <div
                     className={`rounded-2xl bg-secondary/55 border border-border/60 border-l-4 ${current.accentBorder} px-3.5 py-3 space-y-1`}
                   >
@@ -446,6 +507,33 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
                 })}
               </div>
 
+              {current.interactiveQuestion ? (
+                <div className="flex items-center justify-between gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const targetIdx = steps.findIndex(
+                        (s) => s.key === current.interactiveQuestion!.skipTargetKey
+                      );
+                      if (targetIdx >= 0) {
+                        setDirection(1);
+                        setStepIndex(targetIdx);
+                      }
+                    }}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-border bg-secondary/60 hover:bg-secondary px-4 min-h-11 text-xs font-bold text-foreground transition-colors cursor-pointer"
+                  >
+                    <span>{current.interactiveQuestion.noLabel}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNext}
+                    className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-5 min-h-11 text-sm font-bold text-white shadow-sm transition-colors cursor-pointer ${current.accentBg}`}
+                  >
+                    <span>{current.interactiveQuestion.yesLabel}</span>
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
+              ) : (
               <div className="flex items-center justify-between gap-2.5">
                 {!isFirst ? (
                   <button
@@ -469,6 +557,7 @@ export function OnboardingModal({ open, onClose }: OnboardingModalProps) {
                   {isLast ? <Check size={16} strokeWidth={2.5} /> : <ArrowRight size={16} />}
                 </button>
               </div>
+              )}
             </motion.div>
           </div>
         </motion.div>

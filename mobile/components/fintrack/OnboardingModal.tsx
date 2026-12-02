@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Animated,
   Dimensions,
@@ -29,7 +29,12 @@ import {
 } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { measureTourTarget, type TourRect } from "@/components/fintrack/TourTarget";
+import {
+  measureTourTarget,
+  registerTourControls,
+  setActiveTourStep,
+  type TourRect,
+} from "@/components/fintrack/TourTarget";
 
 interface OnboardingModalProps {
   visible: boolean;
@@ -41,6 +46,12 @@ interface TourStep {
   route: Href;
   targetId?: string;
   targetRadius?: number;
+  isModalStep?: boolean;
+  interactiveQuestion?: {
+    yesLabel: string;
+    noLabel: string;
+    skipTargetKey: string;
+  };
   sectionLabel: string;
   title: string;
   description: string;
@@ -52,7 +63,7 @@ interface TourStep {
 }
 
 export function getOnboardingStorageKey(userId: string): string {
-  return `fintrack_onboarding_v3_${userId}`;
+  return `fintrack_onboarding_v4_${userId}`;
 }
 
 export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
@@ -64,11 +75,9 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
   const [direction, setDirection] = useState<1 | -1>(1);
   const [targetRect, setTargetRect] = useState<TourRect | null>(null);
 
-  // Smooth step transition animations (content fade + slide)
   const contentOpacity = useRef(new Animated.Value(1)).current;
   const contentTranslateX = useRef(new Animated.Value(0)).current;
 
-  // Smooth contour ring entrance + subtle breathing pulse
   const ringOpacity = useRef(new Animated.Value(0)).current;
   const ringScale = useRef(new Animated.Value(0.95)).current;
 
@@ -82,10 +91,10 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         sectionLabel: "RESUMEN · BALANCE",
         title: "Tu balance y accesos rápidos",
         description:
-          "Esta tarjeta remarcada muestra tu saldo real (ingresos menos gastos), tu porcentaje de ahorro y accesos rápidos para registrar un gasto o ingreso.",
-        whyTitle: "Gráficos descriptivos debajo",
+          "Esta tarjeta remarcada muestra tu saldo real (ingresos menos gastos), tu porcentaje de ahorro y accesos rápidos para agregar un gasto o ingreso.",
+        whyTitle: "Gráfico de barras interactivo",
         whyBody:
-          "Si bajas un poco en Resumen verás tu gráfico de barras mensual (toca cualquier mes para ver sus montos exactos) y la distribución por categorías.",
+          "Debajo verás tu flujo de los últimos 6 meses: toca cualquier mes para ver sus ingresos, gastos y balance exacto.",
         accent: "#3B82F6",
         accentSoft: "rgba(59, 130, 246, 0.16)",
         Icon: LayoutDashboard,
@@ -99,9 +108,9 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         title: "Estados de cuenta en PDF y Excel",
         description:
           "Desde este botón entras directo a Reportes para generar tu Estado de Cuenta oficial con resumen, detalle de movimientos y metas.",
-        whyTitle: "Ábrelo en tu app favorita",
+        whyTitle: "Ábrelo en tu visor favorito",
         whyBody:
-          "Puedes filtrar por período o rango personalizado, abrir el PDF con tu lector preferido (Adobe, Drive, etc.) o exportar a CSV para Excel.",
+          "Filtra por período o rango personalizado y abre el PDF en Adobe, Drive u otra app, o exporta CSV listo para Excel.",
         accent: "#06B6D4",
         accentSoft: "rgba(6, 182, 212, 0.16)",
         Icon: FileText,
@@ -114,26 +123,57 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         sectionLabel: "GASTOS · REGISTRAR",
         title: "Botón para anotar gastos diarios",
         description:
-          "Toca este botón remarcado arriba a la derecha cada vez que hagas una compra o pago. Eliges monto, categoría, método de pago y fecha.",
+          "Toca este botón arriba a la derecha cada vez que hagas un gasto. En el siguiente paso abriremos el formulario para ver cada campo.",
         whyTitle: "Búsqueda y rango de fechas",
         whyBody:
-          "Puedes buscar cualquier gasto por nombre, filtrar por período o usar un rango personalizado Desde / Hasta.",
+          "En esta pantalla también puedes buscar gastos por nombre o filtrar por un rango personalizado Desde / Hasta.",
         accent: "#F43F5E",
         accentSoft: "rgba(244, 63, 94, 0.16)",
         Icon: Plus,
       },
       {
-        key: "expense-fixed",
+        key: "expense-form",
+        route: "/(tabs)/expenses" as Href,
+        isModalStep: true,
+        sectionLabel: "FORMULARIO DE GASTO",
+        title: "Cómo llenar un gasto",
+        description: "",
+        whyTitle: "",
+        whyBody: "",
+        accent: "#F43F5E",
+        accentSoft: "rgba(244, 63, 94, 0.16)",
+        Icon: Plus,
+      },
+      {
+        key: "expense-fixed-ask",
         route: "/(tabs)/expenses" as Href,
         targetId: "expense-tabs",
         targetRadius: 15,
+        interactiveQuestion: {
+          yesLabel: "Sí, ver formulario",
+          noLabel: "No por ahora",
+          skipTargetKey: "income-add",
+        },
         sectionLabel: "GASTOS · FIJOS",
-        title: "¿Por qué existe la pestaña Fijos?",
+        title: "Ya entramos a Gastos Fijos",
         description:
-          "Aquí alternas entre tus Movimientos normales y tus Gastos Fijos (alquiler, internet, gimnasio, suscripciones o préstamos).",
-        whyTitle: "Se generan solos cada período",
+          "Aquí viven tus pagos repetitivos (alquiler, internet, gimnasio, Netflix o préstamos) para que FinTrack los genere automáticamente en su fecha.",
+        whyTitle: "¿Tienes gastos fijos cada mes o quincena?",
         whyBody:
-          "Los configuras una sola vez con frecuencia semanal, quincenal o mensual y FinTrack crea el gasto automáticamente cuando llega su fecha.",
+          "Si quieres, abrimos el formulario de Nuevo Fijo ahora mismo y te explico qué significa cada campo (frecuencia, día de cobro y auto-registro).",
+        accent: "#8B5CF6",
+        accentSoft: "rgba(139, 92, 246, 0.16)",
+        Icon: Repeat,
+      },
+      {
+        key: "expense-fixed-form",
+        route: "/(tabs)/expenses" as Href,
+        isModalStep: true,
+        sectionLabel: "FORMULARIO DE GASTO FIJO",
+        title: "Cómo programar un gasto fijo",
+        description: "",
+        whyTitle: "",
+        whyBody: "",
         accent: "#8B5CF6",
         accentSoft: "rgba(139, 92, 246, 0.16)",
         Icon: Repeat,
@@ -144,12 +184,12 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         targetId: "income-add-btn",
         targetRadius: 999,
         sectionLabel: "INGRESOS · REGISTRAR",
-        title: "Controla tus entradas y salario fijo",
+        title: "Entradas de dinero y salario fijo",
         description:
-          "Con este botón registras salarios, trabajos freelance, ventas o rendimientos. También tienes la pestaña Fijos justo debajo.",
-        whyTitle: "Automatiza tu pago quincenal",
+          "Con este botón registras salarios, proyectos freelance o ventas. Justo debajo tienes también la pestaña Fijos para automatizar tu pago quincenal o mensual.",
+        whyTitle: "Todo suma a tu balance",
         whyBody:
-          "Programa tu salario (días 15 y fin de mes, cada 15 días o mensual) en Fijos para que se sume automáticamente a tu balance sin escribirlo cada vez.",
+          "Al programar tu salario en Fijos (15 y fin de mes, cada 15 días o mensual), FinTrack lo agrega solo al llegar la fecha.",
         accent: "#10B981",
         accentSoft: "rgba(16, 185, 129, 0.16)",
         Icon: ArrowDownLeft,
@@ -160,12 +200,25 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         targetId: "goal-add-btn",
         targetRadius: 999,
         sectionLabel: "METAS DE AHORRO",
-        title: "Crea objetivos y haz aportes parciales",
+        title: "Define objetivos y aporta poco a poco",
         description:
-          "Usa este botón para definir metas concretas (fondo de emergencia, viaje, equipo) con monto objetivo y fecha límite.",
-        whyTitle: "¿Cómo funcionan los aportes?",
+          "Con este botón creas metas concretas (fondo de emergencia, viaje, equipo). En el siguiente paso abriremos el formulario de metas.",
+        whyTitle: "Aportes conectados",
         whyBody:
-          "Cada vez que aportas a una meta, FinTrack actualiza el porcentaje de avance y registra automáticamente el movimiento en tu historial.",
+          "Cada aporte parcial actualiza tu barra de avance y queda registrado automáticamente en tus movimientos.",
+        accent: "#F59E0B",
+        accentSoft: "rgba(245, 158, 11, 0.16)",
+        Icon: Target,
+      },
+      {
+        key: "goal-form",
+        route: "/(tabs)/goals" as Href,
+        isModalStep: true,
+        sectionLabel: "FORMULARIO DE META",
+        title: "Cómo crear una meta",
+        description: "",
+        whyTitle: "",
+        whyBody: "",
         accent: "#F59E0B",
         accentSoft: "rgba(245, 158, 11, 0.16)",
         Icon: Target,
@@ -178,10 +231,10 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         sectionLabel: "CUENTA · CATEGORÍAS",
         title: "Crea tus propias categorías",
         description:
-          "Toca esta fila para crear categorías personalizadas de gastos o ingresos eligiendo su color e ícono desde un desplegable.",
+          "Toca esta fila para crear categorías personalizadas de gastos o ingresos eligiendo su color e ícono desde el desplegable.",
         whyTitle: "Siempre primero en tus listas",
         whyBody:
-          "Tus categorías propias aparecen primero al crear movimientos. Si borras alguna, sus registros pasados pasan a Otros sin perder historial.",
+          "Tus categorías propias salen primero al registrar movimientos. Si borras una, sus registros anteriores pasan a Otros sin perder historial.",
         accent: "#6366F1",
         accentSoft: "rgba(99, 102, 241, 0.16)",
         Icon: Tag,
@@ -194,7 +247,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
           ? "Moneda, modo sin conexión y Bóveda"
           : "Moneda y modo sin conexión",
         description: permissions.canAccessVault
-          ? "En Cuenta cambias tu moneda principal y tema. Además trabajas sin internet y cuentas con tu Bóveda de tarjetas cifrada con PIN y huella."
+          ? "En Cuenta cambias tu moneda principal (23 divisas) y tema. Además trabajas sin internet y cuentas con tu Bóveda cifrada con PIN y huella."
           : "En Cuenta cambias tu moneda principal (23 divisas) y tema. Si pierdes internet, tus cambios se guardan localmente y suben solos cada 5 s.",
         whyTitle: "Repite el tour cuando quieras",
         whyBody:
@@ -207,14 +260,69 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
     [permissions.canAccessVault]
   );
 
+  const triggerHaptic = useCallback(() => {
+    if (Platform.OS !== "web") {
+      Haptics.selectionAsync().catch(() => {});
+    }
+  }, []);
+
+  const handleFinish = useCallback(() => {
+    triggerHaptic();
+    setActiveTourStep(null);
+    router.navigate("/(tabs)" as Href);
+    onClose();
+  }, [onClose, router, triggerHaptic]);
+
+  const handleNext = useCallback(() => {
+    triggerHaptic();
+    setDirection(1);
+    setStepIndex((prev) => {
+      if (prev >= steps.length - 1) {
+        setTimeout(() => handleFinish(), 0);
+        return prev;
+      }
+      return prev + 1;
+    });
+  }, [handleFinish, steps.length, triggerHaptic]);
+
+  const handlePrev = useCallback(() => {
+    triggerHaptic();
+    setDirection(-1);
+    setStepIndex((prev) => Math.max(0, prev - 1));
+  }, [triggerHaptic]);
+
+  const jumpToKey = useCallback(
+    (key: string) => {
+      const idx = steps.findIndex((s) => s.key === key);
+      if (idx >= 0) {
+        triggerHaptic();
+        setDirection(idx >= stepIndex ? 1 : -1);
+        setStepIndex(idx);
+      }
+    },
+    [stepIndex, steps, triggerHaptic]
+  );
+
   useEffect(() => {
     if (!visible) {
       setTargetRect(null);
+      setActiveTourStep(null);
+      registerTourControls(null);
       return;
     }
     setStepIndex(0);
     setDirection(1);
   }, [visible]);
+
+  useEffect(() => {
+    if (!visible) return;
+    registerTourControls({
+      next: handleNext,
+      prev: handlePrev,
+      finish: handleFinish,
+    });
+    return () => registerTourControls(null);
+  }, [visible, handleNext, handlePrev, handleFinish]);
 
   // Animate card content smoothly on every step change
   useEffect(() => {
@@ -237,51 +345,56 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
     ]).start();
   }, [visible, stepIndex, direction, contentOpacity, contentTranslateX]);
 
-  // Animate contour ring entrance + subtle continuous pulse whenever targetRect updates
+  // Seamless sine-wave breathing pulse (starts strictly after entrance settles -> zero loop jump)
   useEffect(() => {
     if (!visible || !targetRect) {
       ringOpacity.setValue(0);
       return;
     }
 
+    let cancelled = false;
+    let pulseLoop: Animated.CompositeAnimation | null = null;
+
     ringOpacity.setValue(0);
-    ringScale.setValue(0.94);
+    ringScale.setValue(0.96);
 
     Animated.parallel([
       Animated.timing(ringOpacity, {
         toValue: 1,
-        duration: 220,
+        duration: 240,
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
-      Animated.spring(ringScale, {
+      Animated.timing(ringScale, {
         toValue: 1,
-        tension: 120,
-        friction: 12,
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
-    ]).start();
+    ]).start(({ finished }) => {
+      if (!finished || cancelled) return;
+      pulseLoop = Animated.loop(
+        Animated.sequence([
+          Animated.timing(ringScale, {
+            toValue: 1.024,
+            duration: 1100,
+            easing: Easing.inOut(Easing.sin),
+            useNativeDriver: true,
+          }),
+          Animated.timing(ringScale, {
+            toValue: 1,
+            duration: 1100,
+            easing: Easing.inOut(Easing.sin),
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      pulseLoop.start();
+    });
 
-    const pulse = Animated.loop(
-      Animated.sequence([
-        Animated.timing(ringScale, {
-          toValue: 1.03,
-          duration: 850,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(ringScale, {
-          toValue: 1,
-          duration: 850,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    const delayTimer = setTimeout(() => pulse.start(), 260);
     return () => {
-      clearTimeout(delayTimer);
-      pulse.stop();
+      cancelled = true;
+      pulseLoop?.stop();
     };
   }, [visible, targetRect, ringOpacity, ringScale]);
 
@@ -292,8 +405,9 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
 
     setTargetRect(null);
     router.navigate(step.route);
+    setActiveTourStep(step.key);
 
-    if (!step.targetId) return;
+    if (!step.targetId || step.isModalStep) return;
 
     let cancelled = false;
     const id = step.targetId;
@@ -308,7 +422,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
       }
     };
 
-    const t = setTimeout(() => tryMeasure(0), 210);
+    const t = setTimeout(() => tryMeasure(0), 220);
     return () => {
       cancelled = true;
       clearTimeout(t);
@@ -317,8 +431,11 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
 
   if (!visible) return null;
 
-  const { width: screenW, height: screenH } = Dimensions.get("window");
   const current = steps[stepIndex] ?? steps[0];
+  // While a native form Modal is open for a form-guide step, let the Modal render TourGuideBanner
+  if (current.isModalStep) return null;
+
+  const { width: screenW, height: screenH } = Dimensions.get("window");
   const isFirst = stepIndex === 0;
   const isLast = stepIndex === steps.length - 1;
   const StepIcon = current.Icon;
@@ -336,46 +453,10 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
   const placeCardAtTop = contour ? contour.y + contour.height / 2 > screenH * 0.52 : false;
   const scrimColor = isDark ? "rgba(3, 6, 14, 0.36)" : "rgba(15, 23, 42, 0.2)";
 
-  const triggerHaptic = () => {
-    if (Platform.OS !== "web") {
-      Haptics.selectionAsync().catch(() => {});
-    }
-  };
-
-  const handleFinish = () => {
-    triggerHaptic();
-    router.navigate("/(tabs)" as Href);
-    onClose();
-  };
-
-  const handleNext = () => {
-    if (isLast) {
-      handleFinish();
-      return;
-    }
-    triggerHaptic();
-    setDirection(1);
-    setStepIndex((prev) => Math.min(steps.length - 1, prev + 1));
-  };
-
-  const handlePrev = () => {
-    if (isFirst) return;
-    triggerHaptic();
-    setDirection(-1);
-    setStepIndex((prev) => Math.max(0, prev - 1));
-  };
-
   return (
     <View style={styles.overlayRoot} pointerEvents="box-none">
-      {/* Subtle uniform backdrop (no harsh square cutout) */}
-      <View
-        style={[
-          styles.uniformScrim,
-          { backgroundColor: scrimColor },
-        ]}
-      />
+      <View style={[styles.uniformScrim, { backgroundColor: scrimColor }]} />
 
-      {/* Crisp Contour Outline ONLY around the highlighted button */}
       {contour ? (
         <Animated.View
           pointerEvents="none"
@@ -395,7 +476,6 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
         />
       ) : null}
 
-      {/* Floating Explanation Card */}
       <View
         style={[
           styles.sheetWrap,
@@ -413,7 +493,6 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
             },
           ]}
         >
-          {/* Top bar */}
           <View style={styles.topRow}>
             <View style={[styles.stepPill, { backgroundColor: current.accentSoft }]}>
               <StepIcon size={13} color={current.accent} strokeWidth={2.4} />
@@ -431,7 +510,6 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
             </Pressable>
           </View>
 
-          {/* Animated step copy */}
           <Animated.View
             style={[
               styles.animatedContent,
@@ -463,7 +541,6 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
             </View>
           </Animated.View>
 
-          {/* Progress Dots */}
           <View style={styles.dotsRow}>
             {steps.map((s, idx) => {
               const active = idx === stepIndex;
@@ -479,7 +556,7 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
                   style={[
                     styles.dot,
                     {
-                      width: active ? 20 : 6,
+                      width: active ? 18 : 6,
                       backgroundColor: active ? current.accent : palette.border,
                     },
                   ]}
@@ -488,11 +565,10 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
             })}
           </View>
 
-          {/* Footer Controls */}
-          <View style={styles.footerRow}>
-            {!isFirst ? (
+          {current.interactiveQuestion ? (
+            <View style={styles.footerRow}>
               <Pressable
-                onPress={handlePrev}
+                onPress={() => jumpToKey(current.interactiveQuestion!.skipTargetKey)}
                 style={({ pressed }) => [
                   styles.secondaryBtn,
                   {
@@ -502,33 +578,66 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
                   },
                 ]}
               >
-                <ArrowLeft size={15} color={palette.text} />
-                <Text style={[styles.secondaryBtnText, { color: palette.text }]}>Atrás</Text>
+                <Text style={[styles.secondaryBtnText, { color: palette.text }]}>
+                  {current.interactiveQuestion.noLabel}
+                </Text>
               </Pressable>
-            ) : (
-              <View style={styles.spacer} />
-            )}
-
-            <Pressable
-              onPress={handleNext}
-              style={({ pressed }) => [
-                styles.primaryBtn,
-                {
-                  backgroundColor: current.accent,
-                  opacity: pressed ? 0.88 : 1,
-                },
-              ]}
-            >
-              <Text style={styles.primaryBtnText}>
-                {isLast ? "Empezar a usar FinTrack" : "Siguiente"}
-              </Text>
-              {isLast ? (
-                <Check size={16} color="#FFFFFF" strokeWidth={2.6} />
-              ) : (
+              <Pressable
+                onPress={handleNext}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  {
+                    backgroundColor: current.accent,
+                    opacity: pressed ? 0.88 : 1,
+                  },
+                ]}
+              >
+                <Text style={styles.primaryBtnText}>{current.interactiveQuestion.yesLabel}</Text>
                 <ArrowRight size={16} color="#FFFFFF" strokeWidth={2.4} />
+              </Pressable>
+            </View>
+          ) : (
+            <View style={styles.footerRow}>
+              {!isFirst ? (
+                <Pressable
+                  onPress={handlePrev}
+                  style={({ pressed }) => [
+                    styles.secondaryBtn,
+                    {
+                      backgroundColor: palette.inputBg,
+                      borderColor: palette.border,
+                      opacity: pressed ? 0.78 : 1,
+                    },
+                  ]}
+                >
+                  <ArrowLeft size={15} color={palette.text} />
+                  <Text style={[styles.secondaryBtnText, { color: palette.text }]}>Atrás</Text>
+                </Pressable>
+              ) : (
+                <View style={styles.spacer} />
               )}
-            </Pressable>
-          </View>
+
+              <Pressable
+                onPress={handleNext}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
+                  {
+                    backgroundColor: current.accent,
+                    opacity: pressed ? 0.88 : 1,
+                  },
+                ]}
+              >
+                <Text style={styles.primaryBtnText}>
+                  {isLast ? "Empezar a usar FinTrack" : "Siguiente"}
+                </Text>
+                {isLast ? (
+                  <Check size={16} color="#FFFFFF" strokeWidth={2.6} />
+                ) : (
+                  <ArrowRight size={16} color="#FFFFFF" strokeWidth={2.4} />
+                )}
+              </Pressable>
+            </View>
+          )}
         </View>
       </View>
     </View>
