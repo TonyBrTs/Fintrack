@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -43,6 +43,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
   useEffect(() => {
     if (visible) {
@@ -147,7 +148,12 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
           </Pressable>
         </View>
 
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
           {/* Identity Summary */}
           <View style={[styles.identityCard, { backgroundColor: palette.inputBg, borderColor: palette.border }]}>
             <UserAvatar user={user} size={56} />
@@ -222,7 +228,10 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
               </View>
             ) : !showPasswordForm ? (
               <Pressable
-                onPress={() => setShowPasswordForm(true)}
+                onPress={() => {
+                  setShowPasswordForm(true);
+                  setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
+                }}
                 style={[styles.actionRow, { backgroundColor: palette.inputBg, borderColor: palette.border }]}
               >
                 <KeyRound size={17} color={palette.accentBar} />
@@ -311,10 +320,11 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
 
 const styles = StyleSheet.create({
   sheet: {
+    width: "100%",
+    maxHeight: "100%",
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     borderTopWidth: 1,
-    maxHeight: "88%",
   },
   handleWrap: { alignItems: "center", paddingTop: 10 },
   handle: { width: 38, height: 4, borderRadius: 999 },
