@@ -74,7 +74,7 @@ interface TourStep {
 }
 
 export function getOnboardingStorageKey(userId: string): string {
-  return `fintrack_onboarding_v4_${userId}`;
+  return `fintrack_onboarding_v5_${userId}`;
 }
 
 export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {

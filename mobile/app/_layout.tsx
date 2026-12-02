@@ -24,7 +24,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 function RootNavigator() {
   const { session, loading } = useAuth();
-  const { palette, isDark } = useApp();
+  const { palette, isDark, language } = useApp();
   const { confirm } = useFeedback();
   const segments = useSegments();
   const router = useRouter();
@@ -38,11 +38,14 @@ function RootNavigator() {
         if (!active || !check.isAvailable) return;
         const fetched = await Updates.fetchUpdateAsync();
         if (!active || !fetched.isNew) return;
+        const isEn = language === "en";
         confirm({
-          title: "Nueva versión lista",
-          message: "FinTrack se actualizó en segundo plano. Reinicia ahora para ver las mejoras.",
-          confirmLabel: "Actualizar ahora",
-          cancelLabel: "Más tarde",
+          title: isEn ? "New version ready" : "Nueva versión lista",
+          message: isEn
+            ? "FinTrack updated in the background. Restart now to see the latest improvements."
+            : "FinTrack se actualizó en segundo plano. Reinicia ahora para ver las mejoras.",
+          confirmLabel: isEn ? "Update now" : "Actualizar ahora",
+          cancelLabel: isEn ? "Later" : "Más tarde",
           onConfirm: () => {
             Updates.reloadAsync().catch(() => {});
           },
@@ -54,7 +57,7 @@ function RootNavigator() {
     return () => {
       active = false;
     };
-  }, [confirm]);
+  }, [confirm, language]);
 
   useEffect(() => {
     if (loading) return;
