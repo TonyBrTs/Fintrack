@@ -26,9 +26,11 @@ import {
   ArrowRight,
   Check,
   Cloud,
+  CloudOff,
   FileText,
   LayoutDashboard,
   Plus,
+  RefreshCw,
   Repeat,
   ShieldCheck,
   Tag,
@@ -55,6 +57,7 @@ interface TourStep {
   targetId?: string;
   targetRadius?: number;
   isModalStep?: boolean;
+  showSyncLegend?: boolean;
   interactiveQuestion?: {
     yesLabel: string;
     noLabel: string;
@@ -255,16 +258,17 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
       {
         key: "account-offline",
         route: "/(tabs)/account" as Href,
-        sectionLabel: permissions.canAccessVault ? "MÁS · OFFLINE Y BÓVEDA" : "MÁS · OFFLINE",
-        title: permissions.canAccessVault
-          ? "Moneda, modo sin conexión y Bóveda"
-          : "Moneda y modo sin conexión",
-        description: permissions.canAccessVault
-          ? "En Más cambias tu moneda principal (23 divisas) y tema. Además trabajas sin internet y cuentas con tu Bóveda cifrada con PIN y huella."
-          : "En Más cambias tu moneda principal (23 divisas) y tema. Si pierdes internet, tus cambios se guardan localmente y suben solos cada 5 s.",
-        whyTitle: "Repite el tour cuando quieras",
-        whyBody:
-          "Siempre puedes volver a abrir este recorrido desde Más → Ver tutorial de la app.",
+        targetId: "more-sync-badge",
+        targetRadius: 15,
+        showSyncLegend: true,
+        sectionLabel: permissions.canAccessVault ? "MÁS · OFFLINE Y BÓVEDA" : "MÁS · MODO OFFLINE",
+        title: "Estado de conexión y sincronización",
+        description:
+          "El ícono remarcado arriba a la izquierda te muestra siempre si estás en línea o trabajando sin internet. Toca ese ícono en cualquier pantalla para sincronizar al instante.",
+        whyTitle: "Qué significa cada ícono de nube",
+        whyBody: permissions.canAccessVault
+          ? "Además en Más cambias tu moneda, tema y entras a tu Bóveda cifrada con PIN y huella."
+          : "Además en Más cambias tu moneda principal, tema y puedes repetir este tutorial cuando quieras.",
         accent: "#10B981",
         accentSoft: "rgba(16, 185, 129, 0.16)",
         Icon: permissions.canAccessVault ? ShieldCheck : Cloud,
@@ -528,7 +532,38 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
               ]}
             >
               <Text style={[styles.whyTitle, { color: current.accent }]}>{current.whyTitle}</Text>
-              <Text style={[styles.whyBody, { color: palette.text }]}>{current.whyBody}</Text>
+              {current.showSyncLegend ? (
+                <View style={styles.syncLegendList}>
+                  <View style={styles.syncLegendRow}>
+                    <View style={[styles.syncLegendBadge, { backgroundColor: palette.income }]}>
+                      <Cloud size={11} color="#FFFFFF" strokeWidth={2.6} />
+                    </View>
+                    <Text style={[styles.syncLegendText, { color: palette.text }]}>
+                      <Text style={styles.syncLegendBold}>En línea: </Text>
+                      Conectado y todo sincronizado.
+                    </Text>
+                  </View>
+                  <View style={styles.syncLegendRow}>
+                    <View style={[styles.syncLegendBadge, { backgroundColor: palette.warning }]}>
+                      <CloudOff size={11} color="#090D16" strokeWidth={2.6} />
+                    </View>
+                    <Text style={[styles.syncLegendText, { color: palette.text }]}>
+                      <Text style={styles.syncLegendBold}>Sin conexión / pendientes: </Text>
+                      Guarda local y reintenta cada 5 s.
+                    </Text>
+                  </View>
+                  <View style={styles.syncLegendRow}>
+                    <View style={[styles.syncLegendBadge, { backgroundColor: palette.accentBar }]}>
+                      <RefreshCw size={11} color="#FFFFFF" strokeWidth={2.6} />
+                    </View>
+                    <Text style={[styles.syncLegendText, { color: palette.text }]}>
+                      <Text style={styles.syncLegendBold}>Sincronizando: </Text>
+                      Subiendo tus cambios automáticamente.
+                    </Text>
+                  </View>
+                </View>
+              ) : null}
+              <Text style={[styles.whyBody, { color: palette.textMuted }]}>{current.whyBody}</Text>
             </View>
           </Animated.View>
 
@@ -734,6 +769,31 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Manrope_500Medium",
     lineHeight: 17.5,
+  },
+  syncLegendList: {
+    gap: 7,
+    marginVertical: 4,
+  },
+  syncLegendRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  syncLegendBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  syncLegendText: {
+    flex: 1,
+    fontSize: 11.5,
+    fontFamily: "Manrope_500Medium",
+    lineHeight: 16,
+  },
+  syncLegendBold: {
+    fontFamily: "Manrope_700Bold",
   },
   dotsRow: {
     flexDirection: "row",

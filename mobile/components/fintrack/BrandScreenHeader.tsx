@@ -3,12 +3,14 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { Cloud, CloudOff, RefreshCw } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useSync } from "@/contexts/SyncContext";
+import { TourTarget } from "@/components/fintrack/TourTarget";
 
 interface BrandScreenHeaderProps {
   title: string;
   subtitle: string;
   rightSlot?: React.ReactNode;
   showSyncBadge?: boolean;
+  syncBadgeTourId?: string;
 }
 
 export function BrandScreenHeader({
@@ -16,6 +18,7 @@ export function BrandScreenHeader({
   subtitle,
   rightSlot,
   showSyncBadge = true,
+  syncBadgeTourId,
 }: BrandScreenHeaderProps) {
   const { palette, isDark } = useApp();
   const { isOffline, isSyncing, pendingCount, syncNow } = useSync();
@@ -34,48 +37,52 @@ export function BrandScreenHeader({
         ? "MODO SIN CONEXIÓN"
         : subtitle;
 
+  const brandButton = (
+    <Pressable
+      onPress={() => syncNow(false)}
+      style={({ pressed }) => [styles.brandWrap, { opacity: pressed ? 0.8 : 1 }]}
+    >
+      <View
+        style={[
+          styles.brandMarkBox,
+          {
+            backgroundColor: isDark ? "#0D1526" : "#090D16",
+            borderColor: isDark ? "rgba(96, 165, 250, 0.25)" : "rgba(15, 23, 42, 0.12)",
+          },
+        ]}
+      >
+        <Image
+          source={require("../../assets/images/logo.png")}
+          style={styles.brandMarkImg}
+          resizeMode="contain"
+        />
+      </View>
+      {showSyncBadge ? (
+        <View
+          style={[
+            styles.cloudBadge,
+            {
+              backgroundColor: statusColor,
+              borderColor: isDark ? "#090D16" : "#E8EDF5",
+            },
+          ]}
+        >
+          {isSyncing ? (
+            <RefreshCw size={8} color="#FFFFFF" strokeWidth={2.8} />
+          ) : isOffline || pendingCount > 0 ? (
+            <CloudOff size={8} color="#090D16" strokeWidth={2.8} />
+          ) : (
+            <Cloud size={8} color="#FFFFFF" strokeWidth={2.8} />
+          )}
+        </View>
+      ) : null}
+    </Pressable>
+  );
+
   return (
     <View style={[styles.topBar, { borderBottomColor: palette.hairline }]}>
       <View style={styles.brandHeader}>
-        <Pressable
-          onPress={() => syncNow(false)}
-          style={({ pressed }) => [styles.brandWrap, { opacity: pressed ? 0.8 : 1 }]}
-        >
-          <View
-            style={[
-              styles.brandMarkBox,
-              {
-                backgroundColor: isDark ? "#0D1526" : "#090D16",
-                borderColor: isDark ? "rgba(96, 165, 250, 0.25)" : "rgba(15, 23, 42, 0.12)",
-              },
-            ]}
-          >
-            <Image
-              source={require("../../assets/images/logo.png")}
-              style={styles.brandMarkImg}
-              resizeMode="contain"
-            />
-          </View>
-          {showSyncBadge ? (
-            <View
-              style={[
-                styles.cloudBadge,
-                {
-                  backgroundColor: statusColor,
-                  borderColor: isDark ? "#090D16" : "#E8EDF5",
-                },
-              ]}
-            >
-              {isSyncing ? (
-                <RefreshCw size={8} color="#FFFFFF" strokeWidth={2.8} />
-              ) : isOffline || pendingCount > 0 ? (
-                <CloudOff size={8} color="#090D16" strokeWidth={2.8} />
-              ) : (
-                <Cloud size={8} color="#FFFFFF" strokeWidth={2.8} />
-              )}
-            </View>
-          ) : null}
-        </Pressable>
+        {syncBadgeTourId ? <TourTarget id={syncBadgeTourId}>{brandButton}</TourTarget> : brandButton}
 
         <View style={styles.titleWrap}>
           <Text style={[styles.pageTitle, { color: palette.text }]} numberOfLines={1}>

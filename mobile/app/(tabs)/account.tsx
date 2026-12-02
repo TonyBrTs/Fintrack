@@ -135,7 +135,11 @@ export default function AccountScreen() {
   return (
     <LinearGradient colors={palette.backgroundGradient} style={styles.safe}>
       <SafeAreaView style={styles.safe} edges={["top"]}>
-      <BrandScreenHeader title="Más" subtitle="HERRAMIENTAS Y AJUSTES" />
+      <BrandScreenHeader
+        title="Más"
+        subtitle="HERRAMIENTAS Y AJUSTES"
+        syncBadgeTourId="more-sync-badge"
+      />
       <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
