@@ -1,10 +1,14 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { Header } from "@/components/layout/Header";
 import { MainNavigation } from "@/components/layout/MainNavigation";
+import {
+  OnboardingModal,
+  getOnboardingStorageKey,
+} from "@/components/onboarding/OnboardingModal";
 import { PageLoadingState } from "@/components/ui/PageLoadingState";
 import { useSettings } from "@/contexts/SettingsContext";
 
@@ -17,6 +21,7 @@ export function AppShell({ children }: AppShellProps) {
   const router = useRouter();
   const { user, isLoading, permissions } = useAuth();
   const { language, translate } = useSettings();
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
   const showVault = permissions.canAccessVault;
   const isVaultRoute = pathname === "/vault" || pathname.startsWith("/vault/");
 
@@ -45,6 +50,31 @@ export function AppShell({ children }: AppShellProps) {
     showVault,
     router,
   ]);
+
+  useEffect(() => {
+    if (!user?.id || isAuthRoute || isPublicUtilityRoute) return;
+    try {
+      const seen = localStorage.getItem(getOnboardingStorageKey(user.id));
+      if (seen !== "true") {
+        setOnboardingOpen(true);
+      }
+    } catch {}
+  }, [user?.id, isAuthRoute, isPublicUtilityRoute]);
+
+  useEffect(() => {
+    const handleOpenOnboarding = () => setOnboardingOpen(true);
+    window.addEventListener("fintrack:open-onboarding", handleOpenOnboarding);
+    return () => window.removeEventListener("fintrack:open-onboarding", handleOpenOnboarding);
+  }, []);
+
+  const handleCloseOnboarding = () => {
+    setOnboardingOpen(false);
+    if (user?.id) {
+      try {
+        localStorage.setItem(getOnboardingStorageKey(user.id), "true");
+      } catch {}
+    }
+  };
 
   // Render standalone public utility pages (/version, /commit, /health) immediately without splash or navbars
   if (isPublicUtilityRoute) {
@@ -80,6 +110,7 @@ export function AppShell({ children }: AppShellProps) {
         {(!isVaultRoute || showVault) && children}
       </main>
       <MainNavigation showVault={showVault} variant="mobile" />
+      <OnboardingModal open={onboardingOpen} onClose={handleCloseOnboarding} />
     </>
   );
 }

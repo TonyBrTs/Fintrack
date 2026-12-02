@@ -15,6 +15,7 @@ import {
   Type,
   ZapOff,
   X,
+  BookOpen,
 } from "lucide-react";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -183,6 +184,37 @@ export function SettingsView({ onCloseDrawer }: SettingsViewProps) {
                   English
                 </button>
               </div>
+            </div>
+
+            {/* Tutorial Walkthrough */}
+            <div className="space-y-2.5">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground px-1 block">
+                {isEs ? "Guía Rápida" : "Quick Tour"}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  onCloseDrawer?.();
+                  window.dispatchEvent(new Event("fintrack:open-onboarding"));
+                }}
+                className="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-2xl bg-secondary/50 hover:bg-secondary border border-border/60 text-left transition-colors cursor-pointer"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/12 text-blue-500 flex items-center justify-center shrink-0">
+                    <BookOpen size={16} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-foreground">
+                      {isEs ? "Ver tutorial de la app" : "View app walkthrough"}
+                    </p>
+                    <p className="text-[11px] text-muted-foreground truncate">
+                      {isEs
+                        ? "Recorrido por Resumen, Fijos, Metas y Reportes"
+                        : "Tour of Summary, Recurring, Goals and Reports"}
+                    </p>
+                  </div>
+                </div>
+              </button>
             </div>
           </div>
         );

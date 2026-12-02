@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useRouter, type Href } from "expo-router";
 import * as Updates from "expo-updates";
 import {
+  BookOpen,
   ChevronRight,
   Cloud,
   CloudOff,
@@ -27,6 +28,7 @@ import { useSync } from "@/contexts/SyncContext";
 import { useVault } from "@/contexts/VaultContext";
 import { useResetScrollOnFocus } from "@/hooks/useResetScrollOnFocus";
 import { BrandScreenHeader } from "@/components/fintrack/BrandScreenHeader";
+import { OnboardingModal } from "@/components/fintrack/OnboardingModal";
 import { SelectField } from "@/components/fintrack/SelectField";
 import { UserAvatar } from "@/components/fintrack/UserAvatar";
 import { CURRENCY_OPTIONS } from "@/lib/format";
@@ -49,6 +51,7 @@ export default function AccountScreen() {
   useResetScrollOnFocus(scrollRef);
   const [cacheBytes, setCacheBytes] = useState(0);
   const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [tutorialVisible, setTutorialVisible] = useState(false);
 
   const currentPatchTag = Updates.updateId ? Updates.updateId.slice(0, 8) : "base";
 
@@ -258,6 +261,27 @@ export default function AccountScreen() {
             </View>
             <ChevronRight size={18} color={palette.textMuted} />
           </Pressable>
+
+          <Pressable
+            onPress={() => setTutorialVisible(true)}
+            style={({ pressed }) => [
+              styles.navRow,
+              { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <View style={[styles.navIcon, { backgroundColor: palette.primarySoft }]}>
+              <BookOpen size={18} color={palette.accentBar} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={[styles.navTitle, { color: palette.text }]}>
+                Ver tutorial de la app
+              </Text>
+              <Text style={[styles.navSub, { color: palette.textMuted }]}>
+                Recorrido rápido por Resumen, Fijos, Metas y Reportes
+              </Text>
+            </View>
+            <ChevronRight size={18} color={palette.textMuted} />
+          </Pressable>
         </View>
 
         <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
@@ -392,6 +416,7 @@ export default function AccountScreen() {
           <Text style={[styles.logoutText, { color: palette.expense }]}>Cerrar sesión</Text>
         </Pressable>
       </ScrollView>
+      <OnboardingModal visible={tutorialVisible} onClose={() => setTutorialVisible(false)} />
       </SafeAreaView>
     </LinearGradient>
   );
