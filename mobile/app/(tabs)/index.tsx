@@ -17,14 +17,10 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ChevronRight,
-  Cloud,
-  CloudOff,
   FileText,
-  RefreshCw,
 } from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { useSync } from "@/contexts/SyncContext";
 import { useResetScrollOnFocus } from "@/hooks/useResetScrollOnFocus";
 import { categoryService, expenseService, incomeService } from "@/services";
 import {
@@ -46,6 +42,7 @@ import {
 } from "@/components/fintrack/RecentTransactionsCard";
 import { TimeFilterBar } from "@/components/fintrack/TimeFilterBar";
 import { TourTarget } from "@/components/fintrack/TourTarget";
+import { ProfileModal } from "@/components/fintrack/ProfileModal";
 import { UserAvatar } from "@/components/fintrack/UserAvatar";
 import { TransactionDetailModal } from "@/components/fintrack/TransactionDetailModal";
 import {
@@ -74,7 +71,6 @@ function getHeroPeriodTag(preset: TimeFilterPreset, language: AppLanguage): stri
 export default function DashboardScreen() {
   const { palette, isDark, currency, dataVersion, notifyDataChanged, language, t } = useApp();
   const { user } = useAuth();
-  const { isOffline, isSyncing, pendingCount } = useSync();
   const router = useRouter();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   useResetScrollOnFocus(scrollRef);
@@ -86,6 +82,7 @@ export default function DashboardScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [profileModalVisible, setProfileModalVisible] = useState(false);
 
   const [detailTx, setDetailTx] = useState<{
     kind: "expense" | "income";
@@ -223,34 +220,12 @@ export default function DashboardScreen() {
         <BrandScreenHeader
           title={t("summary.title")}
           subtitle={`FINTRACK · ${getHeroPeriodTag(preset, language)}`}
-          showSyncBadge={false}
           rightSlot={
             <Pressable
-              onPress={() => router.push("/(tabs)/account")}
+              onPress={() => setProfileModalVisible(true)}
               style={({ pressed }) => [styles.avatarWrap, { opacity: pressed ? 0.78 : 1 }]}
             >
               <UserAvatar user={user} size={38} />
-              <View
-                style={[
-                  styles.cloudBadge,
-                  {
-                    backgroundColor: isSyncing
-                      ? palette.accentBar
-                      : isOffline || pendingCount > 0
-                        ? palette.warning
-                        : palette.income,
-                    borderColor: isDark ? "#090D16" : "#E8EDF5",
-                  },
-                ]}
-              >
-                {isSyncing ? (
-                  <RefreshCw size={9} color="#FFFFFF" strokeWidth={2.8} />
-                ) : isOffline || pendingCount > 0 ? (
-                  <CloudOff size={9} color="#090D16" strokeWidth={2.8} />
-                ) : (
-                  <Cloud size={9} color="#FFFFFF" strokeWidth={2.8} />
-                )}
-              </View>
             </Pressable>
           }
         />
@@ -431,6 +406,11 @@ export default function DashboardScreen() {
           onDelete={
             editingTx ? (id) => handleDeleteTx(editingTx.kind, id) : undefined
           }
+        />
+
+        <ProfileModal
+          visible={profileModalVisible}
+          onClose={() => setProfileModalVisible(false)}
         />
       </SafeAreaView>
     </LinearGradient>

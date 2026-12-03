@@ -44,6 +44,7 @@ interface AuthContextType {
   resetPasswordForEmail: (email: string) => Promise<{ error: AuthError | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: AuthError | null }>;
   updateProfileName: (fullName: string) => Promise<{ error: AuthError | null }>;
+  updateProfileAvatar: (file: File) => Promise<{ error: string | null }>;
   getActiveSessions: () => Promise<{ data: ActiveSession[]; error: string | null }>;
   revokeSession: (sessionId: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
@@ -289,6 +290,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { error };
   };
 
+  const updateProfileAvatar = async (file: File): Promise<{ error: string | null }> => {
+    const uid = session?.user?.id;
+    if (!uid) return { error: "Not authenticated" };
+    if (file.size > 5 * 1024 * 1024) return { error: "Max file size is 5 MB" };
+    const ext =
+      file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const filePath = `${uid}/avatar.${ext}`;
+    const { error: uploadErr } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, file, { contentType: file.type || "image/jpeg", upsert: true });
+    if (uploadErr) return { error: uploadErr.message };
+
+    const { data: pub } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const cacheBustedUrl = `${pub.publicUrl}?v=${Date.now()}`;
+    const { data, error } = await supabase.auth.updateUser({
+      data: { avatar_url: cacheBustedUrl },
+    });
+    if (error) return { error: error.message };
+    if (data.user) {
+      setUser(data.user);
+    }
+    return { error: null };
+  };
+
   const getActiveSessions = async (): Promise<{ data: ActiveSession[]; error: string | null }> => {
     const { data, error } = await supabase.rpc("get_my_active_sessions");
     if (error) return { data: [], error: error.message };
@@ -342,6 +367,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       resetPasswordForEmail,
       updatePassword,
       updateProfileName,
+      updateProfileAvatar,
       getActiveSessions,
       revokeSession,
       signOut,

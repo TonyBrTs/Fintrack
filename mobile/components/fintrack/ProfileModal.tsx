@@ -10,8 +10,11 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { File } from "expo-file-system";
 import * as Haptics from "expo-haptics";
+import * as IntentLauncher from "expo-intent-launcher";
 import {
+  Camera,
   Check,
   KeyRound,
   LogOut,
@@ -79,6 +82,26 @@ function formatRelativeTime(iso: string, isEn: boolean): string {
   return formatDateDDMMYYYY(iso);
 }
 
+function detectImageMime(bytes: Uint8Array): string {
+  if (bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) {
+    return "image/png";
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return "image/webp";
+  }
+  return "image/jpeg";
+}
+
 interface ProfileModalProps {
   visible: boolean;
   onClose: () => void;
@@ -90,6 +113,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
   const {
     user,
     updateProfileName,
+    updateProfileAvatar,
     updatePassword,
     getActiveSessions,
     revokeSession,
@@ -106,6 +130,7 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
 
   const [fullName, setFullName] = useState(currentName);
   const [savingName, setSavingName] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
 
   const [showPasswordForm, setShowPasswordForm] = useState(false);
   const [newPassword, setNewPassword] = useState("");
@@ -162,6 +187,61 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
         }
       },
     });
+  };
+
+  const handlePickAvatar = async () => {
+    if (Platform.OS !== "android") {
+      toast(
+        isEn
+          ? "Photo picker is available on Android and Web."
+          : "El selector de foto está disponible en Android y Web.",
+        "info"
+      );
+      return;
+    }
+    try {
+      const result = await IntentLauncher.startActivityAsync("android.intent.action.GET_CONTENT", {
+        type: "image/*",
+        category: "android.intent.category.OPENABLE",
+      });
+      if (result.resultCode !== IntentLauncher.ResultCode.Success || !result.data) {
+        return;
+      }
+
+      setUploadingAvatar(true);
+      const bytes = await new File(result.data).bytes();
+      if (bytes.length === 0) {
+        toast(isEn ? "Could not read selected image." : "No se pudo leer la imagen.", "error");
+        return;
+      }
+      if (bytes.length > 5 * 1024 * 1024) {
+        toast(
+          isEn ? "Image must be smaller than 5 MB." : "La imagen debe pesar menos de 5 MB.",
+          "error"
+        );
+        return;
+      }
+
+      const mime = detectImageMime(bytes);
+      const res = await updateProfileAvatar(bytes, mime);
+      if (res.error) {
+        toast(res.error, "error");
+        return;
+      }
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      toast(isEn ? "Profile photo updated" : "Foto de perfil actualizada", "success");
+    } catch (err) {
+      toast(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? "Could not update photo."
+            : "No se pudo actualizar la foto.",
+        "error"
+      );
+    } finally {
+      setUploadingAvatar(false);
+    }
   };
 
   const handleSaveName = async () => {
@@ -272,7 +352,25 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
         >
           {/* Identity Summary */}
           <View style={[styles.identityCard, { backgroundColor: palette.inputBg, borderColor: palette.border }]}>
-            <UserAvatar user={user} size={56} />
+            <Pressable
+              onPress={handlePickAvatar}
+              disabled={uploadingAvatar}
+              style={({ pressed }) => [styles.avatarPress, { opacity: pressed ? 0.78 : 1 }]}
+            >
+              <UserAvatar user={user} size={60} />
+              <View
+                style={[
+                  styles.cameraBadge,
+                  { backgroundColor: palette.primary, borderColor: palette.card },
+                ]}
+              >
+                {uploadingAvatar ? (
+                  <ActivityIndicator size={10} color={palette.primaryText} />
+                ) : (
+                  <Camera size={11} color={palette.primaryText} strokeWidth={2.5} />
+                )}
+              </View>
+            </Pressable>
             <View style={styles.identityMeta}>
               <Text style={[styles.identityName, { color: palette.text }]} numberOfLines={1}>
                 {currentName || user?.email || (isEn ? "User" : "Usuario")}
@@ -280,6 +378,17 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
               <Text style={[styles.identityEmail, { color: palette.textMuted }]} numberOfLines={1}>
                 {user?.email}
               </Text>
+              <Pressable onPress={handlePickAvatar} disabled={uploadingAvatar} hitSlop={6}>
+                <Text style={[styles.changePhotoLink, { color: palette.accentBar }]}>
+                  {uploadingAvatar
+                    ? isEn
+                      ? "Uploading photo..."
+                      : "Subiendo foto..."
+                    : isEn
+                      ? "Change profile photo"
+                      : "Cambiar foto de perfil"}
+                </Text>
+              </Pressable>
               <View style={styles.badgesRow}>
                 <View style={[styles.badge, { backgroundColor: palette.primarySoft }]}>
                   <Shield size={11} color={palette.accentBar} />
@@ -578,6 +687,25 @@ const styles = StyleSheet.create({
     padding: 14,
     borderRadius: 16,
     borderWidth: 1,
+  },
+  avatarPress: {
+    position: "relative",
+  },
+  cameraBadge: {
+    position: "absolute",
+    right: -2,
+    bottom: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  changePhotoLink: {
+    fontSize: 11.5,
+    fontFamily: "Manrope_700Bold",
+    marginTop: 2,
   },
   identityMeta: { flex: 1, gap: 3 },
   identityName: { fontSize: 16, fontFamily: "Manrope_800ExtraBold" },

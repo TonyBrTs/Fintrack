@@ -63,6 +63,7 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<{ error?: string }>;
   resetPassword: (email: string) => Promise<{ error?: string }>;
   updateProfileName: (fullName: string) => Promise<{ error?: string }>;
+  updateProfileAvatar: (bytes: Uint8Array, mimeType: string) => Promise<{ error?: string }>;
   updatePassword: (newPassword: string) => Promise<{ error?: string }>;
   getActiveSessions: () => Promise<{ data: ActiveSession[]; error?: string }>;
   revokeSession: (sessionId: string) => Promise<{ error?: string }>;
@@ -251,6 +252,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return {};
   };
 
+  const updateProfileAvatar = async (bytes: Uint8Array, mimeType: string) => {
+    const uid = session?.user?.id;
+    if (!uid) return { error: "Sesión no activa." };
+    const ext = mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "jpg";
+    const filePath = `${uid}/avatar.${ext}`;
+    const { error: uploadErr } = await supabase.storage
+      .from("avatars")
+      .upload(filePath, bytes, { contentType: mimeType, upsert: true });
+    if (uploadErr) return { error: uploadErr.message };
+
+    const { data: pub } = supabase.storage.from("avatars").getPublicUrl(filePath);
+    const cacheBustedUrl = `${pub.publicUrl}?v=${Date.now()}`;
+    const { data, error } = await supabase.auth.updateUser({
+      data: { avatar_url: cacheBustedUrl },
+    });
+    if (error) return { error: error.message };
+    if (data.user) {
+      setSession((prev) => (prev ? { ...prev, user: data.user } : prev));
+    }
+    return {};
+  };
+
   const updatePassword = async (newPassword: string) => {
     if (newPassword.length < 8) {
       return { error: "La contraseña debe tener al menos 8 caracteres." };
@@ -307,6 +330,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signInWithGoogle,
         resetPassword,
         updateProfileName,
+        updateProfileAvatar,
         updatePassword,
         getActiveSessions,
         revokeSession,

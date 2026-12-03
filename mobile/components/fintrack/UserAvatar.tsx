@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
 import type { User } from "@supabase/supabase-js";
 import { useApp } from "@/contexts/AppContext";
@@ -9,7 +9,7 @@ interface UserAvatarProps {
 }
 
 /**
- * Renders the user's Google/OAuth profile photo (matching the web app),
+ * Renders the user's profile photo (uploaded or Google/OAuth),
  * falling back cleanly to their initial if unavailable or offline.
  */
 export function UserAvatar({ user, size = 38 }: UserAvatarProps) {
@@ -21,6 +21,10 @@ export function UserAvatar({ user, size = 38 }: UserAvatarProps) {
     (typeof meta.avatar_url === "string" && meta.avatar_url.trim()) ||
     (typeof meta.picture === "string" && meta.picture.trim()) ||
     null;
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [photoUrl]);
 
   const initial = (
     (typeof meta.full_name === "string" ? meta.full_name.trim()[0] : undefined) ||

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Camera,
   Check,
   KeyRound,
   Loader2,
@@ -74,6 +75,7 @@ export function ProfileSection({ onCloseDrawer }: ProfileSectionProps) {
   const {
     user,
     updateProfileName,
+    updateProfileAvatar,
     getActiveSessions,
     revokeSession,
     openAuthModal,
@@ -89,10 +91,12 @@ export function ProfileSection({ onCloseDrawer }: ProfileSectionProps) {
 
   const [fullName, setFullName] = useState(currentName);
   const [savingName, setSavingName] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [signingOutAll, setSigningOutAll] = useState(false);
   const [sessions, setSessions] = useState<ActiveSession[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(false);
   const [revokingId, setRevokingId] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const loadSessions = useCallback(async () => {
     setLoadingSessions(true);
@@ -174,10 +178,62 @@ export function ProfileSection({ onCloseDrawer }: ProfileSectionProps) {
     }
   };
 
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error(isEs ? "La imagen debe pesar menos de 5 MB." : "Image must be under 5 MB.");
+      return;
+    }
+    setUploadingAvatar(true);
+    try {
+      const { error } = await updateProfileAvatar(file);
+      if (error) {
+        toast.error(error);
+        return;
+      }
+      toast.success(isEs ? "Foto de perfil actualizada" : "Profile photo updated");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
   const unchanged = fullName.trim() === currentName.trim() || !fullName.trim();
 
   return (
     <div className="space-y-4">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={handleAvatarChange}
+        className="hidden"
+      />
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-secondary/30 dark:bg-card/50 px-3 py-2.5">
+        <div className="min-w-0">
+          <p className="text-xs font-bold text-foreground">
+            {isEs ? "Foto de perfil" : "Profile photo"}
+          </p>
+          <p className="text-[11px] text-muted-foreground">
+            {isEs ? "JPG, PNG o WebP · máx. 5 MB" : "JPG, PNG or WebP · max 5 MB"}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={uploadingAvatar}
+          className="h-9 px-3 rounded-xl border border-border bg-background hover:bg-secondary text-xs font-bold text-foreground inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+        >
+          {uploadingAvatar ? (
+            <Loader2 size={13} className="animate-spin" />
+          ) : (
+            <Camera size={13} className="text-blue-500" />
+          )}
+          <span>{isEs ? "Cambiar foto" : "Change photo"}</span>
+        </button>
+      </div>
+
       {/* Editable Display Name */}
       <form onSubmit={handleSaveName} className="space-y-2">
         <div className="flex items-center justify-between px-1">
