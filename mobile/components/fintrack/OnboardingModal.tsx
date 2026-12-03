@@ -586,8 +586,8 @@ export function OnboardingModal({ visible, onClose }: OnboardingModalProps) {
                         {isEn ? "Offline / pending: " : "Sin conexión / pendientes: "}
                       </Text>
                       {isEn
-                        ? "Saves locally and retries every 5s."
-                        : "Guarda local y reintenta cada 5 s."}
+                        ? "Saves locally and syncs automatically when back online."
+                        : "Guarda localmente y sincroniza al volver la conexión."}
                     </Text>
                   </View>
                   <View style={styles.syncLegendRow}>

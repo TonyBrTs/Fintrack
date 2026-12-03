@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, type ComponentRef } from "react";
+import React, { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -11,13 +11,73 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { Check, KeyRound, LogOut, Shield, User as UserIcon, X } from "lucide-react-native";
+import {
+  Check,
+  KeyRound,
+  LogOut,
+  Monitor,
+  RefreshCw,
+  Shield,
+  Smartphone,
+  Trash2,
+  User as UserIcon,
+  X,
+} from "lucide-react-native";
 import { useApp } from "@/contexts/AppContext";
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth, type ActiveSession } from "@/contexts/AuthContext";
 import { useFeedback } from "@/contexts/FeedbackContext";
 import { BottomSheetModal } from "@/components/fintrack/BottomSheetModal";
 import { UserAvatar } from "@/components/fintrack/UserAvatar";
 import { formatDateDDMMYYYY } from "@/lib/format";
+
+function describeDevice(ua: string, isEn: boolean): { title: string; isMobile: boolean } {
+  const s = (ua || "").toLowerCase();
+  if (!s) return { title: isEn ? "Unknown device" : "Dispositivo desconocido", isMobile: false };
+  if (s.includes("okhttp") || s.includes("dalvik")) {
+    return { title: "FinTrack App · Android", isMobile: true };
+  }
+  if (s.includes("cfnetwork") || (s.includes("expo") && s.includes("ios"))) {
+    return { title: "FinTrack App · iOS", isMobile: true };
+  }
+
+  let browser = isEn ? "Web browser" : "Navegador web";
+  if (s.includes("opr/") || s.includes("opera")) browser = "Opera";
+  else if (s.includes("edg/")) browser = "Edge";
+  else if (s.includes("firefox/")) browser = "Firefox";
+  else if (s.includes("chrome/") || s.includes("crios/")) browser = "Chrome";
+  else if (s.includes("safari/")) browser = "Safari";
+
+  let os = "";
+  let isMobile = false;
+  if (s.includes("android")) {
+    os = "Android";
+    isMobile = true;
+  } else if (s.includes("iphone") || s.includes("ipad")) {
+    os = s.includes("ipad") ? "iPad" : "iPhone";
+    isMobile = true;
+  } else if (s.includes("windows")) {
+    os = "Windows";
+  } else if (s.includes("mac os") || s.includes("macintosh")) {
+    os = "macOS";
+  } else if (s.includes("linux")) {
+    os = "Linux";
+  }
+
+  return { title: os ? `${browser} · ${os}` : browser, isMobile };
+}
+
+function formatRelativeTime(iso: string, isEn: boolean): string {
+  const ts = new Date(iso).getTime();
+  if (isNaN(ts)) return "";
+  const diffMin = Math.max(0, Math.floor((Date.now() - ts) / 60000));
+  if (diffMin < 1) return isEn ? "Active now" : "Activo ahora";
+  if (diffMin < 60) return isEn ? `${diffMin}m ago` : `Hace ${diffMin} min`;
+  const diffH = Math.floor(diffMin / 60);
+  if (diffH < 24) return isEn ? `${diffH}h ago` : `Hace ${diffH} h`;
+  const diffD = Math.floor(diffH / 24);
+  if (diffD < 7) return isEn ? `${diffD}d ago` : `Hace ${diffD} d`;
+  return formatDateDDMMYYYY(iso);
+}
 
 interface ProfileModalProps {
   visible: boolean;
@@ -27,7 +87,14 @@ interface ProfileModalProps {
 export function ProfileModal({ visible, onClose }: ProfileModalProps) {
   const { palette, language, t } = useApp();
   const isEn = language === "en";
-  const { user, updateProfileName, updatePassword, signOutAllDevices } = useAuth();
+  const {
+    user,
+    updateProfileName,
+    updatePassword,
+    getActiveSessions,
+    revokeSession,
+    signOutAllDevices,
+  } = useAuth();
   const { confirm, toast } = useFeedback();
   const insets = useSafeAreaInsets();
 
@@ -44,7 +111,23 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [savingPassword, setSavingPassword] = useState(false);
+
+  const [sessions, setSessions] = useState<ActiveSession[]>([]);
+  const [loadingSessions, setLoadingSessions] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  const loadSessions = useCallback(async () => {
+    setLoadingSessions(true);
+    try {
+      const res = await getActiveSessions();
+      if (!res.error) {
+        setSessions(res.data);
+      }
+    } finally {
+      setLoadingSessions(false);
+    }
+  }, [getActiveSessions]);
 
   useEffect(() => {
     if (visible) {
@@ -52,8 +135,34 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
       setShowPasswordForm(false);
       setNewPassword("");
       setConfirmPassword("");
+      loadSessions();
     }
-  }, [visible, user?.user_metadata?.full_name]);
+  }, [visible, user?.user_metadata?.full_name, loadSessions]);
+
+  const handleRevokeSession = (item: ActiveSession, deviceTitle: string) => {
+    confirm({
+      title: isEn ? "Close session" : "Cerrar sesión remota",
+      message: isEn
+        ? `Sign out "${deviceTitle}"?`
+        : `¿Cerrar la sesión en "${deviceTitle}"?`,
+      confirmLabel: isEn ? "Sign out" : "Cerrar",
+      destructive: true,
+      onConfirm: async () => {
+        setRevokingId(item.id);
+        try {
+          const res = await revokeSession(item.id);
+          if (res.error) {
+            toast(res.error, "error");
+            return;
+          }
+          setSessions((prev) => prev.filter((s) => s.id !== item.id));
+          toast(isEn ? "Session closed" : "Sesión cerrada", "success");
+        } finally {
+          setRevokingId(null);
+        }
+      },
+    });
+  };
 
   const handleSaveName = async () => {
     const trimmed = fullName.trim();
@@ -307,11 +416,114 @@ export function ProfileModal({ visible, onClose }: ProfileModalProps) {
             )}
           </View>
 
-          {/* Global Sign Out */}
+          {/* Active Sessions List + Global Sign Out */}
           <View style={styles.section}>
-            <Text style={[styles.label, { color: palette.textMuted }]}>
-              {t("profile.sessionsLabel")}
-            </Text>
+            <View style={styles.sessionsHeaderRow}>
+              <Text style={[styles.label, { color: palette.textMuted }]}>
+                {t("profile.sessionsLabel")} {sessions.length > 0 ? `(${sessions.length})` : ""}
+              </Text>
+              <Pressable
+                onPress={loadSessions}
+                disabled={loadingSessions}
+                hitSlop={8}
+                style={({ pressed }) => [styles.refreshBtn, { opacity: pressed ? 0.6 : 1 }]}
+              >
+                <RefreshCw size={13} color={palette.textMuted} />
+              </Pressable>
+            </View>
+
+            <View
+              style={[
+                styles.sessionsCard,
+                { backgroundColor: palette.inputBg, borderColor: palette.border },
+              ]}
+            >
+              {loadingSessions && sessions.length === 0 ? (
+                <View style={styles.sessionsLoading}>
+                  <ActivityIndicator size="small" color={palette.textMuted} />
+                </View>
+              ) : sessions.length === 0 ? (
+                <Text style={[styles.sessionsEmpty, { color: palette.textMuted }]}>
+                  {isEn ? "No active sessions found." : "No se encontraron sesiones activas."}
+                </Text>
+              ) : (
+                sessions.map((item, idx) => {
+                  const dev = describeDevice(item.user_agent, isEn);
+                  const DeviceIcon = dev.isMobile ? Smartphone : Monitor;
+                  const when = formatRelativeTime(item.updated_at || item.created_at, isEn);
+                  const isRevoking = revokingId === item.id;
+                  return (
+                    <View
+                      key={item.id}
+                      style={[
+                        styles.sessionRow,
+                        idx < sessions.length - 1 && {
+                          borderBottomWidth: StyleSheet.hairlineWidth,
+                          borderBottomColor: palette.hairline,
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.deviceIconBox,
+                          {
+                            backgroundColor: item.is_current
+                              ? palette.incomeSoft
+                              : palette.primarySoft,
+                          },
+                        ]}
+                      >
+                        <DeviceIcon
+                          size={15}
+                          color={item.is_current ? palette.income : palette.accentBar}
+                        />
+                      </View>
+                      <View style={styles.sessionMeta}>
+                        <View style={styles.sessionTitleRow}>
+                          <Text
+                            style={[styles.sessionTitle, { color: palette.text }]}
+                            numberOfLines={1}
+                          >
+                            {dev.title}
+                          </Text>
+                          {item.is_current ? (
+                            <View
+                              style={[styles.currentPill, { backgroundColor: palette.incomeSoft }]}
+                            >
+                              <Text style={[styles.currentPillText, { color: palette.income }]}>
+                                {isEn ? "This device" : "Este dispositivo"}
+                              </Text>
+                            </View>
+                          ) : null}
+                        </View>
+                        <Text
+                          style={[styles.sessionSub, { color: palette.textMuted }]}
+                          numberOfLines={1}
+                        >
+                          {when}
+                          {item.ip ? ` · ${item.ip}` : ""}
+                        </Text>
+                      </View>
+                      {!item.is_current ? (
+                        <Pressable
+                          onPress={() => handleRevokeSession(item, dev.title)}
+                          disabled={isRevoking}
+                          hitSlop={8}
+                          style={[styles.revokeBtn, { backgroundColor: palette.expenseSoft }]}
+                        >
+                          {isRevoking ? (
+                            <ActivityIndicator size="small" color={palette.expense} />
+                          ) : (
+                            <Trash2 size={14} color={palette.expense} />
+                          )}
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  );
+                })
+              )}
+            </View>
+
             <Pressable
               onPress={handleGlobalSignOut}
               style={[
@@ -452,6 +664,77 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   confirmPwdText: { fontSize: 13.5, fontFamily: "Manrope_700Bold" },
+  sessionsHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  refreshBtn: {
+    padding: 4,
+  },
+  sessionsCard: {
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+  },
+  sessionsLoading: {
+    paddingVertical: 16,
+    alignItems: "center",
+  },
+  sessionsEmpty: {
+    fontSize: 12.5,
+    fontFamily: "Manrope_500Medium",
+    textAlign: "center",
+    paddingVertical: 14,
+  },
+  sessionRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 10,
+  },
+  deviceIconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sessionMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  sessionTitleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexWrap: "wrap",
+  },
+  sessionTitle: {
+    fontSize: 13,
+    fontFamily: "Manrope_700Bold",
+    flexShrink: 1,
+  },
+  currentPill: {
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  currentPillText: {
+    fontSize: 10,
+    fontFamily: "Manrope_700Bold",
+  },
+  sessionSub: {
+    fontSize: 11.5,
+    fontFamily: "Manrope_500Medium",
+  },
+  revokeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   globalLogoutBtn: {
     flexDirection: "row",
     alignItems: "center",

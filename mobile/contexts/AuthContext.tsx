@@ -34,6 +34,15 @@ export interface UserPermissions {
   loading: boolean;
 }
 
+export interface ActiveSession {
+  id: string;
+  user_agent: string;
+  ip: string;
+  created_at: string;
+  updated_at: string;
+  is_current: boolean;
+}
+
 const DEFAULT_PERMISSIONS: UserPermissions = {
   canAccessVault: false,
   canAccessApiKeys: false,
@@ -55,6 +64,8 @@ interface AuthContextValue {
   resetPassword: (email: string) => Promise<{ error?: string }>;
   updateProfileName: (fullName: string) => Promise<{ error?: string }>;
   updatePassword: (newPassword: string) => Promise<{ error?: string }>;
+  getActiveSessions: () => Promise<{ data: ActiveSession[]; error?: string }>;
+  revokeSession: (sessionId: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   signOutAllDevices: () => Promise<{ error?: string }>;
 }
@@ -260,6 +271,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await SecureStore.deleteItemAsync("fintrack_vault_biometric_pin").catch(() => {});
   };
 
+  const getActiveSessions = async (): Promise<{ data: ActiveSession[]; error?: string }> => {
+    const { data, error } = await supabase.rpc("get_my_active_sessions");
+    if (error) return { data: [], error: error.message };
+    return { data: Array.isArray(data) ? (data as ActiveSession[]) : [] };
+  };
+
+  const revokeSession = async (sessionId: string): Promise<{ error?: string }> => {
+    const { error } = await supabase.rpc("revoke_my_session", { p_session_id: sessionId });
+    if (error) return { error: error.message };
+    return {};
+  };
+
   const signOut = async () => {
     await clearLocalAuthData(session?.user?.id);
     await supabase.auth.signOut();
@@ -285,6 +308,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         resetPassword,
         updateProfileName,
         updatePassword,
+        getActiveSessions,
+        revokeSession,
         signOut,
         signOutAllDevices,
       }}

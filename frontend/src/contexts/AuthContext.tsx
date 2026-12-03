@@ -13,6 +13,15 @@ export interface UserPermissions {
   loading: boolean;
 }
 
+export interface ActiveSession {
+  id: string;
+  user_agent: string;
+  ip: string;
+  created_at: string;
+  updated_at: string;
+  is_current: boolean;
+}
+
 const DEFAULT_PERMISSIONS: UserPermissions = {
   canAccessVault: false,
   canAccessApiKeys: false,
@@ -35,6 +44,8 @@ interface AuthContextType {
   resetPasswordForEmail: (email: string) => Promise<{ error: AuthError | null }>;
   updatePassword: (newPassword: string) => Promise<{ error: AuthError | null }>;
   updateProfileName: (fullName: string) => Promise<{ error: AuthError | null }>;
+  getActiveSessions: () => Promise<{ data: ActiveSession[]; error: string | null }>;
+  revokeSession: (sessionId: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   signOutAllDevices: () => Promise<{ error: AuthError | null }>;
   isAuthModalOpen: boolean;
@@ -278,6 +289,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return { error };
   };
 
+  const getActiveSessions = async (): Promise<{ data: ActiveSession[]; error: string | null }> => {
+    const { data, error } = await supabase.rpc("get_my_active_sessions");
+    if (error) return { data: [], error: error.message };
+    return { data: Array.isArray(data) ? (data as ActiveSession[]) : [], error: null };
+  };
+
+  const revokeSession = async (sessionId: string): Promise<{ error: string | null }> => {
+    const { error } = await supabase.rpc("revoke_my_session", { p_session_id: sessionId });
+    if (error) return { error: error.message };
+    return { error: null };
+  };
+
   const signOut = async () => {
     await supabase.auth.signOut();
     setUser(null);
@@ -319,6 +342,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       resetPasswordForEmail,
       updatePassword,
       updateProfileName,
+      getActiveSessions,
+      revokeSession,
       signOut,
       signOutAllDevices,
       isAuthModalOpen,
