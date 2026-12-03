@@ -8,3 +8,5 @@ export { recurringService } from "./recurringService";
 export { goalService } from "./goalService";
 export type { CreateGoalInput, UpdateGoalInput } from "./goalService";
 export { apiKeyService } from "./apiKeyService";
+export { paymentMethodService } from "./paymentMethodService";
+export type { CreatePaymentMethodInput } from "./paymentMethodService";

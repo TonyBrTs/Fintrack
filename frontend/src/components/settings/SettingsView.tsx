@@ -27,6 +27,7 @@ import { useSyncExternalStore } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Switch } from "@/components/ui/switch";
 import { APIKeysManager } from "./APIKeysManager";
+import { PaymentMethodsSection } from "./PaymentMethodsSection";
 import { ProfileSection } from "./ProfileSection";
 
 const emptySubscribe = () => () => {};
@@ -331,6 +332,9 @@ export function SettingsView({ onCloseDrawer }: SettingsViewProps) {
                 </button>
               </div>
             </div>
+
+            {/* Payment Methods */}
+            {user && <PaymentMethodsSection />}
 
             {/* Tutorial Walkthrough */}
             <div className="space-y-2.5">

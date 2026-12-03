@@ -31,6 +31,7 @@ const PAYMENT_EN_MAP: Record<string, string> = {
   "transferencia bancaria": "Bank Transfer",
   "sinpe móvil": "SINPE Móvil",
   "sinpe movil": "SINPE Móvil",
+  "billetera digital": "Digital Wallet",
   "otro": "Other",
 };
 
@@ -155,6 +156,8 @@ export const MESSAGES: Record<AppLanguage, Record<string, string>> = {
     "more.reportsSub": "Abrir en PDF o exportar a CSV para Excel",
     "more.categoriesTitle": "Categorías personalizadas",
     "more.categoriesSub": "Crear o eliminar categorías de gastos e ingresos",
+    "more.paymentMethodsTitle": "Métodos de pago",
+    "more.paymentMethodsSub": "Configura tus tarjetas, cuentas y billeteras",
     "more.vaultTitle": "Bóveda Financiera",
     "more.vaultSub": "Tarjetas protegidas con PIN y huella",
     "more.apiKeysTitle": "Claves de acceso",
@@ -339,6 +342,8 @@ export const MESSAGES: Record<AppLanguage, Record<string, string>> = {
     "more.reportsSub": "Open in PDF or export CSV for Excel",
     "more.categoriesTitle": "Custom categories",
     "more.categoriesSub": "Create or remove expense and income categories",
+    "more.paymentMethodsTitle": "Payment methods",
+    "more.paymentMethodsSub": "Configure your cards, accounts & wallets",
     "more.vaultTitle": "Financial Vault",
     "more.vaultSub": "Cards protected with PIN & biometrics",
     "more.apiKeysTitle": "API Keys",

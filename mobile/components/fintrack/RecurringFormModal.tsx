@@ -32,13 +32,16 @@ import {
   parseLiveNumber,
 } from "@/lib/format";
 import { translateCategoryLabel, translatePaymentLabel } from "@/lib/i18n";
-import { getCategoryHex } from "@/constants/theme";
+import { CATEGORY_HEX, getCategoryHex } from "@/constants/theme";
+import { paymentMethodService } from "@/services";
 import {
   DEFAULT_EXPENSE_CATEGORIES,
   DEFAULT_INCOME_SOURCES,
   PAYMENT_METHODS,
+  formatPaymentMethodLabel,
   type BiweeklyType,
   type Category,
+  type PaymentMethodRecord,
   type RecurringExpense,
   type RecurringFrequency,
   type RecurringIncome,
@@ -110,6 +113,48 @@ export function RecurringFormModal({
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [tourActive, setTourActive] = useState(false);
+  const [customMethods, setCustomMethods] = useState<PaymentMethodRecord[]>([]);
+
+  useEffect(() => {
+    if (!visible) return;
+    let active = true;
+    paymentMethodService
+      .getPaymentMethods()
+      .then((res) => {
+        if (active && Array.isArray(res.data)) setCustomMethods(res.data);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [visible]);
+
+  const paymentOptions = useMemo(() => {
+    const seen = new Set<string>();
+    const list: Array<{ value: string; label: string; color?: string }> = [];
+    for (const m of customMethods) {
+      const val = formatPaymentMethodLabel(m.name, m.last4);
+      if (seen.has(val)) continue;
+      seen.add(val);
+      list.push({
+        value: val,
+        label: val,
+        color: CATEGORY_HEX[m.color || "blue"],
+      });
+    }
+    for (const pm of PAYMENT_METHODS) {
+      if (seen.has(pm)) continue;
+      seen.add(pm);
+      list.push({ value: pm, label: translatePaymentLabel(pm, language) });
+    }
+    if (paymentMethod && !seen.has(paymentMethod)) {
+      list.unshift({
+        value: paymentMethod,
+        label: translatePaymentLabel(paymentMethod, language),
+      });
+    }
+    return list;
+  }, [customMethods, language, paymentMethod]);
 
   useEffect(() => {
     return subscribeTourStep((step) => {
@@ -408,10 +453,7 @@ export function RecurringFormModal({
               label={isEn ? "PAYMENT METHOD" : "MÉTODO DE PAGO"}
               value={paymentMethod}
               onChange={setPaymentMethod}
-              options={PAYMENT_METHODS.map((pm) => ({
-                value: pm,
-                label: translatePaymentLabel(pm, language),
-              }))}
+              options={paymentOptions}
             />
 
             <DatePickerField

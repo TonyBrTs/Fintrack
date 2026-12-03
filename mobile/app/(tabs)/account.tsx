@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Cloud,
   CloudOff,
+  CreditCard,
   Download,
   FileText,
   Globe,
@@ -234,6 +235,27 @@ export default function AccountScreen() {
               <ChevronRight size={18} color={palette.textMuted} />
             </Pressable>
           </TourTarget>
+
+          <Pressable
+            onPress={() => router.push("/payment-methods" as Href)}
+            style={({ pressed }) => [
+              styles.navRow,
+              { backgroundColor: palette.inputBg, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <View style={[styles.navIcon, { backgroundColor: palette.primarySoft }]}>
+              <CreditCard size={18} color={palette.accentBar} />
+            </View>
+            <View style={styles.flex}>
+              <Text style={[styles.navTitle, { color: palette.text }]}>
+                {t("more.paymentMethodsTitle")}
+              </Text>
+              <Text style={[styles.navSub, { color: palette.textMuted }]}>
+                {t("more.paymentMethodsSub")}
+              </Text>
+            </View>
+            <ChevronRight size={18} color={palette.textMuted} />
+          </Pressable>
 
           {canUseVault ? (
             <Pressable

@@ -111,11 +111,31 @@ export interface RecurringIncomeSyncResult {
   incomes: Income[];
 }
 
+export type PaymentMethodType = "credit" | "debit" | "cash" | "transfer" | "wallet" | "other";
+
+export interface PaymentMethodRecord {
+  id: string;
+  user_id?: string;
+  name: string;
+  type: PaymentMethodType;
+  last4?: string | null;
+  color?: string;
+  created_at?: string;
+}
+
+export function formatPaymentMethodLabel(name: string, last4?: string | null): string {
+  const cleanName = name.trim();
+  const cleanLast4 = (last4 || "").replace(/\D/g, "").slice(0, 4);
+  return cleanLast4.length === 4 ? `${cleanName} (*${cleanLast4})` : cleanName;
+}
+
 export const PAYMENT_METHODS = [
   "Tarjeta de Crédito",
   "Tarjeta de Débito",
   "Efectivo",
   "Transferencia",
+  "Billetera Digital",
+  "Otro",
 ] as const;
 
 export const DEFAULT_EXPENSE_CATEGORIES = [

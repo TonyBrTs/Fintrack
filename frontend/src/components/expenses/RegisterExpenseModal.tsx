@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Plus } from "lucide-react";
 import { useCategories } from "@/hooks/useCategories";
+import { usePaymentMethods } from "@/hooks/usePaymentMethods";
 import { CategoryModal } from "@/components/categories/CategoryModal";
 import {
   Select,
@@ -48,7 +49,7 @@ export function RegisterExpenseModal({ isOpen, onClose, onSuccess }: RegisterExp
     payment_method: "Tarjeta de Crédito",
   });
 
-  const paymentMethods = ["Tarjeta de Crédito", "Tarjeta de Débito", "Efectivo", "Transferencia"];
+  const { paymentMethodOptions: paymentMethods } = usePaymentMethods(formData.payment_method);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

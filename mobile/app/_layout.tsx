@@ -97,6 +97,7 @@ function RootNavigator() {
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="categories" />
+        <Stack.Screen name="payment-methods" />
         <Stack.Screen name="reports" />
         <Stack.Screen name="vault" />
         <Stack.Screen name="api-keys" />

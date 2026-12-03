@@ -22,6 +22,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { format } from "date-fns";
 import { Plus } from "lucide-react";
 import { useCategories } from "@/hooks/useCategories";
+import { usePaymentMethods } from "@/hooks/usePaymentMethods";
 import { CategoryModal } from "@/components/categories/CategoryModal";
 import {
   Select,
@@ -63,7 +64,7 @@ export function EditIncomeModal({ isOpen, onClose, onSuccess, income }: EditInco
     }
   }, [income, isOpen]);
 
-  const paymentMethods = ["Transferencia", "Efectivo", "PayPal", "Depósito"];
+  const { paymentMethodOptions: paymentMethods } = usePaymentMethods(formData.payment_method);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

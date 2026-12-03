@@ -32,6 +32,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { useCategories } from "@/hooks/useCategories";
+import { usePaymentMethods } from "@/hooks/usePaymentMethods";
 import { CategoryIcon } from "@/components/categories/CategoryIcon";
 import {
   Select,
@@ -105,7 +106,7 @@ export function RecurringExpenseModal({
     }
   }, [initialData, isOpen]);
 
-  const paymentMethods = ["Transferencia", "Tarjeta de Débito", "Tarjeta de Crédito", "Efectivo"];
+  const { paymentMethodOptions: paymentMethods } = usePaymentMethods(formData.payment_method);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
