@@ -25,7 +25,6 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { APIKeysManager } from "./APIKeysManager";
 import { ProfileSection } from "./ProfileSection";
@@ -172,51 +171,46 @@ export function SettingsView({ onCloseDrawer }: SettingsViewProps) {
               >
                 {isEs ? "Moneda Principal" : "Main Currency"}
               </label>
-              <Popover
-                open={currencyOpen}
-                onOpenChange={(open) => {
-                  setCurrencyOpen(open);
-                  if (!open) setCurrencyQuery("");
+              <button
+                id="main-currency"
+                type="button"
+                role="combobox"
+                aria-expanded={currencyOpen}
+                aria-controls="currency-listbox"
+                onClick={() => {
+                  setCurrencyOpen((prev) => {
+                    if (prev) setCurrencyQuery("");
+                    return !prev;
+                  });
                 }}
+                className="min-h-11 w-full flex items-center justify-between gap-2.5 rounded-xl border border-border/80 bg-card/90 dark:bg-card/75 hover:bg-card hover:border-border px-3 py-2 text-left text-sm text-foreground shadow-xs transition-all outline-none focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-action/30 cursor-pointer"
               >
-                <PopoverTrigger asChild>
-                  <button
-                    id="main-currency"
-                    type="button"
-                    role="combobox"
-                    aria-expanded={currencyOpen}
-                    aria-controls="currency-listbox"
-                    className="min-h-11 w-full flex items-center justify-between gap-2.5 rounded-xl border border-border/80 bg-card/90 dark:bg-card/75 hover:bg-card hover:border-border px-3 py-2 text-left text-sm text-foreground shadow-xs transition-all outline-none focus-visible:border-action focus-visible:ring-[3px] focus-visible:ring-action/30 cursor-pointer group"
-                  >
-                    <span className="flex items-center gap-2.5 min-w-0">
-                      <span className="inline-flex items-center justify-center min-w-8 h-7 px-1.5 rounded-lg bg-secondary/80 border border-border/60 font-mono text-xs font-bold text-foreground shrink-0">
-                        {selectedCurrency?.symbol ?? "$"}
-                      </span>
-                      <span className="truncate font-medium">
-                        {selectedCurrency
-                          ? `${selectedCurrency.countryName} · ${selectedCurrency.currencyName}`
-                          : currencyChoice}
-                      </span>
-                    </span>
-                    <span className="flex items-center gap-1.5 shrink-0">
-                      <span className="font-mono text-[11px] font-bold text-muted-foreground">
-                        {selectedCurrency?.currency}
-                      </span>
-                      <ChevronDown
-                        size={16}
-                        className="text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
-                      />
-                    </span>
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent
-                  align="start"
-                  className="w-[var(--radix-popover-trigger-width)] min-w-[260px] p-2"
-                  onEscapeKeyDown={(e) => {
-                    e.stopPropagation();
-                  }}
-                >
-                  <div className="relative mb-2">
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <span className="inline-flex items-center justify-center min-w-8 h-7 px-1.5 rounded-lg bg-secondary/80 border border-border/60 font-mono text-xs font-bold text-foreground shrink-0">
+                    {selectedCurrency?.symbol ?? "$"}
+                  </span>
+                  <span className="truncate font-medium">
+                    {selectedCurrency
+                      ? `${selectedCurrency.countryName} · ${selectedCurrency.currencyName}`
+                      : currencyChoice}
+                  </span>
+                </span>
+                <span className="flex items-center gap-1.5 shrink-0">
+                  <span className="font-mono text-[11px] font-bold text-muted-foreground">
+                    {selectedCurrency?.currency}
+                  </span>
+                  <ChevronDown
+                    size={16}
+                    className={`text-muted-foreground transition-transform duration-200 ${
+                      currencyOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </span>
+              </button>
+
+              {currencyOpen && (
+                <div className="rounded-2xl border border-border/80 bg-card/95 dark:bg-slate-900/95 p-2.5 shadow-lg space-y-2">
+                  <div className="relative">
                     <Search
                       size={14}
                       className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
@@ -303,8 +297,8 @@ export function SettingsView({ onCloseDrawer }: SettingsViewProps) {
                       })
                     )}
                   </div>
-                </PopoverContent>
-              </Popover>
+                </div>
+              )}
             </div>
 
             {/* Language Selection */}
