@@ -275,19 +275,19 @@ export function APIKeysManager() {
               </p>
             </div>
 
-            <DialogFooter className="gap-2 sm:gap-0 pt-1">
+            <DialogFooter className="flex flex-row items-center justify-end gap-2.5 pt-2">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => setIsCreateOpen(false)}
-                className="text-xs font-semibold h-8"
+                className="text-xs font-semibold h-9 px-4 rounded-xl cursor-pointer"
               >
                 Cancelar
               </Button>
               <Button
                 type="submit"
                 disabled={isCreating || !newKeyName.trim()}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-8 cursor-pointer"
+                className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs h-9 px-4 rounded-xl cursor-pointer"
               >
                 {isCreating ? (
                   <>
