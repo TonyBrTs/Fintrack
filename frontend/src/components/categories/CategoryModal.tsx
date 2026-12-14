@@ -205,7 +205,7 @@ export function CategoryModal({
                         : "bg-secondary/40 border-border/60 text-muted-foreground hover:bg-secondary hover:text-foreground"
                     )}
                   >
-                    <IconComp size={18} strokeWidth={2.1} />
+                    <IconComp size={18} />
                   </button>
                 );
               })}
