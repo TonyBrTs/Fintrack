@@ -296,7 +296,6 @@ export default function CategoriesScreen() {
                     <Icon
                       size={16}
                       color={active ? activeHex : palette.textMuted}
-                      strokeWidth={2.2}
                     />
                     <Text
                       numberOfLines={1}

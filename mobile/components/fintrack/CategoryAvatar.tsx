@@ -1,82 +1,13 @@
-import type { ComponentType } from "react";
 import { StyleSheet, View } from "react-native";
 import {
-  Banknote,
-  BookOpen,
-  Briefcase,
-  Bus,
-  Car,
-  Coffee,
-  Coins,
-  CreditCard,
-  Dumbbell,
-  Film,
-  Fuel,
-  Gamepad2,
-  Gift,
-  GraduationCap,
-  HeartPulse,
-  Home,
-  Laptop,
-  MoreHorizontal,
-  Music,
-  PawPrint,
-  PiggyBank,
-  Plane,
-  Receipt,
-  Shirt,
-  ShoppingBag,
-  ShoppingCart,
-  Smartphone,
-  Tag,
-  Target,
-  TrendingUp,
-  Utensils,
-  Wifi,
-  Wrench,
-  Zap,
-} from "lucide-react-native";
+  CUSTOM_CATEGORY_ICONS,
+  TagIcon,
+  type MobileCategoryIconComponent,
+} from "./customCategoryIcons";
 import { getCategoryHex } from "@/constants/theme";
 import type { Category } from "@/types";
 
-type IconComponent = ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
-
-export const CATEGORY_ICON_MAP: Record<string, IconComponent> = {
-  utensils: Utensils,
-  "shopping-cart": ShoppingCart,
-  coffee: Coffee,
-  car: Car,
-  bus: Bus,
-  fuel: Fuel,
-  zap: Zap,
-  wifi: Wifi,
-  home: Home,
-  film: Film,
-  "gamepad-2": Gamepad2,
-  music: Music,
-  "heart-pulse": HeartPulse,
-  dumbbell: Dumbbell,
-  target: Target,
-  "piggy-bank": PiggyBank,
-  briefcase: Briefcase,
-  laptop: Laptop,
-  "trending-up": TrendingUp,
-  gift: Gift,
-  coins: Coins,
-  banknote: Banknote,
-  "shopping-bag": ShoppingBag,
-  shirt: Shirt,
-  "graduation-cap": GraduationCap,
-  "book-open": BookOpen,
-  plane: Plane,
-  "paw-print": PawPrint,
-  smartphone: Smartphone,
-  "credit-card": CreditCard,
-  wrench: Wrench,
-  receipt: Receipt,
-  "more-horizontal": MoreHorizontal,
-  tag: Tag,
-};
+export const CATEGORY_ICON_MAP: Record<string, MobileCategoryIconComponent> = CUSTOM_CATEGORY_ICONS;
 
 export const CATEGORY_ICON_OPTIONS: Array<{ key: string; label: string }> = [
   { key: "utensils", label: "Comida" },
@@ -187,7 +118,7 @@ export function CategoryAvatar({
 }: CategoryAvatarProps) {
   const hex = getCategoryHex(colorOverride || category, categories);
   const iconKey = resolveCategoryIconKey(category, categories, explicitIcon);
-  const Icon = CATEGORY_ICON_MAP[iconKey] ?? Tag;
+  const Icon = CATEGORY_ICON_MAP[iconKey] ?? TagIcon;
   const dims = SIZE_MAP[size];
 
   return (
@@ -203,7 +134,7 @@ export function CategoryAvatar({
         },
       ]}
     >
-      <Icon size={dims.icon} color={hex} strokeWidth={2.2} />
+      <Icon size={dims.icon} color={hex} />
     </View>
   );
 }
