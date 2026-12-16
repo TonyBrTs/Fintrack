@@ -171,9 +171,9 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
             {translate("common.noData") || "No hay datos para este período"}
           </div>
         ) : (
-          <div className="flex flex-col sm:flex-row items-center gap-6 grow">
+          <div className="flex flex-col items-center gap-5 grow">
             {/* Donut Chart */}
-            <div className="relative w-[196px] h-[196px] shrink-0">
+            <div className="relative w-[188px] h-[188px] shrink-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
@@ -181,7 +181,7 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
                     cx="50%"
                     cy="50%"
                     innerRadius={64}
-                    outerRadius={88}
+                    outerRadius={86}
                     paddingAngle={3}
                     cornerRadius={5}
                     dataKey="value"
@@ -213,13 +213,13 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
               </ResponsiveContainer>
 
               {/* Central Dynamic Label */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4 text-center">
-                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider truncate max-w-[116px]">
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-5 text-center">
+                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider truncate max-w-[106px]">
                   {activeCategoryItem
                     ? getCategoryDisplayName(activeCategoryItem.name)
                     : "Total"}
                 </span>
-                <span className="font-mono tabular-nums text-base sm:text-[17px] font-black text-titles dark:text-foreground leading-tight mt-0.5">
+                <span className="font-mono tabular-nums text-[15px] font-extrabold text-titles dark:text-foreground leading-tight mt-0.5 max-w-[112px] truncate">
                   {currencySymbol}
                   {formatCurrency(
                     activeCategoryItem ? activeCategoryItem.value : totalExpenseAmount
@@ -233,12 +233,12 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
               </div>
             </div>
 
-            {/* Ranked Category Breakdown List */}
+            {/* Full-Width Ranked Category Breakdown List */}
             <div className="w-full min-w-0 flex flex-col gap-2">
               <div
                 className={
                   showAllCategories
-                    ? "flex flex-col gap-2 max-h-[240px] overflow-y-auto pr-1"
+                    ? "flex flex-col gap-2 max-h-[260px] overflow-y-auto pr-1"
                     : "flex flex-col gap-2"
                 }
               >
@@ -256,14 +256,14 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
                       key={item.name}
                       onMouseEnter={() => setHoveredCategory(item.name)}
                       onMouseLeave={() => setHoveredCategory(null)}
-                      className={`group rounded-xl px-2.5 py-2 transition-all cursor-default border ${
+                      className={`group rounded-xl px-3 py-2 transition-all cursor-default border ${
                         isHighlighted
                           ? "bg-secondary/75 border-border"
                           : "bg-secondary/30 hover:bg-secondary/60 border-transparent"
                       } ${isDimmed ? "opacity-55" : "opacity-100"}`}
                     >
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <div className="flex items-center gap-2 min-w-0">
+                      <div className="flex items-center justify-between gap-3 mb-1.5">
+                        <div className="flex items-center gap-2.5 min-w-0 flex-1">
                           <span
                             className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border ${style.bg} ${style.text} ${style.border}`}
                           >
@@ -278,12 +278,12 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
                           </span>
                         </div>
 
-                        <div className="flex items-baseline gap-2 shrink-0">
-                          <span className="font-mono tabular-nums text-xs font-bold text-titles dark:text-foreground">
+                        <div className="flex items-baseline gap-2.5 shrink-0">
+                          <span className="font-mono tabular-nums text-xs font-bold text-titles dark:text-foreground whitespace-nowrap">
                             {currencySymbol}
                             {formatCurrency(item.value)}
                           </span>
-                          <span className="font-mono tabular-nums text-[11px] font-semibold text-muted-foreground w-10 text-right">
+                          <span className="font-mono tabular-nums text-[11px] font-semibold text-muted-foreground w-9 text-right whitespace-nowrap">
                             {pct < 1 ? "<1%" : `${Math.round(pct)}%`}
                           </span>
                         </div>
@@ -307,7 +307,7 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
                 <button
                   type="button"
                   onClick={() => setShowAllCategories((prev) => !prev)}
-                  className="mt-1 inline-flex items-center justify-center gap-1.5 self-center rounded-xl px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-colors cursor-pointer"
+                  className="mt-0.5 inline-flex items-center justify-center gap-1.5 self-center rounded-xl px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-colors cursor-pointer"
                 >
                   {showAllCategories ? (
                     <>
