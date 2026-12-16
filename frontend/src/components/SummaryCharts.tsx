@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   PieChart,
   Pie,
@@ -16,8 +17,9 @@ import {
 import { Expense, Income } from "@/types/index";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useCategories } from "@/hooks/useCategories";
+import { CategoryIcon } from "@/components/categories/CategoryIcon";
 import { formatCurrency, getCategoryStyle } from "@/lib/utils";
-import { PieChart as PieIcon, BarChart3 } from "lucide-react";
+import { PieChart as PieIcon, BarChart3, ChevronDown, ChevronUp } from "lucide-react";
 
 function formatCompactYAxis(val: number, symbol: string): string {
   if (val === 0) return `${symbol}0`;
@@ -44,6 +46,8 @@ interface ChartDataItem {
 export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: SummaryChartsProps) {
   const { translate, currencySymbol } = useSettings();
   const { categories } = useCategories("expense");
+  const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
+  const [showAllCategories, setShowAllCategories] = useState(false);
 
   const expensesForPie = currentMonthExpenses || expenses;
 
@@ -60,6 +64,53 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
 
   // Sort descending
   categoryData.sort((a, b) => b.value - a.value);
+
+  const totalExpenseAmount = expensesForPie.reduce((acc, curr) => acc + curr.amount, 0);
+
+  // Keep donut clean: Top 5 slices + grouped "Otros" when there are > 6 categories
+  const MAX_DONUT_SLICES = 5;
+  const donutData: Array<ChartDataItem & { isOthers?: boolean; hex: string }> =
+    categoryData.length > MAX_DONUT_SLICES + 1
+      ? [
+          ...categoryData.slice(0, MAX_DONUT_SLICES).map((item) => ({
+            ...item,
+            hex: getCategoryStyle(item.name, categories).hex,
+          })),
+          {
+            name: "__others__",
+            value: categoryData
+              .slice(MAX_DONUT_SLICES)
+              .reduce((sum, item) => sum + item.value, 0),
+            isOthers: true,
+            hex: "#64748b",
+          },
+        ]
+      : categoryData.map((item) => ({
+          ...item,
+          hex: getCategoryStyle(item.name, categories).hex,
+        }));
+
+  const topSliceNames = new Set(donutData.filter((d) => !d.isOthers).map((d) => d.name));
+
+  const activeCategoryItem = hoveredCategory
+    ? categoryData.find((item) => item.name === hoveredCategory) ??
+      (hoveredCategory === "__others__"
+        ? donutData.find((item) => item.isOthers)
+        : undefined)
+    : undefined;
+
+  const visibleListCategories = showAllCategories
+    ? categoryData
+    : categoryData.slice(0, MAX_DONUT_SLICES);
+  const hiddenCategoriesCount = Math.max(0, categoryData.length - MAX_DONUT_SLICES);
+
+  const getCategoryDisplayName = (rawName: string) => {
+    if (rawName === "__others__") {
+      return `${translate("categories.Otros") || "Otros"} (${hiddenCategoriesCount})`;
+    }
+    const translated = translate(`categories.${rawName}`);
+    return translated && translated !== `categories.${rawName}` ? translated : rawName;
+  };
 
   // Process data for Income vs Expenses (Bar Chart)
   const monthlyData = [
@@ -97,13 +148,11 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
   const totalYearExpense = monthlyData.reduce((s, m) => s + m.expenses, 0);
   const totalYearNet = totalYearIncome - totalYearExpense;
 
-  const totalExpenseAmount = expensesForPie.reduce((acc, curr) => acc + curr.amount, 0);
-
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Expenses by Category */}
-      <div className="bg-card dark:bg-card/75 backdrop-blur-sm p-6 rounded-3xl shadow-card hover:shadow-card-hover border border-slate-200/90 dark:border-border/60 flex flex-col justify-between transition-all">
-        <div className="flex justify-between items-center mb-6">
+      <div className="bg-card dark:bg-card/75 backdrop-blur-sm p-6 rounded-3xl shadow-card hover:shadow-card-hover border border-slate-200/90 dark:border-border/60 flex flex-col justify-between transition-all overflow-hidden">
+        <div className="flex justify-between items-center mb-5">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-action/10 text-action">
               <PieIcon size={18} />
@@ -122,63 +171,159 @@ export function SummaryCharts({ expenses, incomes, currentMonthExpenses }: Summa
             {translate("common.noData") || "No hay datos para este período"}
           </div>
         ) : (
-          <div className="h-[260px] sm:h-[300px] w-full min-w-0 min-h-[260px] relative grow">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={260}>
-              <PieChart>
-                <Pie
-                  data={categoryData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={72}
-                  outerRadius={95}
-                  paddingAngle={4}
-                  dataKey="value"
-                  stroke="none"
-                >
-                  {categoryData.map((entry: ChartDataItem, index: number) => {
-                    const style = getCategoryStyle(entry.name, categories);
-                    return <Cell key={`cell-${index}`} fill={style.hex} />;
-                  })}
-                </Pie>
-                <Tooltip
-                  formatter={(value: unknown) => [
-                    `${currencySymbol}${formatCurrency(Number(value))}`,
-                    "Total",
-                  ]}
-                  contentStyle={{
-                    backgroundColor: "rgba(15, 23, 42, 0.9)",
-                    color: "#ffffff",
-                    borderRadius: "14px",
-                    border: "1px solid rgba(255, 255, 255, 0.1)",
-                    boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.3)",
-                    padding: "8px 14px",
-                    fontSize: "12px",
-                    fontWeight: 600,
-                  }}
-                  itemStyle={{ color: "#ffffff" }}
-                />
-                <Legend
-                  verticalAlign="bottom"
-                  height={40}
-                  iconType="circle"
-                  iconSize={8}
-                  formatter={(value) => (
-                    <span className="text-xs text-secondary-titles dark:text-muted-foreground font-medium">
-                      {translate(`categories.${value}`) || value}
-                    </span>
+          <div className="flex flex-col sm:flex-row items-center gap-6 grow">
+            {/* Donut Chart */}
+            <div className="relative w-[196px] h-[196px] shrink-0">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={donutData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={64}
+                    outerRadius={88}
+                    paddingAngle={3}
+                    cornerRadius={5}
+                    dataKey="value"
+                    stroke="none"
+                    onMouseEnter={(_, index) => {
+                      const slice = donutData[index];
+                      if (slice) setHoveredCategory(slice.name);
+                    }}
+                    onMouseLeave={() => setHoveredCategory(null)}
+                  >
+                    {donutData.map((entry, index) => {
+                      const isSliceActive =
+                        hoveredCategory === entry.name ||
+                        (Boolean(entry.isOthers) &&
+                          hoveredCategory !== null &&
+                          !topSliceNames.has(hoveredCategory));
+                      const isDimmed = hoveredCategory !== null && !isSliceActive;
+                      return (
+                        <Cell
+                          key={`cell-${entry.name}-${index}`}
+                          fill={entry.hex}
+                          fillOpacity={isDimmed ? 0.28 : 1}
+                          style={{ transition: "fill-opacity 180ms ease", cursor: "pointer" }}
+                        />
+                      );
+                    })}
+                  </Pie>
+                </PieChart>
+              </ResponsiveContainer>
+
+              {/* Central Dynamic Label */}
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none px-4 text-center">
+                <span className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider truncate max-w-[116px]">
+                  {activeCategoryItem
+                    ? getCategoryDisplayName(activeCategoryItem.name)
+                    : "Total"}
+                </span>
+                <span className="font-mono tabular-nums text-base sm:text-[17px] font-black text-titles dark:text-foreground leading-tight mt-0.5">
+                  {currencySymbol}
+                  {formatCurrency(
+                    activeCategoryItem ? activeCategoryItem.value : totalExpenseAmount
                   )}
-                />
-              </PieChart>
-            </ResponsiveContainer>
-            {/* Central Total Label */}
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none pb-10">
-              <span className="text-[11px] text-muted-foreground font-bold uppercase tracking-wider">
-                Total
-              </span>
-              <span className="text-lg font-black text-titles dark:text-foreground">
-                {currencySymbol}
-                {formatCurrency(totalExpenseAmount)}
-              </span>
+                </span>
+                {activeCategoryItem && totalExpenseAmount > 0 && (
+                  <span className="font-mono tabular-nums text-[11px] font-bold text-muted-foreground mt-0.5">
+                    {((activeCategoryItem.value / totalExpenseAmount) * 100).toFixed(1)}%
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Ranked Category Breakdown List */}
+            <div className="w-full min-w-0 flex flex-col gap-2">
+              <div
+                className={
+                  showAllCategories
+                    ? "flex flex-col gap-2 max-h-[240px] overflow-y-auto pr-1"
+                    : "flex flex-col gap-2"
+                }
+              >
+                {visibleListCategories.map((item) => {
+                  const style = getCategoryStyle(item.name, categories);
+                  const pct =
+                    totalExpenseAmount > 0 ? (item.value / totalExpenseAmount) * 100 : 0;
+                  const isHighlighted =
+                    hoveredCategory === item.name ||
+                    (hoveredCategory === "__others__" && !topSliceNames.has(item.name));
+                  const isDimmed = hoveredCategory !== null && !isHighlighted;
+
+                  return (
+                    <div
+                      key={item.name}
+                      onMouseEnter={() => setHoveredCategory(item.name)}
+                      onMouseLeave={() => setHoveredCategory(null)}
+                      className={`group rounded-xl px-2.5 py-2 transition-all cursor-default border ${
+                        isHighlighted
+                          ? "bg-secondary/75 border-border"
+                          : "bg-secondary/30 hover:bg-secondary/60 border-transparent"
+                      } ${isDimmed ? "opacity-55" : "opacity-100"}`}
+                    >
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border ${style.bg} ${style.text} ${style.border}`}
+                          >
+                            <CategoryIcon
+                              category={item.name}
+                              categories={categories}
+                              size={13}
+                            />
+                          </span>
+                          <span className="text-xs font-semibold text-titles dark:text-foreground truncate">
+                            {getCategoryDisplayName(item.name)}
+                          </span>
+                        </div>
+
+                        <div className="flex items-baseline gap-2 shrink-0">
+                          <span className="font-mono tabular-nums text-xs font-bold text-titles dark:text-foreground">
+                            {currencySymbol}
+                            {formatCurrency(item.value)}
+                          </span>
+                          <span className="font-mono tabular-nums text-[11px] font-semibold text-muted-foreground w-10 text-right">
+                            {pct < 1 ? "<1%" : `${Math.round(pct)}%`}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="h-1.5 w-full rounded-full bg-secondary overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${Math.max(pct, 2)}%`,
+                            backgroundColor: style.hex,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {hiddenCategoriesCount > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllCategories((prev) => !prev)}
+                  className="mt-1 inline-flex items-center justify-center gap-1.5 self-center rounded-xl px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-colors cursor-pointer"
+                >
+                  {showAllCategories ? (
+                    <>
+                      <span>Mostrar menos</span>
+                      <ChevronUp size={14} />
+                    </>
+                  ) : (
+                    <>
+                      <span>
+                        Ver {hiddenCategoriesCount} categorías más ({categoryData.length} total)
+                      </span>
+                      <ChevronDown size={14} />
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           </div>
         )}
