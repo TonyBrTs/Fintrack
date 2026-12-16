@@ -1,183 +1,360 @@
+/* ──────────────────────────────────────────────────────────────
+   PageLoadingState
+   Estado por defecto = gráfico completo y estático (movimiento reducido).
+   Las animaciones se activan solo cuando el usuario lo permite.
+   Un único ciclo (--cycle) sincroniza línea, área, cometa y cima.
+   ────────────────────────────────────────────────────────────── */
+
 .stage {
+  --cycle: 2.4s;
+  --ease: cubic-bezier(0.45, 0, 0.25, 1);
+  --ring-a: #2563eb;
+  --ring-b: #10b981;
+
   position: relative;
+  overflow: hidden;
+  isolation: isolate;
 }
+
+/* Destello suave que cruza la tarjeta */
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(16, 185, 129, 0.09) 50%,
+    transparent 62%
+  );
+  transform: translateX(-100%);
+  opacity: 0;
+}
+
+/* ───── Emblema con anillo orbital ───── */
 
 .logoHalo {
   position: relative;
-  animation: logoFloat 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
+
+.logoHalo::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  padding: 2px;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0 45%,
+    var(--ring-a) 75%,
+    var(--ring-b) 100%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* ───── Gráfico (estado estático final) ───── */
 
 .bar {
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: barWave 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  vector-effect: non-scaling-stroke;
 }
 
-.bar1 {
-  animation-delay: 0s;
-}
-
-.bar2 {
-  animation-delay: 0.14s;
-}
-
-.bar3 {
-  animation-delay: 0.28s;
-}
-
-.bar4 {
-  animation-delay: 0.42s;
-}
-
-.bar5 {
-  animation-delay: 0.56s;
+.area {
+  opacity: 1;
 }
 
 .trendLine {
   stroke-dasharray: 100;
-  stroke-dashoffset: 100;
-  animation: drawTrend 2.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  stroke-dashoffset: 0;
+}
+
+.traveler {
+  opacity: 0;
+  offset-rotate: 0deg;
 }
 
 .trendNode {
   transform-box: fill-box;
   transform-origin: center;
-  animation: nodePulse 2.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 }
 
-.trendRing {
+.trendRing,
+.spark {
   transform-box: fill-box;
   transform-origin: center;
-  animation: ringExpand 2.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  opacity: 0;
+}
+
+.dots i {
+  font-style: normal;
+}
+
+/* ───── Animaciones ───── */
+
+@media (prefers-reduced-motion: no-preference) {
+  :global(html:not(.reduce-motion)) .stage {
+    animation: stageIn 0.28s ease-out 0.15s backwards; /* evita el flash en cargas rápidas */
+  }
+
+  :global(html:not(.reduce-motion)) .stage::after {
+    animation: sheen 3.6s ease-in-out 0.6s infinite;
+  }
+
+  :global(html:not(.reduce-motion)) .logoHalo {
+    animation: logoFloat 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+  }
+
+  :global(html:not(.reduce-motion)) .logoHalo::before {
+    animation: spin 2.6s linear infinite;
+  }
+
+  :global(html:not(.reduce-motion)) .bar {
+    animation: barWave var(--cycle) cubic-bezier(0.4, 0, 0.2, 1) infinite backwards;
+    animation-delay: calc(var(--i) * 0.09s);
+  }
+
+  :global(html:not(.reduce-motion)) .area {
+    animation: areaReveal var(--cycle) var(--ease) infinite;
+  }
+
+  :global(html:not(.reduce-motion)) .trendLine {
+    animation: drawTrend var(--cycle) var(--ease) infinite;
+  }
+
+  :global(html:not(.reduce-motion)) .traveler {
+    animation: travel var(--cycle) var(--ease) infinite;
+  }
+
+  :global(html:not(.reduce-motion)) .trendNode {
+    animation: nodeAppear var(--cycle) var(--ease) infinite;
+  }
+
+  :global(html:not(.reduce-motion)) .trendRing {
+    animation: ringExpand var(--cycle) var(--ease) infinite;
+  }
+
+  :global(html:not(.reduce-motion)) .spark {
+    animation: sparkBurst var(--cycle) var(--ease) infinite;
+  }
+
+  :global(html:not(.reduce-motion)) .dots i {
+    animation: dotBlink 1.2s ease-in-out infinite;
+  }
+
+  :global(html:not(.reduce-motion)) .dots i:nth-child(2) {
+    animation-delay: 0.15s;
+  }
+
+  :global(html:not(.reduce-motion)) .dots i:nth-child(3) {
+    animation-delay: 0.3s;
+  }
+}
+
+/* Movimiento reducido: sin desplazamiento, solo un pulso lento de opacidad
+   para que se entienda que sigue cargando. */
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    animation: softPulse 2.6s ease-in-out infinite;
+  }
+}
+
+:global(html.reduce-motion) .stage {
+  animation: softPulse 2.6s ease-in-out infinite;
+}
+
+/* ───── Keyframes ───── */
+
+@keyframes stageIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes softPulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes sheen {
+  0% {
+    transform: translateX(-100%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @keyframes logoFloat {
   0%,
   100% {
-    transform: translateY(0px);
+    transform: translateY(0);
   }
   50% {
     transform: translateY(-2.5px);
   }
 }
 
+/* Las barras suben con un ligero rebote y descansan abajo antes de repetir */
 @keyframes barWave {
   0%,
   100% {
-    transform: scaleY(0.48);
+    transform: scaleY(0.3);
     opacity: 0.45;
   }
-  45% {
+  36% {
+    transform: scaleY(1.06);
+    opacity: 1;
+  }
+  48% {
+    transform: scaleY(0.98);
+  }
+  58%,
+  84% {
     transform: scaleY(1);
     opacity: 1;
   }
 }
 
 @keyframes drawTrend {
-  0% {
+  0%,
+  4% {
     stroke-dashoffset: 100;
-    opacity: 0.35;
+    opacity: 0;
   }
-  55% {
-    stroke-dashoffset: 0;
+  8% {
     opacity: 1;
   }
-  82% {
+  58% {
+    stroke-dashoffset: 0;
+  }
+  84% {
     stroke-dashoffset: 0;
     opacity: 1;
   }
   100% {
-    stroke-dashoffset: -100;
-    opacity: 0.2;
+    stroke-dashoffset: 0;
+    opacity: 0;
   }
 }
 
-@keyframes nodePulse {
+@keyframes areaReveal {
   0%,
-  42% {
+  4% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  58%,
+  84% {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 0 0 0);
+    opacity: 0;
+  }
+}
+
+/* Mismos porcentajes y easing que drawTrend: el cometa va pegado a la punta del trazo */
+@keyframes travel {
+  0%,
+  4% {
+    offset-distance: 0%;
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  58% {
+    offset-distance: 100%;
+    opacity: 1;
+  }
+  64%,
+  100% {
+    offset-distance: 100%;
+    opacity: 0;
+  }
+}
+
+@keyframes nodeAppear {
+  0%,
+  52% {
     transform: scale(0.4);
     opacity: 0;
   }
-  58%,
-  80% {
+  60%,
+  84% {
     transform: scale(1);
     opacity: 1;
   }
   100% {
-    transform: scale(0.5);
+    transform: scale(0.6);
     opacity: 0;
   }
 }
 
 @keyframes ringExpand {
   0%,
-  46% {
+  54% {
     transform: scale(0.6);
     opacity: 0;
   }
   62% {
-    transform: scale(1.65);
-    opacity: 0.45;
+    transform: scale(1.8);
+    opacity: 0.5;
   }
-  84%,
+  86%,
   100% {
-    transform: scale(2.2);
+    transform: scale(2.6);
     opacity: 0;
   }
 }
 
-:global(html.reduce-motion) .logoHalo,
-:global(html.reduce-motion) .bar,
-:global(html.reduce-motion) .trendLine,
-:global(html.reduce-motion) .trendNode,
-:global(html.reduce-motion) .trendRing {
-  animation: none;
-}
-
-:global(html.reduce-motion) .bar {
-  transform: scaleY(1);
-  opacity: 0.9;
-}
-
-:global(html.reduce-motion) .trendLine {
-  stroke-dashoffset: 0;
-  opacity: 1;
-}
-
-:global(html.reduce-motion) .trendNode {
-  transform: scale(1);
-  opacity: 1;
-}
-
-:global(html.reduce-motion) .trendRing {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .logoHalo,
-  .bar,
-  .trendLine,
-  .trendNode,
-  .trendRing {
-    animation: none;
-  }
-
-  .bar {
-    transform: scaleY(1);
-    opacity: 0.9;
-  }
-
-  .trendLine {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-
-  .trendNode {
-    transform: scale(1);
-    opacity: 1;
-  }
-
-  .trendRing {
+@keyframes sparkBurst {
+  0%,
+  56% {
+    transform: translate(0, 0) scale(0.3);
     opacity: 0;
+  }
+  66% {
+    transform: translate(calc(var(--dx) * 0.6), calc(var(--dy) * 0.6)) scale(1);
+    opacity: 1;
+  }
+  86%,
+  100% {
+    transform: translate(var(--dx), var(--dy)) scale(0);
+    opacity: 0;
+  }
+}
+
+@keyframes dotBlink {
+  0%,
+  80%,
+  100% {
+    opacity: 0.25;
+  }
+  40% {
+    opacity: 1;
   }
 }
