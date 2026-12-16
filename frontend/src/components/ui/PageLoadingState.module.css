@@ -1,36 +1,183 @@
-.indicator {
+.stage {
   position: relative;
-  overflow: hidden;
 }
 
-.indicator::after {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 38%;
-  border-radius: inherit;
-  background: currentColor;
-  content: "";
-  animation: sweep 1.45s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+.logoHalo {
+  position: relative;
+  animation: logoFloat 2.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
-@keyframes sweep {
-  from {
-    transform: translateX(-100%);
+.bar {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: barWave 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.bar1 {
+  animation-delay: 0s;
+}
+
+.bar2 {
+  animation-delay: 0.14s;
+}
+
+.bar3 {
+  animation-delay: 0.28s;
+}
+
+.bar4 {
+  animation-delay: 0.42s;
+}
+
+.bar5 {
+  animation-delay: 0.56s;
+}
+
+.trendLine {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: drawTrend 2.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+.trendNode {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nodePulse 2.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+.trendRing {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ringExpand 2.1s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+@keyframes logoFloat {
+  0%,
+  100% {
+    transform: translateY(0px);
   }
-
-  to {
-    transform: translateX(265%);
+  50% {
+    transform: translateY(-2.5px);
   }
 }
 
-:global(html.reduce-motion) .indicator::after {
+@keyframes barWave {
+  0%,
+  100% {
+    transform: scaleY(0.48);
+    opacity: 0.45;
+  }
+  45% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes drawTrend {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.35;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  82% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -100;
+    opacity: 0.2;
+  }
+}
+
+@keyframes nodePulse {
+  0%,
+  42% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  58%,
+  80% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.5);
+    opacity: 0;
+  }
+}
+
+@keyframes ringExpand {
+  0%,
+  46% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  62% {
+    transform: scale(1.65);
+    opacity: 0.45;
+  }
+  84%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+:global(html.reduce-motion) .logoHalo,
+:global(html.reduce-motion) .bar,
+:global(html.reduce-motion) .trendLine,
+:global(html.reduce-motion) .trendNode,
+:global(html.reduce-motion) .trendRing {
   animation: none;
-  transform: translateX(82%);
+}
+
+:global(html.reduce-motion) .bar {
+  transform: scaleY(1);
+  opacity: 0.9;
+}
+
+:global(html.reduce-motion) .trendLine {
+  stroke-dashoffset: 0;
+  opacity: 1;
+}
+
+:global(html.reduce-motion) .trendNode {
+  transform: scale(1);
+  opacity: 1;
+}
+
+:global(html.reduce-motion) .trendRing {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .indicator::after {
+  .logoHalo,
+  .bar,
+  .trendLine,
+  .trendNode,
+  .trendRing {
     animation: none;
-    transform: translateX(82%);
+  }
+
+  .bar {
+    transform: scaleY(1);
+    opacity: 0.9;
+  }
+
+  .trendLine {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+
+  .trendNode {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  .trendRing {
+    opacity: 0;
   }
 }
