@@ -6,7 +6,7 @@ import { VaultProvider } from "@/contexts/VaultContext";
 import { AuthModal } from "@/components/auth/AuthModal";
 import { ServiceWorkerRegister } from "@/components/layout/ServiceWorkerRegister";
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Manrope } from "next/font/google";
+import { Geist_Mono, Inter, Manrope, Noto_Sans_Mono } from "next/font/google";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -19,6 +19,21 @@ const manrope = Manrope({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
+});
+
+const interCurrency = Inter({
+  variable: "--font-currency-sans",
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+  preload: false,
+});
+
+const notoMonoCurrency = Noto_Sans_Mono({
+  variable: "--font-currency-mono",
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+  preload: false,
 });
 
 export const viewport: Viewport = {
@@ -72,10 +87,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${manrope.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${manrope.variable} ${geistMono.variable} ${interCurrency.variable} ${notoMonoCurrency.variable}`}
+      suppressHydrationWarning
+    >
       <body
         suppressHydrationWarning
-        className={`${manrope.className} font-sans antialiased bg-background min-h-screen transition-colors duration-300`}
+        className="font-sans antialiased bg-background min-h-screen transition-colors duration-300"
       >
         <ThemeProvider
           attribute="class"
